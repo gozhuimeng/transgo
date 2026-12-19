@@ -10,6 +10,38 @@ repository.workspace = true
 name = "transgo-gui"
 path = "src/main.rs"
 
+[features]
+default = []
+# 内嵌字体版构建变体：启用后打包 assets/ 下精简中文字体子集
+embedded-font = []
+
 [dependencies]
 transgo-core.workspace = true
 eframe.workspace = true
+arboard = { version = "3.7", features = ["wayland-data-control"] }
+rfd = "0.18"
+indexmap = { version = "2", features = ["serde"] }
+toml.workspace = true
+serde_json.workspace = true
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+unicode-width = "0.2"
+dirs = "7"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Threading",
+    "Win32_System_LibraryLoader",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Registry",
+    "Win32_Storage_FileSystem",
+] }
+
+[dev-dependencies]
+tempfile = "3"

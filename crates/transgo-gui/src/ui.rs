@@ -1,0 +1,1856 @@
+//! 主界面、结果卡片、历史抽屉与 toast 渲染，以及自定义控件与图标按钮。
+
+use std::time::Duration;
+
+use eframe::egui::{
+    self, Align, Align2, Color32, CornerRadius, CursorIcon, FontId, Frame, Layout, Margin, Order,
+    Popup, PopupCloseBehavior, Rect, RichText, ScrollArea, Sense, Stroke, StrokeKind, TextEdit,
+    TextStyle,
+};
+use transgo_core::config::Config;
+use transgo_core::types::Translation;
+
+use crate::app::{
+    clipboard_get, history_group_and_time, lang_display_name, CompareItem, CompareState,
+    SettingsTab, TransgoApp, TranslateStatus,
+};
+use crate::i18n::{tr, Lang};
+use crate::icons::{paint_icon, Icon};
+use crate::theme::Palette;
+
+// ------------------------------------------------------------------ 基础样式
+
+pub fn card(p: &Palette) -> Frame {
+    Frame::new()
+        .fill(p.card)
+        .stroke(Stroke::new(1.0, p.border))
+        .corner_radius(14.0)
+        .inner_margin(Margin::same(14))
+}
+
+pub fn card2(p: &Palette) -> Frame {
+    Frame::new()
+        .fill(p.card2)
+        .stroke(Stroke::new(1.0, p.border))
+        .corner_radius(12.0)
+        .inner_margin(Margin::same(10))
+}
+
+pub fn accent_button(ui: &mut egui::Ui, p: &Palette, label: &str) -> egui::Response {
+    let resp = ui.add(
+        egui::Button::new(RichText::new(label).color(Color32::WHITE).strong())
+            .fill(p.accent)
+            .stroke(Stroke::NONE)
+            .corner_radius(9.0)
+            .min_size(egui::vec2(0.0, 32.0)),
+    );
+    if resp.hovered() {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    resp
+}
+
+pub fn ghost_button(ui: &mut egui::Ui, p: &Palette, label: &str) -> egui::Response {
+    let resp = ui.add(
+        egui::Button::new(RichText::new(label).color(p.text2))
+            .fill(p.card2)
+            .stroke(Stroke::new(1.0, p.border))
+            .corner_radius(8.0)
+            .min_size(egui::vec2(0.0, 28.0)),
+    );
+    if resp.hovered() {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    resp
+}
+
+pub fn danger_button(ui: &mut egui::Ui, p: &Palette, label: &str) -> egui::Response {
+    ui.add(
+        egui::Button::new(RichText::new(label).color(p.red))
+            .fill(p.red_soft)
+            .stroke(Stroke::new(1.0, p.red))
+            .corner_radius(8.0)
+            .min_size(egui::vec2(0.0, 28.0)),
+    )
+}
+
+/// 仅线条图标的方形按钮（顶栏、输入框、历史工具行等）。
+pub fn icon_button(
+    ui: &mut egui::Ui,
+    p: &Palette,
+    icon: Icon,
+    tooltip: &str,
+    active: bool,
+    bordered: bool,
+    tiny: bool,
+) -> egui::Response {
+    let size = if tiny { 27.0 } else { 31.0 };
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(size, size), Sense::click());
+    let hovered = resp.hovered();
+    let fill = if active {
+        p.accent_soft
+    } else if bordered {
+        if hovered {
+            p.card
+        } else {
+            p.card2
+        }
+    } else if hovered {
+        p.card2
+    } else {
+        Color32::TRANSPARENT
+    };
+    let stroke = if bordered {
+        Stroke::new(1.0, if active { p.accent } else { p.border })
+    } else if active {
+        Stroke::new(1.0, p.accent)
+    } else {
+        Stroke::NONE
+    };
+    if fill != Color32::TRANSPARENT {
+        ui.painter().rect_filled(rect, CornerRadius::same(8), fill);
+    }
+    if stroke != Stroke::NONE {
+        ui.painter()
+            .rect_stroke(rect, CornerRadius::same(8), stroke, StrokeKind::Inside);
+    }
+    let color = if active {
+        p.accent
+    } else if hovered {
+        p.text
+    } else {
+        p.text2
+    };
+    let icon_rect = Rect::from_center_size(rect.center(), egui::vec2(size * 0.56, size * 0.56));
+    paint_icon(ui.painter(), icon_rect, icon, color, 1.55);
+    if hovered {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    resp.on_hover_text(tooltip)
+}
+
+/// 图标 + 文案按钮，使用线条图标并保持自定义圆角样式。
+pub fn icon_text_button(
+    ui: &mut egui::Ui,
+    p: &Palette,
+    icon: Icon,
+    label: &str,
+    primary: bool,
+    active: bool,
+) -> egui::Response {
+    let font_id = TextStyle::Button.resolve(ui.style());
+    let color = if primary {
+        Color32::WHITE
+    } else if active {
+        p.accent
+    } else {
+        p.text2
+    };
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_string(), font_id, color);
+    let width = galley.size().x + 34.0;
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width.max(30.0), 30.0), Sense::click());
+    let hovered = resp.hovered();
+    let fill = if primary {
+        if hovered {
+            p.accent.gamma_multiply(0.92)
+        } else {
+            p.accent
+        }
+    } else if active {
+        p.accent_soft
+    } else if hovered {
+        p.card
+    } else {
+        p.card2
+    };
+    ui.painter().rect_filled(rect, CornerRadius::same(9), fill);
+    if !primary {
+        let stroke_color = if active { p.accent } else { p.border };
+        ui.painter().rect_stroke(
+            rect,
+            CornerRadius::same(9),
+            Stroke::new(1.0, stroke_color),
+            StrokeKind::Inside,
+        );
+    }
+    let icon_rect = Rect::from_center_size(
+        egui::pos2(rect.left() + 16.0, rect.center().y),
+        egui::vec2(15.0, 15.0),
+    );
+    paint_icon(ui.painter(), icon_rect, icon, color, 1.5);
+    ui.painter().galley(
+        egui::pos2(rect.left() + 27.0, rect.center().y - galley.size().y / 2.0),
+        galley,
+        color,
+    );
+    if hovered {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    resp
+}
+
+/// 自定义下拉选择框：圆角菜单、选中底色与勾号、自动贴合窗口边缘。
+pub fn select(
+    ui: &mut egui::Ui,
+    p: &Palette,
+    id: &str,
+    current: &str,
+    width: f32,
+    options: &[(String, String)],
+) -> Option<String> {
+    let selected_text = options
+        .iter()
+        .find(|(v, _)| v == current)
+        .map(|(_, l)| l.clone())
+        .unwrap_or_else(|| current.to_string());
+    let font_id = TextStyle::Button.resolve(ui.style());
+    let galley = ui.painter().layout_no_wrap(selected_text, font_id, p.text);
+    let btn_w = width.max(galley.size().x + 38.0);
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(btn_w, 30.0), Sense::click());
+    let open = Popup::is_id_open(ui.ctx(), Popup::default_response_id(&resp));
+    let hovered = resp.hovered() || open;
+    ui.painter().rect_filled(
+        rect,
+        CornerRadius::same(8),
+        if open || hovered { p.card } else { p.card2 },
+    );
+    ui.painter().rect_stroke(
+        rect,
+        CornerRadius::same(8),
+        Stroke::new(1.0, if open { p.accent } else { p.border }),
+        StrokeKind::Inside,
+    );
+    ui.painter().galley(
+        egui::pos2(rect.left() + 10.0, rect.center().y - galley.size().y / 2.0),
+        galley,
+        p.text,
+    );
+    let chev = Rect::from_center_size(
+        egui::pos2(rect.right() - 13.0, rect.center().y),
+        egui::vec2(12.0, 12.0),
+    );
+    paint_icon(ui.painter(), chev, Icon::ChevronDown, p.muted, 1.5);
+    if hovered {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    let _ = id;
+    let mut chosen: Option<String> = None;
+    Popup::from_toggle_button_response(&resp)
+        .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
+        .frame(
+            Frame::new()
+                .fill(p.card)
+                .stroke(Stroke::new(1.0, p.border))
+                .corner_radius(12.0)
+                .inner_margin(Margin::same(5)),
+        )
+        .width(btn_w.max(160.0))
+        .show(|ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            for (value, label) in options {
+                let selected = value == current;
+                let (row_rect, row_resp) =
+                    ui.allocate_exact_size(egui::vec2(ui.available_width(), 29.0), Sense::click());
+                let row_hover = row_resp.hovered();
+                if selected {
+                    ui.painter()
+                        .rect_filled(row_rect, CornerRadius::same(8), p.accent_soft);
+                } else if row_hover {
+                    ui.painter()
+                        .rect_filled(row_rect, CornerRadius::same(8), p.card2);
+                }
+                if selected {
+                    let check_rect = Rect::from_center_size(
+                        egui::pos2(row_rect.left() + 14.0, row_rect.center().y),
+                        egui::vec2(13.0, 13.0),
+                    );
+                    paint_icon(ui.painter(), check_rect, Icon::Check, p.accent, 1.6);
+                }
+                let color = if selected { p.accent } else { p.text };
+                let f_id = TextStyle::Button.resolve(ui.style());
+                let g = ui.painter().layout_no_wrap(label.clone(), f_id, color);
+                ui.painter().galley(
+                    egui::pos2(
+                        row_rect.left() + 27.0,
+                        row_rect.center().y - g.size().y / 2.0,
+                    ),
+                    g,
+                    color,
+                );
+                if row_hover {
+                    ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                }
+                if row_resp.clicked() {
+                    chosen = Some(value.clone());
+                    Popup::close_all(ui.ctx());
+                }
+            }
+        });
+    chosen.filter(|v| v != current)
+}
+
+/// 自定义开关。
+pub fn switch(ui: &mut egui::Ui, p: &Palette, on: &mut bool) -> egui::Response {
+    let (rect, mut resp) = ui.allocate_exact_size(egui::vec2(38.0, 22.0), Sense::click());
+    if resp.clicked() {
+        *on = !*on;
+        resp.mark_changed();
+    }
+    let track_rect = Rect::from_center_size(rect.center(), egui::vec2(38.0, 22.0));
+    let fill = if *on { p.accent } else { p.chip };
+    ui.painter()
+        .rect_filled(track_rect, CornerRadius::same(11), fill);
+    if !*on {
+        ui.painter().rect_stroke(
+            track_rect,
+            CornerRadius::same(11),
+            Stroke::new(1.0, p.border),
+            StrokeKind::Inside,
+        );
+    }
+    let knob_x = if *on {
+        track_rect.right() - 11.0
+    } else {
+        track_rect.left() + 11.0
+    };
+    ui.painter().circle_filled(
+        egui::pos2(knob_x, track_rect.center().y),
+        8.0,
+        if *on { Color32::WHITE } else { p.muted },
+    );
+    if resp.hovered() {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    resp
+}
+
+/// 自定义复选框行（用于对比引擎选择）。
+pub fn check_row(
+    ui: &mut egui::Ui,
+    p: &Palette,
+    checked: bool,
+    title: &str,
+    subtitle: &str,
+) -> bool {
+    let (rect, resp) =
+        ui.allocate_exact_size(egui::vec2(ui.available_width(), 40.0), Sense::click());
+    let hovered = resp.hovered();
+    if hovered {
+        ui.painter()
+            .rect_filled(rect, CornerRadius::same(8), p.card2);
+    }
+    let box_rect = Rect::from_center_size(
+        egui::pos2(rect.left() + 16.0, rect.center().y),
+        egui::vec2(16.0, 16.0),
+    );
+    let fill = if checked { p.accent } else { p.card };
+    ui.painter()
+        .rect_filled(box_rect, CornerRadius::same(4), fill);
+    ui.painter().rect_stroke(
+        box_rect,
+        CornerRadius::same(4),
+        Stroke::new(1.0, if checked { p.accent } else { p.border }),
+        StrokeKind::Inside,
+    );
+    if checked {
+        paint_icon(
+            ui.painter(),
+            box_rect.shrink(2.5),
+            Icon::Check,
+            Color32::WHITE,
+            1.8,
+        );
+    }
+    let title_pos = egui::pos2(rect.left() + 32.0, rect.center().y - 12.0);
+    ui.painter().text(
+        title_pos,
+        Align2::LEFT_TOP,
+        title,
+        FontId::proportional(13.0),
+        p.text,
+    );
+    if !subtitle.is_empty() {
+        ui.painter().text(
+            egui::pos2(rect.left() + 32.0, rect.center().y + 1.0),
+            Align2::LEFT_TOP,
+            subtitle,
+            FontId::proportional(10.5),
+            p.muted,
+        );
+    }
+    if hovered {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    resp.clicked()
+}
+
+pub fn hint(ui: &mut egui::Ui, p: &Palette, text: &str) {
+    ui.add(egui::Label::new(RichText::new(text).size(11.3).color(p.muted)).wrap());
+}
+
+pub fn section_title(ui: &mut egui::Ui, p: &Palette, text: &str) {
+    ui.label(RichText::new(text).strong().color(p.text2));
+}
+
+pub fn callout(ui: &mut egui::Ui, p: &Palette, icon: Icon, text: &str) {
+    Frame::new()
+        .fill(p.card2)
+        .stroke(Stroke::new(1.0, p.border))
+        .corner_radius(10.0)
+        .inner_margin(Margin::same(10))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                let (rect, _) = ui.allocate_exact_size(egui::vec2(18.0, 18.0), Sense::hover());
+                paint_icon(ui.painter(), rect, icon, p.muted, 1.5);
+                ui.add(egui::Label::new(RichText::new(text).size(11.5).color(p.text2)).wrap());
+            });
+        });
+}
+
+/// 快捷键显示：`Ctrl + Alt + T`。
+pub fn format_hotkey(value: &str) -> String {
+    value
+        .split('+')
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect::<Vec<_>>()
+        .join(" + ")
+}
+
+/// 通用文本按钮（用于路径选择、选择文件等）。留作外部调用占位。
+#[allow(dead_code)]
+pub fn small_ghost(ui: &mut egui::Ui, p: &Palette, label: &str) -> egui::Response {
+    ghost_button(ui, p, label)
+}
+
+// ------------------------------------------------------------------ 主界面
+
+impl TransgoApp {
+    pub fn render(&mut self, ui: &mut egui::Ui) {
+        egui::CentralPanel::default()
+            .frame(
+                Frame::new()
+                    .fill(self.palette.bg)
+                    .inner_margin(Margin::same(0)),
+            )
+            .show(ui, |ui| {
+                if self.settings_open {
+                    self.render_settings(ui);
+                } else {
+                    self.render_header(ui);
+                    self.render_main(ui);
+                }
+            });
+        self.render_history_overlay(ui.ctx());
+        self.render_toast(ui.ctx());
+    }
+
+    fn render_header(&mut self, ui: &mut egui::Ui) {
+        let p = self.palette;
+        let lang = self.lang;
+        Frame::new()
+            .fill(self.palette.bg)
+            .inner_margin(Margin::symmetric(16, 8))
+            .show(ui, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("transgo").size(18.5).strong().color(p.text));
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if icon_button(
+                            ui,
+                            &p,
+                            Icon::Settings,
+                            tr(lang, "设置", "Settings"),
+                            false,
+                            false,
+                            false,
+                        )
+                        .clicked()
+                        {
+                            self.history_open = false;
+                            self.settings_open = true;
+                            self.settings_tab = SettingsTab::General;
+                            self.narrow_detail = false;
+                            self.editor = None;
+                        }
+                        if icon_button(
+                            ui,
+                            &p,
+                            Icon::Clock,
+                            tr(lang, "历史记录", "History"),
+                            self.history_open,
+                            false,
+                            false,
+                        )
+                        .clicked()
+                        {
+                            self.history_open = !self.history_open;
+                            if self.history_open {
+                                self.refresh_history();
+                            }
+                        }
+                        if icon_button(
+                            ui,
+                            &p,
+                            Icon::Compare,
+                            tr(lang, "切换对比模式", "Toggle compare mode"),
+                            self.compare_mode,
+                            false,
+                            false,
+                        )
+                        .clicked()
+                        {
+                            self.compare_mode = !self.compare_mode;
+                            self.history_open = false;
+                            if self.compare_mode && !self.source_text.trim().is_empty() {
+                                self.start_compare();
+                            }
+                        }
+                    });
+                });
+            });
+        ui.separator();
+    }
+
+    fn render_main(&mut self, ui: &mut egui::Ui) {
+        let p = self.palette;
+        let lang = self.lang;
+        ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                Frame::new()
+                    .inner_margin(Margin::symmetric(16, 6))
+                    .show(ui, |ui| {
+                        if let Some(err) = self.config_error.clone() {
+                            Frame::new()
+                                .fill(p.red_soft)
+                                .corner_radius(10.0)
+                                .inner_margin(Margin::same(8))
+                                .show(ui, |ui| {
+                                    ui.label(
+                                        RichText::new(format!(
+                                            "{}: {err}",
+                                            tr(
+                                                lang,
+                                                "配置读取失败，当前使用默认值（不会覆盖原配置）",
+                                                "Config load failed; using defaults (original file will not be overwritten)"
+                                            )
+                                        ))
+                                        .color(p.red),
+                                    );
+                                });
+                            ui.add_space(8.0);
+                        }
+                        if let Some(err) = self.engine_error.clone() {
+                            ui.label(RichText::new(err).color(p.red).small());
+                            ui.add_space(6.0);
+                        }
+                        self.render_toolbar(ui);
+                        self.render_input_card(ui);
+                        self.render_result_card(ui);
+                        ui.add_space(10.0);
+                    });
+            });
+    }
+
+    fn render_toolbar(&mut self, ui: &mut egui::Ui) {
+        let p = self.palette;
+        let lang = self.lang;
+        let configured: Vec<crate::app::EngineRow> = self
+            .engines
+            .iter()
+            .filter(|r| r.configured)
+            .cloned()
+            .collect();
+        let mut pick_engine: Option<String> = None;
+        let mut manage_engines = false;
+        let mut new_compare: Option<Vec<String>> = None;
+        let mut toast_msg: Option<String> = None;
+
+        ui.horizontal(|ui| {
+            if self.compare_mode {
+                let title = if lang == Lang::Zh {
+                    format!("对比模式 · {} 个引擎", self.compare_engines.len())
+                } else {
+                    format!("Compare · {} engine(s)", self.compare_engines.len())
+                };
+                let resp = picker_button(
+                    ui,
+                    &p,
+                    Icon::Compare,
+                    &title,
+                    tr(lang, "同时请求，按引擎展示结果", "Parallel requests, results per engine"),
+                    250.0,
+                );
+                let selected_before = self.compare_engines.clone();
+                let mut selected = self.compare_engines.clone();
+                Popup::from_toggle_button_response(&resp)
+                    .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
+                    .frame(
+                        Frame::new()
+                            .fill(p.card)
+                            .stroke(Stroke::new(1.0, p.border))
+                            .corner_radius(12.0)
+                            .inner_margin(Margin::same(8)),
+                    )
+                    .width(290.0)
+                    .show(|ui| {
+                        ui.label(
+                            RichText::new(tr(
+                                lang,
+                                "选择参与对比的引擎",
+                                "Choose engines to compare",
+                            ))
+                            .size(11.5)
+                            .color(p.muted),
+                        );
+                        for row in &configured {
+                            let checked = selected.contains(&row.id);
+                            let sub = if row.id == "mymemory" {
+                                tr(
+                                    lang,
+                                    "免注册即可使用，5 千字符/天；翻译质量一般",
+                                    "No signup · 5K chars/day; quality may be limited",
+                                )
+                            } else {
+                                &row.summary
+                            };
+                            if check_row(ui, &p, checked, &row.name, sub) {
+                                if checked {
+                                    if selected.len() <= 1 {
+                                        toast_msg = Some(
+                                            tr(lang, "至少保留一个引擎", "Keep at least one engine")
+                                                .to_string(),
+                                        );
+                                    } else {
+                                        selected.retain(|x| x != &row.id);
+                                    }
+                                } else if !selected.contains(&row.id) {
+                                    selected.push(row.id.clone());
+                                }
+                            }
+                        }
+                        ui.separator();
+                        hint(
+                            ui,
+                            &p,
+                            tr(
+                                lang,
+                                "至少选择 1 个引擎。每个引擎会单独发起请求并计入各自额度。",
+                                "Select at least 1 engine. Each engine sends its own request and counts toward its quota.",
+                            ),
+                        );
+                    });
+                if selected != selected_before {
+                    new_compare = Some(selected);
+                }
+            } else {
+                let current = self.current_engine().cloned();
+                let (name, sub) = match &current {
+                    Some(row) => {
+                        let sub = if row.id == "mymemory" {
+                            tr(lang, "免注册 · 质量一般", "No signup · basic quality").to_string()
+                        } else if !row.summary.trim().is_empty() {
+                            row.summary.clone()
+                        } else {
+                            row.template_id.clone()
+                        };
+                        (row.name.clone(), sub)
+                    }
+                    None => (
+                        tr(lang, "没有已配置的引擎", "No configured engine").to_string(),
+                        String::new(),
+                    ),
+                };
+                let resp = picker_button(ui, &p, Icon::Globe, &name, &sub, 250.0);
+                Popup::from_toggle_button_response(&resp)
+                    .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
+                    .frame(
+                        Frame::new()
+                            .fill(p.card)
+                            .stroke(Stroke::new(1.0, p.border))
+                            .corner_radius(12.0)
+                            .inner_margin(Margin::same(8)),
+                    )
+                    .width(290.0)
+                    .show(|ui| {
+                        ui.label(
+                            RichText::new(tr(lang, "选择翻译引擎", "Choose engine"))
+                                .size(11.5)
+                                .color(p.muted),
+                        );
+                        for row in &configured {
+                            let selected = row.id == self.engine_id;
+                            let (rect, resp) = ui.allocate_exact_size(
+                                egui::vec2(ui.available_width(), 42.0),
+                                Sense::click(),
+                            );
+                            if selected {
+                                ui.painter().rect_filled(
+                                    rect,
+                                    CornerRadius::same(8),
+                                    p.accent_soft,
+                                );
+                            } else if resp.hovered() {
+                                ui.painter().rect_filled(
+                                    rect,
+                                    CornerRadius::same(8),
+                                    p.card2,
+                                );
+                            }
+                            ui.painter().text(
+                                egui::pos2(rect.left() + 12.0, rect.center().y - 11.0),
+                                Align2::LEFT_TOP,
+                                &row.name,
+                                FontId::proportional(13.0),
+                                if selected { p.accent } else { p.text },
+                            );
+                            let sub = if row.id == "mymemory" {
+                                tr(lang, "免注册即可使用，5 千字符/天；翻译质量一般", "No signup · 5K chars/day; quality may be limited")
+                            } else {
+                                &row.summary
+                            };
+                            ui.painter().text(
+                                egui::pos2(rect.left() + 12.0, rect.center().y + 2.0),
+                                Align2::LEFT_TOP,
+                                sub,
+                                FontId::proportional(10.5),
+                                p.muted,
+                            );
+                            if selected {
+                                let check_rect = Rect::from_center_size(
+                                    egui::pos2(rect.right() - 15.0, rect.center().y),
+                                    egui::vec2(14.0, 14.0),
+                                );
+                                paint_icon(
+                                    ui.painter(),
+                                    check_rect,
+                                    Icon::Check,
+                                    p.accent,
+                                    1.6,
+                                );
+                            }
+                            if resp.clicked() {
+                                pick_engine = Some(row.id.clone());
+                                Popup::close_all(ui.ctx());
+                            }
+                            if resp.hovered() {
+                                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                            }
+                        }
+                        ui.separator();
+                        let link_text = format!(
+                            "{} {}",
+                            tr(lang, "管理引擎…", "Manage engines…"),
+                            ""
+                        );
+                        if ui
+                            .add(
+                                egui::Button::new(RichText::new(link_text.trim()).color(p.accent))
+                                    .fill(Color32::TRANSPARENT)
+                                    .stroke(Stroke::NONE),
+                            )
+                            .clicked()
+                        {
+                            manage_engines = true;
+                            Popup::close_all(ui.ctx());
+                        }
+                    });
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if cfg!(windows) {
+                    let hk = self.config.effective_hotkeys();
+                    if let Some(summon) = hk.summon.filter(|s| !s.is_empty()) {
+                        ui.label(
+                            RichText::new(format!(
+                                "{}  {}",
+                                format_hotkey(&summon).replace('+', " ").replace("  ", " "),
+                                tr(lang, "唤出 / 收起", "Show / hide")
+                            ))
+                            .size(11.0)
+                            .color(p.muted),
+                        );
+                    } else {
+                        ui.label(
+                            RichText::new(tr(lang, "未设置快捷键", "No hotkey"))
+                                .size(11.0)
+                                .color(p.muted),
+                        );
+                    }
+                }
+            });
+        });
+
+        if let Some(selected) = new_compare {
+            self.compare_engines = selected;
+        }
+        if let Some(id) = pick_engine {
+            if id != self.engine_id {
+                self.engine_id = id;
+                if !self.source_text.trim().is_empty() {
+                    self.start_translate();
+                }
+            }
+        }
+        if manage_engines {
+            self.settings_open = true;
+            self.settings_tab = SettingsTab::Engines;
+            self.narrow_detail = self.narrow;
+            self.history_open = false;
+            self.editor = None;
+        }
+        if let Some(msg) = toast_msg {
+            self.toast(msg);
+        }
+        ui.add_space(4.0);
+    }
+
+    fn render_input_card(&mut self, ui: &mut egui::Ui) {
+        let p = self.palette;
+        let lang = self.lang;
+        let mut translate_clicked = false;
+        let mut paste_clicked = false;
+        let mut clear_clicked = false;
+        let mut instruction_toggled = false;
+        let source_id = egui::Id::unique("transgo_source_input");
+        let enter_pressed = ui.input(|i| {
+            i.key_pressed(egui::Key::Enter)
+                && !i.modifiers.shift
+                && !i.modifiers.ctrl
+                && !i.modifiers.alt
+                && !i.modifiers.mac_cmd
+        });
+        let source_focused = ui.ctx().memory(|m| m.has_focus(source_id));
+
+        card(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.label(
+                    RichText::new(tr(lang, "自动检测", "Auto detect"))
+                        .color(p.text2)
+                        .strong()
+                        .size(12.0),
+                );
+                let (r, _) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), Sense::hover());
+                paint_icon(ui.painter(), r, Icon::ArrowRight, p.muted, 1.5);
+                let mut target_options = vec![(
+                    "auto".to_string(),
+                    tr(lang, "自动（中英互译）", "Auto (ZH ↔ EN)").to_string(),
+                )];
+                for info in transgo_core::lang::LANGUAGES {
+                    let label = match lang {
+                        Lang::Zh => info.name_zh.to_string(),
+                        Lang::En => info.name_en.to_string(),
+                    };
+                    target_options.push((info.code.to_string(), label));
+                }
+                if let Some(v) = select(
+                    ui,
+                    &p,
+                    "target_lang",
+                    &self.target_lang,
+                    150.0,
+                    &target_options,
+                ) {
+                    self.target_lang = v;
+                }
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if icon_button(
+                        ui,
+                        &p,
+                        Icon::Close,
+                        tr(lang, "清空输入", "Clear input"),
+                        false,
+                        false,
+                        true,
+                    )
+                    .clicked()
+                    {
+                        clear_clicked = true;
+                    }
+                    if icon_button(
+                        ui,
+                        &p,
+                        Icon::Clipboard,
+                        tr(lang, "粘贴剪贴板", "Paste clipboard"),
+                        false,
+                        false,
+                        true,
+                    )
+                    .clicked()
+                    {
+                        paste_clicked = true;
+                    }
+                    if self.clip_badge {
+                        Frame::new()
+                            .fill(p.accent_soft)
+                            .corner_radius(6.0)
+                            .inner_margin(Margin::symmetric(6, 3))
+                            .show(ui, |ui| {
+                                ui.horizontal(|ui| {
+                                    let (r, _) = ui.allocate_exact_size(
+                                        egui::vec2(11.0, 11.0),
+                                        Sense::hover(),
+                                    );
+                                    paint_icon(ui.painter(), r, Icon::Clipboard, p.accent, 1.4);
+                                    ui.label(
+                                        RichText::new(tr(lang, "已从剪贴板填入", "From clipboard"))
+                                            .size(10.5)
+                                            .color(p.accent),
+                                    );
+                                });
+                            });
+                    }
+                });
+            });
+
+            let text_edit_frame = Frame::new()
+                .fill(p.card)
+                .inner_margin(Margin::symmetric(0, 4));
+            let resp = ui.add(
+                TextEdit::multiline(&mut self.source_text)
+                    .id(source_id)
+                    .hint_text(tr(
+                        lang,
+                        "输入或粘贴要翻译的文本…",
+                        "Enter or paste text to translate…",
+                    ))
+                    .desired_rows(3)
+                    .desired_width(f32::INFINITY)
+                    .frame(text_edit_frame),
+            );
+            if resp.changed() {
+                self.clip_badge = false;
+            }
+            if source_focused && enter_pressed {
+                if self.source_text.ends_with('\n') {
+                    self.source_text.pop();
+                }
+                translate_clicked = true;
+            }
+
+            ui.horizontal(|ui| {
+                let active = self.instruction_open;
+                if icon_text_button(
+                    ui,
+                    &p,
+                    Icon::Sparkles,
+                    tr(lang, "翻译指令", "Instruction"),
+                    false,
+                    active,
+                )
+                .clicked()
+                {
+                    instruction_toggled = true;
+                }
+                if !self.instruction.trim().is_empty() {
+                    let (dot, _) = ui.allocate_exact_size(egui::vec2(7.0, 7.0), Sense::hover());
+                    ui.painter().circle_filled(dot.center(), 3.0, p.accent);
+                }
+                ui.label(
+                    RichText::new(format!(
+                        "{} {}",
+                        self.source_text.chars().count(),
+                        tr(lang, "字", "chars")
+                    ))
+                    .size(11.0)
+                    .color(p.faint),
+                );
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    let label = if self.is_loading() {
+                        tr(lang, "翻译中…", "Translating…")
+                    } else {
+                        tr(lang, "翻译", "Translate")
+                    };
+                    let btn =
+                        egui::Button::new(RichText::new(label).color(Color32::WHITE).strong())
+                            .fill(p.accent)
+                            .stroke(Stroke::NONE)
+                            .corner_radius(9.0)
+                            .min_size(egui::vec2(0.0, 32.0));
+                    if ui.add_enabled(!self.is_loading(), btn).clicked() {
+                        translate_clicked = true;
+                    }
+                });
+            });
+            if self.instruction_open {
+                ui.separator();
+                ui.add(
+                    TextEdit::singleline(&mut self.instruction)
+                        .hint_text(tr(
+                            lang,
+                            "例如：采用意译，保留专业术语，语气口语化…",
+                            "e.g. translate freely, keep terminology, conversational tone…",
+                        ))
+                        .desired_width(f32::INFINITY),
+                );
+                let supports = self
+                    .current_engine()
+                    .map(|e| e.supports_instruction && e.configured)
+                    .unwrap_or(false);
+                hint(
+                    ui,
+                    &p,
+                    if supports {
+                        tr(
+                            lang,
+                            "当前引擎支持翻译指令",
+                            "Current engine supports instructions",
+                        )
+                    } else {
+                        tr(
+                            lang,
+                            "当前引擎不支持翻译指令，发送时会被自动忽略",
+                            "Current engine does not support instructions; they will be ignored",
+                        )
+                    },
+                );
+            }
+        });
+
+        if instruction_toggled {
+            self.instruction_open = !self.instruction_open;
+        }
+        if paste_clicked {
+            if let Some(text) = clipboard_get() {
+                self.source_text = text;
+                self.clip_badge = true;
+                self.toast(tr(lang, "已从剪贴板粘贴", "Pasted from clipboard"));
+            } else {
+                self.toast(tr(lang, "剪贴板为空", "Clipboard is empty"));
+            }
+        }
+        if clear_clicked {
+            self.source_text.clear();
+            self.clip_badge = false;
+            self.status = TranslateStatus::Idle;
+            self.pending_single = None;
+            self.compare_items.clear();
+            self.copied_at = None;
+        }
+        if translate_clicked {
+            if self.compare_mode {
+                self.start_compare();
+            } else {
+                self.start_translate();
+            }
+        }
+    }
+
+    fn render_result_card(&mut self, ui: &mut egui::Ui) {
+        let p = self.palette;
+        let lang = self.lang;
+        let mut copy_text: Option<String> = None;
+        let mut retry_compare: Option<String> = None;
+        let mut retry = false;
+        let mut switch_engine_to: Option<String> = None;
+
+        ui.add_space(10.0);
+        if self.compare_mode {
+            card(&p).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.horizontal(|ui| {
+                    ui.label(
+                        RichText::new(tr(lang, "译文对比", "Translation comparison"))
+                            .strong()
+                            .color(p.text2),
+                    );
+                    Frame::new()
+                        .fill(p.accent_soft)
+                        .corner_radius(6.0)
+                        .inner_margin(Margin::symmetric(6, 2))
+                        .show(ui, |ui| {
+                            ui.label(
+                                RichText::new(if lang == Lang::Zh {
+                                    format!("{} 个引擎", self.compare_items.len())
+                                } else {
+                                    format!("{} engine(s)", self.compare_items.len())
+                                })
+                                .size(10.5)
+                                .color(p.accent),
+                            );
+                        });
+                });
+                ui.add_space(8.0);
+                if self.source_text.trim().is_empty() || self.compare_items.is_empty() {
+                    self.render_empty_state(ui, &p);
+                } else {
+                    ScrollArea::vertical()
+                        .auto_shrink([false, false])
+                        .max_height(360.0)
+                        .show(ui, |ui| {
+                            for item in &self.compare_items {
+                                let row = self
+                                    .engines
+                                    .iter()
+                                    .find(|r| r.id == item.engine_id)
+                                    .cloned();
+                                let name = row
+                                    .as_ref()
+                                    .map(|r| r.name.clone())
+                                    .unwrap_or_else(|| item.engine_id.clone());
+                                let sub =
+                                    row.as_ref().map(|r| r.summary.clone()).unwrap_or_default();
+                                card2(&p).show(ui, |ui| {
+                                    ui.set_width(ui.available_width());
+                                    ui.horizontal(|ui| {
+                                        ui.vertical(|ui| {
+                                            ui.label(RichText::new(name).strong().color(p.text));
+                                            if !sub.trim().is_empty() {
+                                                ui.label(
+                                                    RichText::new(sub).size(10.2).color(p.muted),
+                                                );
+                                            }
+                                        });
+                                        ui.with_layout(
+                                            Layout::right_to_left(Align::Center),
+                                            |ui| match &item.state {
+                                                CompareState::Done(t) => {
+                                                    let label = if self.is_copied_recent() {
+                                                        tr(lang, "已复制", "Copied")
+                                                    } else {
+                                                        tr(lang, "复制", "Copy")
+                                                    };
+                                                    if icon_text_button(
+                                                        ui,
+                                                        &p,
+                                                        Icon::Copy,
+                                                        label,
+                                                        false,
+                                                        false,
+                                                    )
+                                                    .clicked()
+                                                    {
+                                                        copy_text = Some(t.text.clone());
+                                                    }
+                                                    ui.label(
+                                                        RichText::new(format!(
+                                                            "{:.2} s",
+                                                            t.elapsed_ms / 1000.0
+                                                        ))
+                                                        .size(10.8)
+                                                        .color(p.muted),
+                                                    );
+                                                }
+                                                CompareState::Loading => {
+                                                    ui.add(egui::Spinner::new().size(11.0));
+                                                    ui.label(
+                                                        RichText::new(tr(
+                                                            lang,
+                                                            "翻译中",
+                                                            "Translating",
+                                                        ))
+                                                        .size(10.8)
+                                                        .color(p.muted),
+                                                    );
+                                                }
+                                                CompareState::Error(_) => {
+                                                    ui.label(
+                                                        RichText::new(tr(lang, "失败", "Failed"))
+                                                            .size(10.8)
+                                                            .color(p.red),
+                                                    );
+                                                }
+                                            },
+                                        );
+                                    });
+                                    ui.add_space(4.0);
+                                    match &item.state {
+                                        CompareState::Done(t) => {
+                                            ui.label(
+                                                RichText::new(&t.text).size(14.5).color(p.text),
+                                            );
+                                        }
+                                        CompareState::Loading => {
+                                            self.skeleton_line(ui, &p, 0.72);
+                                            ui.add_space(6.0);
+                                            self.skeleton_line(ui, &p, 0.45);
+                                        }
+                                        CompareState::Error(err) => {
+                                            ui.horizontal_wrapped(|ui| {
+                                                let (r, _) = ui.allocate_exact_size(
+                                                    egui::vec2(15.0, 15.0),
+                                                    Sense::hover(),
+                                                );
+                                                paint_icon(
+                                                    ui.painter(),
+                                                    r,
+                                                    Icon::Alert,
+                                                    p.red,
+                                                    1.5,
+                                                );
+                                                ui.label(RichText::new(err).color(p.red).small());
+                                                if ui.link(tr(lang, "重试", "Retry")).clicked() {
+                                                    retry_compare = Some(item.engine_id.clone());
+                                                }
+                                            });
+                                        }
+                                    }
+                                });
+                                ui.add_space(6.0);
+                            }
+                        });
+                }
+            });
+        } else {
+            card(&p).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                let status = self.status_snapshot();
+                match status {
+                    TranslateStatus::Done(t) => {
+                        self.render_done_result(ui, &t, &mut copy_text);
+                    }
+                    TranslateStatus::Loading => {
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                RichText::new(tr(lang, "译文", "Translation"))
+                                    .strong()
+                                    .color(p.text2),
+                            );
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                ui.add(egui::Spinner::new().size(13.0));
+                                ui.label(
+                                    RichText::new(tr(lang, "正在翻译…", "Translating…"))
+                                        .color(p.muted)
+                                        .small(),
+                                );
+                            });
+                        });
+                        ui.add_space(12.0);
+                        self.skeleton_line(ui, &p, 0.85);
+                        ui.add_space(9.0);
+                        self.skeleton_line(ui, &p, 0.68);
+                        ui.add_space(9.0);
+                        self.skeleton_line(ui, &p, 0.42);
+                        ui.add_space(12.0);
+                        let name = self.engine_name(&self.engine_id);
+                        let sub = self
+                            .current_engine()
+                            .map(|r| r.summary.clone())
+                            .unwrap_or_default();
+                        ui.label(
+                            RichText::new(format!("{name} · {sub}"))
+                                .size(11.0)
+                                .color(p.muted),
+                        );
+                    }
+                    TranslateStatus::Error(err) => {
+                        ui.vertical_centered(|ui| {
+                            ui.add_space(18.0);
+                            let (r, _) =
+                                ui.allocate_exact_size(egui::vec2(44.0, 44.0), Sense::hover());
+                            ui.painter().circle_filled(r.center(), 22.0, p.red_soft);
+                            paint_icon(ui.painter(), r.shrink(11.0), Icon::Alert, p.red, 1.6);
+                            ui.add_space(6.0);
+                            ui.label(
+                                RichText::new(tr(lang, "翻译失败", "Translation failed"))
+                                    .strong()
+                                    .color(p.text),
+                            );
+                            ui.label(RichText::new(&err).color(p.muted).small());
+                            ui.add_space(8.0);
+                            ui.horizontal(|ui| {
+                                ui.add_space((ui.available_width() - 240.0).max(0.0) / 2.0);
+                                if ghost_button(ui, &p, tr(lang, "重试", "Retry")).clicked() {
+                                    retry = true;
+                                }
+                                ui.label(
+                                    RichText::new(tr(lang, "切换引擎", "Switch engine"))
+                                        .size(11.0)
+                                        .color(p.muted),
+                                );
+                                let options: Vec<(String, String)> = self
+                                    .engines
+                                    .iter()
+                                    .filter(|r| r.configured)
+                                    .map(|r| (r.id.clone(), r.name.clone()))
+                                    .collect();
+                                if let Some(id) = select(
+                                    ui,
+                                    &p,
+                                    "switch_engine",
+                                    &self.engine_id,
+                                    140.0,
+                                    &options,
+                                ) {
+                                    switch_engine_to = Some(id);
+                                }
+                            });
+                            ui.add_space(18.0);
+                        });
+                    }
+                    TranslateStatus::Idle => {
+                        self.render_empty_state(ui, &p);
+                    }
+                }
+            });
+        }
+
+        if let Some(text) = copy_text {
+            self.copy_text(&text);
+        }
+        if let Some(id) = retry_compare {
+            self.retry_compare_engine(id);
+        }
+        if retry {
+            if self.compare_mode {
+                self.start_compare();
+            } else {
+                self.start_translate();
+            }
+        }
+        if let Some(switch) = switch_engine_to {
+            self.engine_id = switch;
+            self.start_translate();
+        }
+    }
+
+    fn status_snapshot(&self) -> TranslateStatus {
+        match &self.status {
+            TranslateStatus::Idle => TranslateStatus::Idle,
+            TranslateStatus::Loading => TranslateStatus::Loading,
+            TranslateStatus::Done(t) => TranslateStatus::Done(t.clone()),
+            TranslateStatus::Error(e) => TranslateStatus::Error(e.clone()),
+        }
+    }
+
+    fn skeleton_line(&self, ui: &mut egui::Ui, p: &Palette, width_ratio: f32) {
+        let width = ui.available_width() * width_ratio;
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(width, 12.0), Sense::hover());
+        ui.painter()
+            .rect_filled(rect, CornerRadius::same(6), p.card2);
+    }
+
+    fn render_empty_state(&mut self, ui: &mut egui::Ui, p: &Palette) {
+        let lang = self.lang;
+        ui.vertical_centered(|ui| {
+            ui.add_space(30.128);
+            let (r, _) = ui.allocate_exact_size(egui::vec2(46.0, 46.0), Sense::hover());
+            ui.painter().circle_filled(r.center(), 23.0, p.accent_soft);
+            paint_icon(ui.painter(), r.shrink(12.0), Icon::Translate, p.accent, 1.6);
+            ui.add_space(8.0);
+            ui.label(
+                RichText::new(tr(lang, "译文会显示在这里", "Translation appears here"))
+                    .strong()
+                    .color(p.text),
+            );
+            ui.label(
+                RichText::new(tr(
+                    lang,
+                    "输入或粘贴文本，按 Enter 开始翻译",
+                    "Enter or paste text, then press Enter to translate",
+                ))
+                .color(p.muted)
+                .small(),
+            );
+            ui.add_space(10.0);
+            ui.horizontal_wrapped(|ui| {
+                let kbd = |ui: &mut egui::Ui, text: &str| {
+                    Frame::new()
+                        .fill(p.card2)
+                        .stroke(Stroke::new(1.0, p.border))
+                        .corner_radius(5.0)
+                        .inner_margin(Margin::symmetric(5, 1))
+                        .show(ui, |ui| {
+                            ui.label(RichText::new(text).size(10.0).color(p.text2).monospace());
+                        });
+                };
+                let sep = |ui: &mut egui::Ui, text: &str| {
+                    ui.label(RichText::new(text).size(10.2).color(p.muted));
+                };
+                kbd(ui, "Enter");
+                sep(ui, tr(lang, "翻译", "translate"));
+                ui.add_space(4.0);
+                kbd(ui, "Shift");
+                sep(ui, "+");
+                kbd(ui, "Enter");
+                sep(ui, tr(lang, "换行", "newline"));
+                ui.add_space(4.0);
+                kbd(ui, "Esc");
+                sep(ui, tr(lang, "关闭", "close"));
+            });
+            ui.add_space(30.0);
+        });
+    }
+
+    fn render_done_result(
+        &mut self,
+        ui: &mut egui::Ui,
+        t: &Translation,
+        copy_text: &mut Option<String>,
+    ) {
+        let p = self.palette;
+        let lang = self.lang;
+        let has_instruction = !self.last_instruction.trim().is_empty();
+        let supports_instruction = self
+            .engines
+            .iter()
+            .find(|e| e.id == t.engine)
+            .map(|e| e.supports_instruction)
+            .unwrap_or(false);
+        ui.horizontal(|ui| {
+            ui.label(
+                RichText::new(tr(lang, "译文", "Translation"))
+                    .strong()
+                    .color(p.text2),
+            );
+            if has_instruction && supports_instruction {
+                Frame::new()
+                    .fill(p.accent_soft)
+                    .corner_radius(6.0)
+                    .inner_margin(Margin::symmetric(6, 2))
+                    .show(ui, |ui| {
+                        ui.label(
+                            RichText::new(tr(lang, "已应用指令", "Instruction applied"))
+                                .size(10.0)
+                                .color(p.accent),
+                        );
+                    });
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let label = if self.is_copied_recent() {
+                    tr(lang, "已复制", "Copied")
+                } else {
+                    tr(lang, "复制", "Copy")
+                };
+                if icon_text_button(ui, &p, Icon::Copy, label, false, false).clicked() {
+                    *copy_text = Some(t.text.clone());
+                }
+            });
+        });
+        ui.add_space(4.0);
+        ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .max_height(320.0)
+            .show(ui, |ui| {
+                ui.add(egui::Label::new(RichText::new(&t.text).size(17.0).color(p.text)).wrap());
+            });
+        ui.add_space(8.0);
+        ui.separator();
+        ui.horizontal_wrapped(|ui| {
+            let from = t
+                .from
+                .as_deref()
+                .map(|c| lang_display_name(lang, c))
+                .unwrap_or_else(|| tr(lang, "自动", "Auto").to_string());
+            let to = lang_display_name(lang, &t.to);
+            ui.label(
+                RichText::new(format!(
+                    "{} · {from} → {to} · {:.2} s",
+                    self.engine_name(&t.engine),
+                    t.elapsed_ms / 1000.0
+                ))
+                .size(11.0)
+                .color(p.muted),
+            );
+            if has_instruction && !supports_instruction {
+                ui.label(
+                    RichText::new(tr(
+                        lang,
+                        "指令未生效（该引擎不支持）",
+                        "Instruction ignored (unsupported by engine)",
+                    ))
+                    .size(10.5)
+                    .color(p.amber),
+                );
+            }
+        });
+    }
+
+    fn render_history_overlay(&mut self, ctx: &egui::Context) {
+        if !self.history_open || self.settings_open {
+            return;
+        }
+        let p = self.palette;
+        let lang = self.lang;
+        let screen = ctx.content_rect();
+        let mut close = false;
+        egui::Area::new(egui::Id::unique("history_scrim"))
+            .order(Order::Foreground)
+            .fixed_pos(screen.min)
+            .show(ctx, |ui| {
+                let (rect, resp) = ui.allocate_exact_size(screen.size(), Sense::click());
+                ui.painter()
+                    .rect_filled(rect, CornerRadius::ZERO, Color32::from_black_alpha(70));
+                if resp.clicked() {
+                    close = true;
+                }
+            });
+        let drawer_width = 370.0_f32.min(screen.width() * 0.92);
+        let mut open_entry: Option<usize> = None;
+        let mut clear_history = false;
+        let mut search_changed = false;
+        let mut go_settings = false;
+        let entries = self.history_entries.clone();
+        let total = self.history_total;
+        egui::Area::new(egui::Id::unique("history_drawer"))
+            .order(Order::Foreground)
+            .anchor(Align2::RIGHT_TOP, [0.0, 0.0])
+            .show(ctx, |ui| {
+                Frame::new()
+                    .fill(p.bg)
+                    .stroke(Stroke::new(1.0, p.border))
+                    .inner_margin(Margin::same(14))
+                    .show(ui, |ui| {
+                        ui.set_width(drawer_width);
+                        ui.set_min_height((screen.height() - 28.0).max(200.0));
+                        ui.horizontal(|ui| {
+                            ui.vertical(|ui| {
+                                ui.label(
+                                    RichText::new(tr(lang, "历史记录", "History"))
+                                        .size(16.0)
+                                        .strong()
+                                        .color(p.text),
+                                );
+                                ui.label(
+                                    RichText::new(if lang == Lang::Zh {
+                                        format!("本地 SQLite · 共 {total} 条")
+                                    } else {
+                                        format!("Local SQLite · {total} entries")
+                                    })
+                                    .size(11.0)
+                                    .color(p.muted),
+                                );
+                            });
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if icon_button(
+                                    ui,
+                                    &p,
+                                    Icon::Close,
+                                    tr(lang, "关闭", "Close"),
+                                    false,
+                                    false,
+                                    false,
+                                )
+                                .clicked()
+                                {
+                                    close = true;
+                                }
+                            });
+                        });
+                        ui.add_space(6.0);
+                        ui.horizontal(|ui| {
+                            Frame::new()
+                                .fill(p.card)
+                                .stroke(Stroke::new(1.0, p.border))
+                                .corner_radius(10.0)
+                                .inner_margin(Margin::symmetric(8, 4))
+                                .show(ui, |ui| {
+                                    ui.horizontal(|ui| {
+                                        let (r, _) = ui.allocate_exact_size(
+                                            egui::vec2(14.0, 14.0),
+                                            Sense::hover(),
+                                        );
+                                        paint_icon(ui.painter(), r, Icon::Search, p.muted, 1.5);
+                                        let resp = ui.add(
+                                            TextEdit::singleline(&mut self.history_search)
+                                                .hint_text(tr(
+                                                    lang,
+                                                    "搜索原文或译文…",
+                                                    "Search source or translation…",
+                                                ))
+                                                .desired_width(ui.available_width() - 32.0)
+                                                .frame(Frame::new().fill(p.card)),
+                                        );
+                                        if resp.changed() {
+                                            search_changed = true;
+                                        }
+                                    });
+                                });
+                            if icon_button(
+                                ui,
+                                &p,
+                                Icon::Trash,
+                                tr(lang, "清空历史记录", "Clear history"),
+                                false,
+                                true,
+                                false,
+                            )
+                            .clicked()
+                            {
+                                clear_history = true;
+                            }
+                        });
+                        ui.separator();
+                        ScrollArea::vertical()
+                            .auto_shrink([false, false])
+                            .max_height((screen.height() - 210.0).max(160.0))
+                            .show(ui, |ui| {
+                                if entries.is_empty() {
+                                    ui.add_space(48.0);
+                                    ui.vertical_centered(|ui| {
+                                        let (r, _) = ui.allocate_exact_size(
+                                            egui::vec2(40.0, 40.0),
+                                            Sense::hover(),
+                                        );
+                                        paint_icon(
+                                            ui.painter(),
+                                            r.shrink(8.0),
+                                            Icon::Clock,
+                                            p.faint,
+                                            1.5,
+                                        );
+                                        ui.add_space(4.0);
+                                        ui.label(
+                                            RichText::new(if total == 0 {
+                                                tr(lang, "暂无历史记录", "No history yet")
+                                            } else {
+                                                tr(lang, "没有匹配的记录", "No matching entries")
+                                            })
+                                            .color(p.muted),
+                                        );
+                                    });
+                                } else {
+                                    let mut last_group = String::new();
+                                    for (idx, entry) in entries.iter().enumerate() {
+                                        let (group, time) =
+                                            history_group_and_time(entry.created_at, lang);
+                                        if group != last_group {
+                                            ui.add_space(6.0);
+                                            ui.label(
+                                                RichText::new(&group)
+                                                    .size(10.5)
+                                                    .color(p.faint)
+                                                    .strong(),
+                                            );
+                                            last_group = group;
+                                        }
+                                        let (rect, resp) = ui.allocate_exact_size(
+                                            egui::vec2(ui.available_width(), 78.0),
+                                            Sense::click(),
+                                        );
+                                        let hovered = resp.hovered();
+                                        ui.painter().rect_filled(
+                                            rect,
+                                            CornerRadius::same(10),
+                                            if hovered { p.card2 } else { p.card },
+                                        );
+                                        ui.painter().rect_stroke(
+                                            rect,
+                                            CornerRadius::same(10),
+                                            Stroke::new(1.0, p.border),
+                                            StrokeKind::Inside,
+                                        );
+                                        ui.painter().text(
+                                            egui::pos2(rect.left() + 11.0, rect.top() + 8.0),
+                                            Align2::LEFT_TOP,
+                                            first_line(&entry.source_text, 44),
+                                            FontId::proportional(12.5),
+                                            p.text,
+                                        );
+                                        ui.painter().text(
+                                            egui::pos2(rect.left() + 11.0, rect.top() + 27.0),
+                                            Align2::LEFT_TOP,
+                                            first_line(&entry.translated_text, 46),
+                                            FontId::proportional(11.8),
+                                            p.muted,
+                                        );
+                                        ui.painter().text(
+                                            egui::pos2(rect.left() + 11.0, rect.bottom() - 20.0),
+                                            Align2::LEFT_TOP,
+                                            format!(
+                                                "{} · {time}",
+                                                self.engine_name(&entry.engine_id)
+                                            ),
+                                            FontId::proportional(10.4),
+                                            p.faint,
+                                        );
+                                        let chev = Rect::from_center_size(
+                                            egui::pos2(rect.right() - 14.0, rect.center().y),
+                                            egui::vec2(13.0, 13.0),
+                                        );
+                                        paint_icon(
+                                            ui.painter(),
+                                            chev,
+                                            Icon::ChevronRight,
+                                            p.faint,
+                                            1.5,
+                                        );
+                                        if hovered {
+                                            ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                                        }
+                                        if resp.clicked() {
+                                            open_entry = Some(idx);
+                                        }
+                                        ui.add_space(5.0);
+                                    }
+                                }
+                            });
+                        ui.separator();
+                        ui.horizontal(|ui| {
+                            ui.label(
+                                RichText::new(tr(
+                                    lang,
+                                    "本地保存 · 默认开启",
+                                    "Stored locally · enabled by default",
+                                ))
+                                .size(11.0)
+                                .color(p.muted),
+                            );
+                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                                if ui
+                                    .add(
+                                        egui::Button::new(
+                                            RichText::new(tr(lang, "历史设置", "History settings"))
+                                                .color(p.accent)
+                                                .size(11.5),
+                                        )
+                                        .fill(Color32::TRANSPARENT)
+                                        .stroke(Stroke::NONE),
+                                    )
+                                    .clicked()
+                                {
+                                    go_settings = true;
+                                }
+                            });
+                        });
+                    });
+            });
+        if search_changed {
+            self.refresh_history();
+        }
+        if clear_history {
+            self.ensure_history_store();
+            if let Some(store) = &self.history_store {
+                let _ = store.clear();
+            }
+            self.refresh_history();
+            self.toast(tr(lang, "已清空历史记录", "History cleared"));
+        }
+        if go_settings {
+            self.history_open = false;
+            self.settings_open = true;
+            self.settings_tab = SettingsTab::History;
+            self.narrow_detail = self.narrow;
+            self.editor = None;
+            self.refresh_history();
+        }
+        if let Some(idx) = open_entry {
+            if let Some(entry) = entries.get(idx).cloned() {
+                self.source_text = entry.source_text;
+                self.clip_badge = false;
+                self.compare_mode = false;
+                self.settings_open = false;
+                self.history_open = false;
+                if self
+                    .engines
+                    .iter()
+                    .any(|r| r.id == entry.engine_id && r.configured)
+                {
+                    self.engine_id = entry.engine_id.clone();
+                }
+                self.last_instruction = entry.instruction.clone().unwrap_or_default();
+                self.status = TranslateStatus::Done(Translation {
+                    text: entry.translated_text,
+                    engine: entry.engine_id,
+                    from: entry.from_lang,
+                    to: entry.to_lang.unwrap_or_else(|| "zh".to_string()),
+                    elapsed_ms: entry.elapsed_ms.unwrap_or(0.0),
+                    alternatives: Vec::new(),
+                });
+                self.pending_single = None;
+                self.copied_at = None;
+            }
+        }
+        if close {
+            self.history_open = false;
+        }
+    }
+
+    fn render_toast(&mut self, ctx: &egui::Context) {
+        if let Some((msg, _)) = &self.toast {
+            let msg = msg.clone();
+            let p = self.palette;
+            egui::Area::new(egui::Id::unique("toast"))
+                .order(Order::Foreground)
+                .anchor(Align2::CENTER_BOTTOM, [0.0, -18.0])
+                .interactable(false)
+                .show(ctx, |ui| {
+                    Frame::new()
+                        .fill(if p.dark {
+                            Color32::from_rgb(0x2a, 0x37, 0x4f)
+                        } else {
+                            Color32::from_rgb(0x1b, 0x24, 0x36)
+                        })
+                        .corner_radius(10.0)
+                        .inner_margin(Margin::symmetric(13, 8))
+                        .show(ui, |ui| {
+                            ui.label(RichText::new(msg).color(Color32::WHITE).size(12.0));
+                        });
+                });
+            ctx.request_repaint_after(Duration::from_millis(120));
+        }
+    }
+}
+
+/// 工具栏的引擎 / 对比选择按钮：两行文字 + 细线图标 + 下拉箭头。
+fn picker_button(
+    ui: &mut egui::Ui,
+    p: &Palette,
+    icon: Icon,
+    title: &str,
+    subtitle: &str,
+    min_width: f32,
+) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(
+        egui::vec2(min_width.max(ui.available_width() * 0.6), 44.0),
+        Sense::click(),
+    );
+    let open = Popup::is_id_open(ui.ctx(), Popup::default_response_id(&resp));
+    let hovered = resp.hovered() || open;
+    ui.painter().rect_filled(
+        rect,
+        CornerRadius::same(12),
+        if hovered { p.card } else { p.card2 },
+    );
+    ui.painter().rect_stroke(
+        rect,
+        CornerRadius::same(12),
+        Stroke::new(1.0, if open { p.accent } else { p.border }),
+        StrokeKind::Inside,
+    );
+    let icon_rect = Rect::from_center_size(
+        egui::pos2(rect.left() + 21.0, rect.center().y),
+        egui::vec2(17.0, 17.0),
+    );
+    paint_icon(ui.painter(), icon_rect, icon, p.accent, 1.55);
+    ui.painter().text(
+        egui::pos2(rect.left() + 38.0, rect.center().y - 15.0),
+        Align2::LEFT_TOP,
+        title,
+        FontId::proportional(13.2),
+        p.text,
+    );
+    if !subtitle.is_empty() {
+        ui.painter().text(
+            egui::pos2(rect.left() + 38.0, rect.center().y + 2.0),
+            Align2::LEFT_TOP,
+            subtitle,
+            FontId::proportional(10.3),
+            p.muted,
+        );
+    }
+    let chev = Rect::from_center_size(
+        egui::pos2(rect.right() - 16.0, rect.center().y),
+        egui::vec2(13.0, 13.0),
+    );
+    paint_icon(ui.painter(), chev, Icon::ChevronDown, p.muted, 1.5);
+    if hovered {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    resp
+}
+
+fn first_line(text: &str, max_chars: usize) -> String {
+    let line = text.lines().next().unwrap_or("");
+    let mut out: String = line.chars().take(max_chars).collect();
+    if line.chars().count() > max_chars {
+        out.push('…');
+    }
+    out
+}
+
+// 保留类型引用，避免公共模块调整时的编译告警
+#[allow(dead_code)]
+fn _types(_: &Config, _: &CompareItem) {}
