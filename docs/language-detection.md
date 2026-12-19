@@ -29,14 +29,15 @@
 
 1. **Markdown 围栏代码块**：以行首（允许前导空白）` ``` ` 或 `~~~` 开始，直到匹配的结束围栏；未闭合则延伸到文本末尾。整个代码块不参与计分。
 2. **行内代码**：成对的反引号包裹内容（`` `…` ``，支持多反引号成对）；未闭合反引号按普通标点处理。
-3. **URL**：`http://`、`https://`、`ftp://` 开头到下一个空白或引号/尖括号为止的整段。
-4. **邮箱**：常见 `local@domain.tld` 形式。
-5. 剩下的字符再按 Unicode 类别处理；以下永远不计分：
+3. **URL**：`http://`、`https://`、`ftp://`（ASCII 不区分大小写）开头，到下一个空白、引号/尖括号或中文标点（`，。；、）】」`）为止的整段；URL 前一个字符若为 ASCII 字母数字则不视为 URL 开头（避免误伤 `xhttps://...`）。
+4. **邮箱**：常见 `local@domain.tld` 形式（ASCII 本地部分、域名至少两级且顶级域为 2+ 字母）。
+5. 以上被剔除片段统一替换为一个空格，避免相邻文本粘词。
+6. 剩下的字符再按 Unicode 类别处理；以下永远不计分：
    - 空白、换行、控制字符
    - 数字（含全角数字）
    - 标点、符号、货币符号、数学符号、分隔符
    - Emoji 与其他图形符号
-   - 组合变音符号（作为所属单词的一部分时不单独计分）
+   - 组合变音符号（不单独计分，也不打断当前单词）
 
 > 示例：`请看 https://example.com/a/very/long/path?x=1 这个链接` 剔除 URL 后只剩中文，判为中文为主；``运行 `cargo build --release` 后看结果`` 剔除行内代码后判为中文为主。
 
@@ -53,10 +54,10 @@
 
 ### 3.2 拉丁字母（拉丁分）
 
-- 连续拉丁字母（`Script = Latin`，允许词内撇号/连字符不拆词，具体以字符属性为准）构成一个拉丁词。
+- 连续拉丁字母（`Script = Latin`）构成一个拉丁词（数字/标点等非字母字符会断开词）；组合变音符号不打断词。
 - 每个拉丁词：`latin_score += 2`。
 - 按词计分而不是按字母计分，避免 `getUserById` 这类长标识符压过整句中文。
-- 例：`Hello world` → 2 词 → `latin_score = 4`。
+- 例：`Hello world` → 2 词 → `latin_score = 4`；`Knowledge is power` → 3 词 → `latin_score = 6`。
 
 ### 3.3 其他非拉丁文字（第三语言分）
 
@@ -98,7 +99,7 @@ else:
 | 输入（已按 §2 剔除忽略片段后） | zh | latin | third | 类别 | 目标 |
 |---|---:|---:|---:|---|---|
 | `你好世界` | 4 | 0 | 0 | CHINESE | `en` |
-| `Knowledge is power` | 0 | 4（2 词） | 0 | LATIN | `zh` |
+| `Knowledge is power` | 0 | 6（3 词） | 0 | LATIN | `zh` |
 | `把 getUserById 改成 getUserInfo 吧` | 4 | 4（2 词） | 0 | CHINESE（平局） | `en` |
 | `The error says 无法连接` | 4 | 6（3 词） | 0 | LATIN | `zh` |
 | `Hello 你好` | 2 | 2（1 词） | 0 | CHINESE（平局） | `en` |
@@ -107,8 +108,8 @@ else:
 | `Привет мир` | 0 | 0 | 4（2 词） | THIRD | 同 `default_lang` |
 | `Привет 你好` | 2 | 0 | 2（1 词） | CHINESE（平局） | `en` |
 | `12345 !!! 😀` | 0 | 0 | 0 | THIRD（无有效字母） | 同 `default_lang` |
-| `请看 https://example.com/a/b/c 这个链接` | 8（剔除 URL 后） | 0 | 0 | CHINESE | `en` |
-| ``运行 `cargo build --release` 后看结果`` | 7（剔除行内代码后） | 0 | 0 | CHINESE | `en` |
+| `请看 https://example.com/a/b/c 这个链接` | 6（剔除 URL 后：请看/这个链接） | 0 | 0 | CHINESE | `en` |
+| ``运行 `cargo build --release` 后看结果`` | 6（剔除行内代码后：运行/后看结果） | 0 | 0 | CHINESE | `en` |
 
 - 以上向量应作为 `transgo-core` 单元测试的最低覆盖集，并补充：
   - Markdown 围栏代码块（``` 与 ~~~、多行、未闭合）
@@ -128,6 +129,14 @@ else:
   - 优先使用翻译引擎返回的检测源语（按引擎模板的语言映射反向转换为中性代码）；
   - 引擎未返回时：CHINESE 回填 `zh`，LATIN 回填 `en`（近似展示，仅作展示用途，不发送给引擎）；THIRD 留空/null。
 - Provider 模板中的 `from`/`to` 变量见 [provider-templates.md](provider-templates.md)：`to` 为中性目标代码，`target_code` 经模板 `[language_map]` 映射为提供方代码。
+
+### 6.1 实现状态（M2）
+
+- 已实现于 `transgo-core::detect`：`detect()`（返回类别与三项分数）、`auto_target()`、`preprocess()`、`fallback_source_code()`。
+- 预处理顺序：围栏代码块 → 行内代码 → URL → 邮箱 → 计分；脚本分类基于 `unicode-script` 的 `Script` 属性。
+- 假名/谚文及泰文、老挝文、高棉文、缅甸文、藏文按字符 +1；组合变音符号（`Script::Inherited`）跳过且不打断当前单词。
+- 已覆盖本文全部示例向量与 CRLF/未闭合围栏/多反引号行内代码/URL 边界/邮箱校验等单元测试。
+- 当前实现细节：URL 段落按上述中文标点截断；邮箱按 ASCII 规则识别。规范若调整需同步更新实现与测试。
 
 ---
 

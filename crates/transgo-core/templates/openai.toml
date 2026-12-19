@@ -1,0 +1,76 @@
+schema = 1
+id = "openai"
+name = "OpenAI 兼容"
+signup = "https://platform.openai.com/"
+quota = "取决于所选服务商"
+supports_instruction = true
+
+# 目标语种使用英文全名，避免小模型把语言代码误判。
+[language_map]
+zh = "Simplified Chinese"
+"zh-TW" = "Traditional Chinese"
+en = "English"
+ja = "Japanese"
+ko = "Korean"
+fr = "French"
+de = "German"
+es = "Spanish"
+pt = "Portuguese"
+it = "Italian"
+ru = "Russian"
+ar = "Arabic"
+th = "Thai"
+vi = "Vietnamese"
+nl = "Dutch"
+pl = "Polish"
+sv = "Swedish"
+da = "Danish"
+fi = "Finnish"
+el = "Greek"
+cs = "Czech"
+ro = "Romanian"
+hu = "Hungarian"
+tr = "Turkish"
+uk = "Ukrainian"
+id = "Indonesian"
+ms = "Malay"
+he = "Hebrew"
+hi = "Hindi"
+bn = "Bengali"
+no = "Norwegian"
+fa = "Persian"
+sw = "Swahili"
+
+[params.api_key]
+label = "API Key"
+type = "secret"
+required = true
+
+[params.base_url]
+label = "Base URL"
+type = "text"
+default = "https://api.openai.com/v1"
+
+[params.model]
+label = "模型"
+type = "text"
+default = "gpt-4o-mini"
+
+[request]
+method = "POST"
+url = "{{base_url}}/chat/completions"
+headers = { Authorization = "Bearer {{api_key}}" }
+
+[request.json]
+model = "{{model}}"
+temperature = 0.2
+messages = [
+  { role = "system", content = "You are a professional translator. Translate the user's text into {{target_code}}. Follow this instruction if present: {{instruction}}. Preserve paragraph breaks, markdown and code blocks verbatim. Output only the translation, without quotes or notes." },
+  { role = "user", content = "{{text}}" },
+]
+
+[response]
+text = "choices[0].message.content"
+error_code = "error.code"
+error_message = "error.message"
+cleanup = ["trim", "strip_separator_lines", "strip_outer_quotes", "trim"]

@@ -14,6 +14,7 @@
 - 用户定义与内置同名的 `[templates.<id>]` 即**覆盖**该内置模板；也可使用新 id 添加平台。
 - 表键 `<id>` 必须与模板内 `id` 一致（若模板内 `id` 省略则以外层表键补全；两者都出现且不一致时报错）。
 - 模板在保存/测试连接前需完整校验：字段类型、必填项、表达式语法、函数名、变量引用、请求体互斥等。
+- 模板中未在本文档声明的未知字段当前会被静默忽略；未知枚举值（如 `cleanup` 项、参数 `type`、请求方法）会校验失败。
 
 ---
 
@@ -116,19 +117,20 @@ detected = "translations[0].detected_source_language"
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---|---|
-| `text` | string | 是 | JSON 取值路径，提取译文（必需为字符串；缺失或类型错误报错） |
-| `detected` | string | 否 | JSON 取值路径，提取引擎检测到的源语；按 `[language_map]` 反向映射中性代码，映射不到时原样保留 |
-| `alternatives` | string | 否 | JSON 取值路径，指向字符串数组（如数组项字段路径）；缺失时无备选结果 |
-| `error_message` | string | 否 | 非 2xx 时从响应 JSON 提取的错误消息路径 |
-| `error_code` | string | 否 | 非 2xx 时提取错误码路径 |
-| `cleanup` | string[] | 否 | 对 `text` 的简单后处理，按顺序执行：`"trim"`、`"strip_outer_quotes"`（去掉模型包裹整段的外层引号，保留内部引号）、`"strip_separator_lines"`（移除模型回显的 `---` 分隔线） |
+| `text` | string | 是 | JSON 取值路径，提取译文；路径结果为字符串、字符串数组或 `[]` 通配收集的字符串数组（数组以换行符 `\n` 拼接）；缺失或类型错误报错 |
+| `detected` | string | 否 | JSON 取值路径，提取引擎检测到的源语；按 `[language_map]` 反向映射中性代码，映射不到时原样保留（`auto`/空值忽略） |
+| `alternatives` | string | 否 | JSON 取值路径，指向字符串数组（路径可含 `[]` 通配，如 `matches[].translation`）；缺失或无结果为无备选；数组元素经 `cleanup` 清理后去除空值、与主译文相同项并去重 |
+| `error_code` | string | 否 | 错误码路径：**非 2xx 与 2xx 都会检查**；2xx 时若路径存在非空值且不在 `success_codes` 中同样视为业务错误（如百度 `error_code`、MyMemory `responseStatus`） |
+| `error_message` | string | 否 | 错误消息路径；与 `error_code` 一起用于提取可读错误 |
+| `success_codes` | string[] | 否 | 与 `error_code` 配合：列出的值视为成功码（默认空；此时只要 `error_code` 路径存在非空值就报错）。例：MyMemory `success_codes = ["200"]` |
+| `cleanup` | string[] | 否 | 对译文（以及 `alternatives` 各项）的后处理，按数组顺序依次执行：`"trim"`、`"strip_outer_quotes"`（去掉包裹整段的外层引号，保留内部引号）、`"strip_separator_lines"`（去除开头回显的 `---` 分隔行）、`"unescape_html"`（还原常见 HTML 实体，`&amp;` 最后处理） |
 
-- **路径语法**：点号与下标组合，如 `translations[0].text`、`choices[0].message.content`、`data.result.translations[0].dst`；也接受纯数字下标 `translations.0.text`。键名包含点号的情况首版不支持。
+- **路径语法**：点号与下标组合，如 `translations[0].text`、`choices[0].message.content`、`data.result.translations[0].dst`；也接受纯数字下标 `translations.0.text`（要求对应节点为数组）；`[]` 表示对当前数组每项投影取剩余路径并返回数组（如 `matches[].translation`、`trans_result[].dst`）。键名包含点号的情况首版不支持。
 - **响应处理**：
-  - HTTP 2xx：按 JSON 解析响应；若非 JSON 或 `text` 路径不存在 → 远端响应错误（退出码 3），错误信息说明缺失字段路径（不输出完整响应以避免泄露）。
+  - HTTP 2xx：按 JSON 解析响应；若含业务错误码且未命中 `success_codes` → 远端响应错误（退出码 3）；若 `text` 路径不存在或类型错误 → 远端错误并说明缺失字段路径（不输出完整响应以避免泄露）。
   - 非 2xx：若配置了 `error_message`/`error_code` 路径且能解析则提取并展示；否则展示 HTTP 状态码与截断后的响应文本（最多 300 字符）。
-  - 响应体过大或 JSON 解析失败按远端接口错误处理，不崩溃。
-- `cleanup` 只能包含上述已定义值，未知值校验失败。
+  - 响应体超过 2 MiB 或 JSON 解析失败按错误处理，不崩溃。
+- `cleanup` 只能包含上述已定义值，未知值校验失败；`cleanup` 顺序有语义（例如 OpenAI 模板需要先 `strip_separator_lines` 再 `strip_outer_quotes`）。
 
 ---
 
@@ -165,14 +167,15 @@ detected = "translations[0].detected_source_language"
 - 字符串字面量：双引号；整数/布尔字面量：`123`、`true`、`false`
 - 函数调用：`name(arg1, arg2, ...)`，支持嵌套
 - 无运算符、条件、循环、赋值或 lambda；括号仅改变计算顺序（不使用优先级运算）
-- 表达式长度、嵌套深度设上限（如 1 KiB / 32 层），超限校验失败
+- 表达式包含未闭合 `{{`、空表达式、未知变量/函数、参数个数错误、未知修饰符或末尾多余内容 → 模板校验失败
+- 当前实现未设置表达式长度/嵌套深度上限（M3/后续按需补充）；模板校验阶段会检查变量引用与函数签名
 
 ### 4.3 内置函数
 
 | 函数 | 返回 | 说明 |
 |---|---|---|
 | `upper(s)` / `lower(s)` / `trim(s)` | string | 大小写/去首尾空白（Unicode 语义） |
-| `concat(a, b, ...)` | string | 按顺序拼接（非字符串参数转字符串；数值按十进制） |
+| `concat(a, b, ...)` | string | 按顺序拼接（至少 1 个参数；非字符串参数转字符串；数值按十进制） |
 | `int(x)` / `str(x)` | int / string | 类型转换；`int` 失败报错 |
 | `md5(s)` / `sha1(s)` / `sha256(s)` | string | UTF-8 字节摘要，返回小写十六进制 |
 | `hmac_sha1(key, msg)` / `hmac_sha256(key, msg)` | string | 返回小写十六进制 |
@@ -191,15 +194,15 @@ detected = "translations[0].detected_source_language"
 
 ### 4.4 类型与 JSON 体规则
 
-- 在 `url`、`headers`、`query`、`form`、`raw` 与 `request.vars` 中，表达式结果统一按字符串处理（整数/布尔按 `true`/`false`/十进制字符串化）。
+- 在 `url`、`headers`、`query`、`form`、`raw` 中，表达式结果统一按字符串处理（整数/布尔按 `true`/`false`/十进制字符串化）；`query` 的键值按 UTF-8 百分号编码追加到 URL。
+- `[request.vars]` 的值只支持标量（字符串/整数/浮点/布尔）：若值为仅含单个占位符的字符串则保留表达式结果类型，否则拼接为字符串；按声明顺序求值，后续变量与请求字段可引用前面的结果。
 - 在 `request.json` 中递归处理：
-  - 不含占位符的字符串 → 原样字符串；
-  - 字符串中仅有一个占位符且无其他字符时 → 保留表达式结果类型（整数 → JSON number，布尔 → JSON boolean，字符串 → JSON string）；
-  - 含多个占位符或占位符与普通文本混合 → 拼接为 JSON string；
-  - 数组/表 → 逐项递归求值，键名不参与模板求值；
-  - 裸数字/布尔保持原类型。
+  - 不含占位符的字符串 → 原样 JSON string；
+  - 字符串中恰好只有一个占位符且无其他字符 → 保留表达式结果类型（整数 → JSON number，布尔 → JSON boolean，浮点 → number，字符串 → JSON string）；
+  - 含多个占位符或与普通文本混合 → 拼接为 JSON string；
+  - 数组/表逐项递归；键名不求值；裸数字/布尔/浮点保持原类型。
 - JSON 序列化自动处理引号/反斜杠/换行转义，模板中无需手动转义。
-- 示例：百度大模型若要求 `salt` 为整数，可写 `salt = "{{salt}}"`，其中 `request.vars.salt = "{{random_int(100000, 999999999)}}"`（int 结果在 `request.vars` 存储为值，JSON 保留 number 类型）；可在 M2 以实际接口验证并回写示例。
+- 示例：百度大模型要求 `salt` 为 int64，可写 `salt = "{{salt}}"`，其中 `[request.vars] salt = "{{random_int(100000, 999999999)}}"`（int 结果保存在局部变量中，JSON 保留 number 类型）。
 
 ---
 
@@ -209,29 +212,32 @@ detected = "translations[0].detected_source_language"
 
 | 模板 id | 展示名称 | 支持指令 | 优先级/默认可用 | 说明 |
 |---|---|---|---|---|
-| `openai` | OpenAI 兼容 | 是 | 用户配置后可用 | 任意 OpenAI Chat Completions 兼容接口；Chat Completions 请求，目标语种英文名注入 system prompt，可带翻译指令；响应清理去除外层引号/分隔线 |
-| `baidu` | 百度翻译 · 通用 | 否 | 用户配置后可用 | APP ID + 密钥，MD5 签名，高级版 100 万字符/月 |
-| `baidu-llm` | 百度翻译 · 大模型 | 是 | 用户配置后可用 | 百度大模型文本翻译；支持翻译指令；具体鉴权参数字段在 M2 以官方文档与实际请求确认后填写并回写本节 |
-| `mymemory` | MyMemory | 否 | 免注册、始终可用；未配置任何引擎时自动可用 | 免注册即可使用，5 千字符/天；翻译质量一般。界面文案不使用「兜底」字样。源语自动检测使用 MyMemory 的 `Autodetect` |
+| `openai` | OpenAI 兼容 | 是 | 用户配置后可用 | 任意 OpenAI Chat Completions 兼容接口；目标语种英文名注入 system prompt，可带翻译指令；清理外层引号/分隔线 |
+| `baidu` | 百度翻译 · 通用 | 否 | 用户配置后可用 | APP ID + 密钥，表单 POST，MD5 签名；语种白名单 22 个 |
+| `baidu-llm` | 百度翻译 · 大模型 | 是 | 用户配置后可用 | 百度大模型文本翻译；当前内置模板使用 APP ID + 密钥 MD5 签名；支持翻译指令（映射 `reference`） |
+| `mymemory` | MyMemory | 否 | 免注册、始终可用；未配置任何引擎时自动可用 | 免注册即可使用，5 千字符/天；翻译质量一般。界面文案不使用「兜底」字样。源语自动检测使用 `Autodetect` |
 
-内置模板默认参数（以 M2 实现后最终字段为准，界面/文档需与实际一致）：
+内置模板参数与实际行为（与 `crates/transgo-core/templates/*.toml` 一致）：
 
 - **`openai`**
-  - `api_key`（secret，必填）
-  - `base_url`（text，默认 `https://api.openai.com/v1`）
-  - `model`（text，默认 `gpt-4o-mini`）
-  - 请求：POST `{{base_url}}/chat/completions`；Bearer 认证；`model`、`messages`；目标语言用英文全名（如 `Simplified Chinese`），避免小模型把语言代码误判；附带 `instruction`。
+  - `api_key`（secret，必填）；`base_url`（text，默认 `https://api.openai.com/v1`，不要带末尾 `/`）；`model`（text，默认 `gpt-4o-mini`）。
+  - 请求：POST `{{base_url}}/chat/completions`；`Authorization: Bearer`；JSON 体含 `model`、`temperature = 0.2`、`messages`（system 提示要求翻译为 `{{target_code}}` 并按 `{{instruction}}` 执行，user 为原文）。
+  - 语言映射：`zh` → `Simplified Chinese` 等常见语种英文全名（未列出的语种回退为中性代码）。
+  - 响应：`choices[0].message.content`；`cleanup = ["trim", "strip_separator_lines", "strip_outer_quotes", "trim"]`；错误取 `error.code` / `error.message`。
 - **`baidu`**
-  - `app_id`（text，必填）、`secret_key`（secret，必填）
-  - 语言映射示例：`zh=zh`、`zh-TW=cht`、`ja=jp`、`ko=kor`、`en=en`、`auto=auto`
-  - 签名：`sign = md5(concat(app_id, text, salt, secret_key))`，`salt` 为随机整数（用 `request.vars` 保证 `salt` 与签名一致）。
+  - `app_id`（text，必填）、`secret_key`（secret，必填）。
+  - `allowed_languages`：旧版 22 个常见语种白名单；`[language_map]` 映射（`zh=zh`、`zh-TW=cht`、`ja=jp`、`ko=kor`、`en=en`、`auto=auto` 等）。
+  - 请求：表单 POST 到 `https://fanyi-api.baidu.com/api/trans/vip/translate`；`request.vars` 生成随机整数 `salt` 与 `sign = md5(concat(app_id, text, salt, secret_key))`（对原文签名，不预先 URL 编码）。
+  - 响应：`text = "trans_result[].dst"`（多行译文以 `\n` 拼接）、`detected = "from"`、`error_code = "error_code"`、`error_message = "error_msg"`。
 - **`baidu-llm`**
-  - 支持指令；具体参数/签名模式（API Key 或 APP ID + 密钥）以 M2 实测为准，需同步更新 [configuration.md](configuration.md) 的示例与配置说明。
+  - `app_id`（text，必填）、`secret_key`（secret，必填）；当前内置模板只实现 MD5 签名模式（与 `baidu` 相同的 `appid + q + salt + 密钥`）；旧版的可选 Bearer API Key 模式首版未内置，如需使用可自定义模板（或后续版本再扩展条件能力）。
+  - 请求：JSON POST 到 `https://fanyi-api.baidu.com/ait/api/aiTextTranslate`；字段 `appid`、`q`、`from`、`to`、`model_type = "llm"`、`reference = instruction`、`salt`（JSON 整数）、`sign`。
+  - `supports_instruction = true`；响应同上（`trans_result[].dst` 等）。
 - **`mymemory`**
-  - 无必填参数；语言对以 `{{source_code}}|{{target_code}}` 形式构造，自动源语使用 `Autodetect`；主译文严格取 `responseData.translatedText`（不使用 `matches[]`，避免记忆库命中漂移）。
-  - 未配置任何引擎时仍可作为默认可用引擎直接翻译。
-
-> 内置模板的具体实现细节（提示词、语言映射、错误码、响应清理）由 M2 实现时补全为附带模板文件并同步测试。
+  - 无必填参数（首版不支持配置邮箱 `de` 参数）；GET `https://api.mymemory.translated.net/get`，查询参数 `q` 与 `langpair={{source_code}}|{{target_code}}`。
+  - 语言映射：`auto=Autodetect`、`zh=zh-CN`、`zh-TW=zh-TW`、`en=en-GB`；其余透传。
+  - 响应：`text = "responseData.translatedText"`、`alternatives = "matches[].translation"`、`detected = "matches[0].source"`、`error_code = "responseStatus"`、`success_codes = ["200"]`、`error_message = "responseDetails"`、`cleanup = ["unescape_html"]`。
+  - 主译文严格取 `responseData.translatedText`，不依赖 `matches[]` 排序；未配置任何引擎时仍可作为默认可用引擎直接翻译。
 
 ---
 
@@ -267,7 +273,7 @@ required = true
 method = "POST"
 url = "https://fanyi-api.baidu.com/api/trans/vip/translate"
 
-[templates.baidu.request.json]
+[templates.baidu.request.form]
 q = "{{text}}"
 from = "{{source_code}}"
 to = "{{target_code}}"
@@ -280,7 +286,7 @@ salt = "{{random_int(100000, 999999999)}}"
 sign = "{{md5(concat(app_id, text, salt, secret_key))}}"
 
 [templates.baidu.response]
-text = "trans_result[0].dst"
+text = "trans_result[].dst"
 detected = "from"
 error_code = "error_code"
 error_message = "error_msg"
@@ -293,7 +299,7 @@ app_id = "你的APPID"
 secret_key = "你的密钥"
 ```
 
-> 真正的百度接口通常使用表单或 GET，上例用于展示 `request.vars`、MD5 签名与变量复用；内置模板的实际请求方式在 M2 按官方接口校准。
+> 内置 `baidu` 模板即使用这种表单 POST + MD5 签名方式；`request.vars` 保证 `salt` 与 `sign` 使用同一个随机值。
 
 ---
 
@@ -334,7 +340,7 @@ messages = [
 
 [templates.my_llm.response]
 text = "choices[0].message.content"
-cleanup = ["trim", "strip_outer_quotes", "strip_separator_lines"]
+cleanup = ["trim", "strip_separator_lines", "strip_outer_quotes", "trim"]
 ```
 
 - 注意：`temperature = 0.2` 是 TOML 裸小数，原样进入 JSON number；模板只对字符串值求值。
@@ -344,26 +350,27 @@ cleanup = ["trim", "strip_outer_quotes", "strip_separator_lines"]
 ## 8. 错误处理与安全边界
 
 - 模板校验错误（保存/测试连接/加载配置时）应明确指出：字段路径、错误类型、出错表达式或变量名。
-- 运行时错误分类：
-  - 模板/配置问题 → 退出码 2（本地配置错误）；
-  - HTTP 网络错误、超时、非 2xx、响应字段缺失/解析失败 → 退出码 3（远端接口错误）或 1（网络/IO，见总规格退出码约定，M2 定稿映射表）。
+- 运行时错误分类（已实现）：
+  - 模板/配置问题 → `Error::Template` / `Error::Config`，退出码 2；
+  - 网络/传输或本地 IO 问题 → `Error::Network` / `Error::Io`，退出码 1；
+  - 非 2xx、业务错误码、响应字段缺失/类型错误、非法 JSON、响应过大 → `Error::Remote`，退出码 3。
 - 安全约束：
-  - 仅允许 `http`/`https`；禁止 `file://`、本地 socket、任意协议。
+  - 仅允许 `http`/`https`；禁止 `file://`、本地 socket、任意协议（字面量 URL 在保存校验时检查，模板化 URL 在运行时检查）。
   - 不提供脚本、循环、条件分支、文件访问、环境变量读取或任意网络请求。
-  - 表达式求值有大小与深度限制；响应体读取有上限；超时由 `general.timeout_secs` 控制。
+  - 当前实现未设置表达式长度/嵌套层数上限（后续按需补充）；响应体读取上限 2 MiB；请求超时由 `general.timeout_secs` 控制（默认 15 秒）。
   - 日志与错误中绝不输出 `secret` 参数或完整请求头中的认证值。
 
 ---
 
 ## 9. 实现与验收清单（Provider 部分）
 
-- [ ] TOML 解析与校验：必填字段、id 一致性、参数名/保留名、类型/default/options、请求体互斥、表达式语法与函数校验、路径语法校验。
-- [ ] 表达式求值：变量、后缀修饰符 `:upper/:lower`、全部内置函数、`request.vars` 顺序依赖与复用、JSON 类型保留规则。
-- [ ] 语言映射：`source_code`/`target_code` 映射与缺失透传；`allowed_languages` 过滤；`detected` 反向映射。
-- [ ] 响应处理：2xx 取 `text`，`detected`、`alternatives`、`cleanup`；非 2xx 错误提取与截断；超时/非法 JSON/字段缺失错误。
-- [ ] 内置模板 4 个按本文档与 M2 校准结果可用；MyMemory 免配置可用；未配置引擎被正确跳过。
-- [ ] 覆盖：用户 `[templates.openai]` 覆盖内置模板生效；删除后回退内置模板。
-- [ ] GUI 编辑器能保存、测试连接；测试结果展示成功延迟或明确错误原因；保存后写回稀疏配置。
-- [ ] 安全：无任意代码执行；secret 不泄露；URL 协议限制生效。
+- [x] TOML 解析与校验：必填字段、id 一致性、参数名/保留名、类型/default/options、请求体互斥、表达式语法与函数校验、路径语法校验。
+- [x] 表达式求值：变量、后缀修饰符 `:upper/:lower`、内置函数、`request.vars` 顺序依赖与复用、JSON 类型保留规则。
+- [x] 语言映射：`source_code`/`target_code` 映射与缺失透传；`allowed_languages` 过滤；`detected` 反向映射。
+- [x] 响应处理：2xx 取 `text`，`detected`、`alternatives`、`cleanup`；业务错误码与 `success_codes`；非 2xx 错误提取与截断；非法 JSON/字段缺失错误。
+- [x] 内置模板 4 个模板文件解析与 mock 协议测试通过；MyMemory 免配置可用；未配置引擎被正确跳过；**真实接口 Key 验收待用户提供 Key 后执行**。
+- [x] 覆盖：用户 `[templates.openai]` 覆盖内置模板生效；删除后回退内置模板。
+- [ ] GUI 编辑器能保存、测试连接；测试结果展示成功延迟或明确错误原因；保存后写回稀疏配置（待 M4）。
+- [x] 安全：无任意代码执行；secret 不泄露；URL 协议限制生效。
 
-待办（M2 补全）：`baidu-llm` 参数与签名细节、`baidu` 实际请求编码方式、MyMemory 与 OpenAI 模板完整文本。
+已知限制（M2 现状）：`baidu-llm` 内置模板仅支持 APP ID + 密钥 MD5 签名，未内置 Bearer API Key 模式；`mymemory` 未提供邮箱参数；模板未知字段被静默忽略；表达式长度/嵌套深度上限尚未实现。

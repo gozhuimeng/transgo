@@ -1,0 +1,66 @@
+schema = 1
+id = "baidu-llm"
+name = "百度翻译 · 大模型"
+signup = "https://fanyi-api.baidu.com/choose"
+quota = "实名认证后一次性 100 万字符测试额度，不按月重置"
+supports_instruction = true
+allowed_languages = ["zh", "zh-TW", "en", "ja", "ko", "fr", "de", "es", "pt", "it", "ru", "ar", "th", "vi", "nl", "pl", "sv", "da", "fi", "el", "cs", "ro"]
+
+[language_map]
+auto = "auto"
+zh = "zh"
+"zh-TW" = "cht"
+en = "en"
+ja = "jp"
+ko = "kor"
+fr = "fra"
+de = "de"
+es = "spa"
+pt = "pt"
+it = "it"
+ru = "ru"
+ar = "ara"
+th = "th"
+vi = "vie"
+nl = "nl"
+pl = "pl"
+sv = "swe"
+da = "dan"
+fi = "fin"
+el = "el"
+cs = "cs"
+ro = "rom"
+
+[params.app_id]
+label = "APP ID"
+type = "text"
+required = true
+
+[params.secret_key]
+label = "密钥"
+type = "secret"
+required = true
+
+[request]
+method = "POST"
+url = "https://fanyi-api.baidu.com/ait/api/aiTextTranslate"
+
+[request.json]
+appid = "{{app_id}}"
+q = "{{text}}"
+from = "{{source_code}}"
+to = "{{target_code}}"
+model_type = "llm"
+reference = "{{instruction}}"
+salt = "{{salt}}"
+sign = "{{sign}}"
+
+[request.vars]
+salt = "{{random_int(100000, 999999999)}}"
+sign = "{{md5(concat(app_id, text, salt, secret_key))}}"
+
+[response]
+text = "trans_result[].dst"
+detected = "from"
+error_code = "error_code"
+error_message = "error_msg"

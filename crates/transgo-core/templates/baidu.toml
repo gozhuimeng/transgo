@@ -1,0 +1,63 @@
+schema = 1
+id = "baidu"
+name = "百度翻译 · 通用"
+signup = "https://fanyi-api.baidu.com/choose"
+quota = "标准版 5 万字符/月；实名认证后高级版 100 万字符/月"
+allowed_languages = ["zh", "zh-TW", "en", "ja", "ko", "fr", "de", "es", "pt", "it", "ru", "ar", "th", "vi", "nl", "pl", "sv", "da", "fi", "el", "cs", "ro"]
+
+[language_map]
+auto = "auto"
+zh = "zh"
+"zh-TW" = "cht"
+en = "en"
+ja = "jp"
+ko = "kor"
+fr = "fra"
+de = "de"
+es = "spa"
+pt = "pt"
+it = "it"
+ru = "ru"
+ar = "ara"
+th = "th"
+vi = "vie"
+nl = "nl"
+pl = "pl"
+sv = "swe"
+da = "dan"
+fi = "fin"
+el = "el"
+cs = "cs"
+ro = "rom"
+
+[params.app_id]
+label = "APP ID"
+type = "text"
+required = true
+
+[params.secret_key]
+label = "密钥"
+type = "secret"
+required = true
+
+[request]
+method = "POST"
+url = "https://fanyi-api.baidu.com/api/trans/vip/translate"
+
+[request.form]
+q = "{{text}}"
+from = "{{source_code}}"
+to = "{{target_code}}"
+appid = "{{app_id}}"
+salt = "{{salt}}"
+sign = "{{sign}}"
+
+[request.vars]
+salt = "{{random_int(100000, 999999999)}}"
+sign = "{{md5(concat(app_id, text, salt, secret_key))}}"
+
+[response]
+text = "trans_result[].dst"
+detected = "from"
+error_code = "error_code"
+error_message = "error_msg"
