@@ -45,9 +45,12 @@
 
 | 发布物 | 说明 |
 |---|---|
-| Windows 安装版 | 安装包（MSI 或 NSIS，脚手架阶段二选一）；含开始菜单快捷方式、可卸载、可配置开机自启 |
+| Windows 安装版 | NSIS 安装包（按用户安装到 `%LOCALAPPDATA%\Programs\transgo`，无需管理员权限）；含开始菜单快捷方式、卸载项、可配置开机自启；PATH 由用户按文档手动添加 |
 | Windows 便携版 | zip 压缩包，解压即用；配置与历史记录默认随用户数据目录保存 |
-| Linux 独立二进制 | 单个可执行文件，不依赖 GTK/WebKit 等桌面框架；链接方式（musl 静态优先 / glibc 动态）在 M1 验证后确定并回写文档 |
+| Linux 独立发行包 | tar.gz，内含 `transgo`（CLI）与 `transgo-gui`（GUI）两个独立可执行文件；不依赖 GTK/WebKit 等系统 GUI 框架；链接方式确定为 **glibc 动态**（仅依赖 `libc`/`libm`/`libgcc_s`），不额外发布 musl 静态包 |
+
+- 命名约定：`transgo-v<版本>-windows-x64-<standard|embedded-font>-<setup.exe|portable.zip>`、`transgo-v<版本>-linux-x64-<standard|embedded-font>.tar.gz`；可选字体包为 `transgo-v<版本>-font-pack-noto-sans-sc.zip`（内含 Noto Sans SC 子集与 `OFL.txt`）。
+- 每个发布物均生成同名 `.sha256` 文件与汇总 `SHA256SUMS.txt`；发布流程同时生成中文 `RELEASE_NOTES.md`。
 
 ### 2.3 构建变体（字体）
 
@@ -211,29 +214,33 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 - 下载动作：打开下载地址（默认浏览器/系统下载）或直接保存；**不静默安装**。
 - 不提供静默自动更新/重启。
 
-### 7.3 更新清单格式（建议）
+### 7.3 更新清单格式与托管
 
-更新检查读取静态 JSON 清单（地址在 M1 确定，随 Release 发布）：
+更新检查读取静态 JSON 清单；清单随 GitHub Release 发布在 latest/download 路径下，按构建变体拆分为两个文件：
+
+- 标准版：`https://github.com/gozhuimeng/transgo/releases/latest/download/update-manifest.json`
+- 内嵌字体版：`https://github.com/gozhuimeng/transgo/releases/latest/download/update-manifest-embedded-font.json`
 
 ```json
 {
   "version": "0.2.0",
   "published_at": "2026-12-20T00:00:00Z",
-  "notes_url": "https://example.com/releases/v0.2.0",
+  "notes_url": "https://github.com/gozhuimeng/transgo/releases/tag/v0.2.0",
   "platforms": {
     "windows-x64": {
-      "installer": { "url": "https://example.com/transgo-0.2.0-windows-x64-setup.msi", "size": 10695475, "sha256": "..." },
-      "portable":  { "url": "https://example.com/transgo-0.2.0-windows-x64-portable.zip", "size": 8808038, "sha256": "..." }
+      "installer": { "url": "https://github.com/gozhuimeng/transgo/releases/download/v0.2.0/transgo-v0.2.0-windows-x64-standard-setup.exe", "size": 10695475, "sha256": "..." },
+      "portable":  { "url": "https://github.com/gozhuimeng/transgo/releases/download/v0.2.0/transgo-v0.2.0-windows-x64-standard-portable.zip", "size": 8808038, "sha256": "..." }
     },
     "linux-x64": {
-      "binary": { "url": "https://example.com/transgo-0.2.0-linux-x64", "size": 9437184, "sha256": "..." }
+      "binary": { "url": "https://github.com/gozhuimeng/transgo/releases/download/v0.2.0/transgo-v0.2.0-linux-x64-standard.tar.gz", "size": 9437184, "sha256": "..." }
     }
   }
 }
 ```
 
 - 版本比较使用语义化版本；清单拉取超时或格式错误按「检查失败」展示。
-- 字体变体（标准版/内嵌字体版）各自的下载包由清单按 `variant` 细分或同包提供字体包，具体在 M1 确定后更新本节。
+- 两个清单格式相同，分别指向对应变体的 Windows 安装包/便携 zip 与 Linux 发行包（内嵌字体版文件名中的变体段为 `embedded-font`，清单文件为 `update-manifest-embedded-font.json`）。字体包作为独立可选资产发布，不写入更新清单。
+- 发布流程通过 `scripts/generate_release_assets.py` 在推送 `v*` 标签时生成清单、逐文件 `.sha256`、`SHA256SUMS.txt` 与中文 `RELEASE_NOTES.md`。
 
 ---
 
@@ -272,7 +279,7 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 
 ### 9.3 发布
 
-- [ ] Windows 安装包、Windows 便携 zip、Linux 独立二进制均产出两个字体变体与校验文件。
+- [ ] Windows 安装包、Windows 便携 zip、Linux 独立发行包均产出两个字体变体与校验文件。
 - [ ] CI 在 Linux 与 Windows 跑通测试与 clippy/fmt；发布流程生成更新清单与中文 Release Notes。
 
 ---
@@ -280,10 +287,10 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 ## 10. 待 M1 验证与后续确认项
 
 1. GUI 技术选型：优先 egui/eframe（Glow 渲染）并实测三端启动速度与输入法兼容性；若不达标再对比 iced 等方案，结论回写本规格。当前已在 WSLg 的 X11/Wayland 通道实测通过（egui/eframe 0.38.1 + Glow，结果见 `docs/validation-m1.md`），原生 Linux 与 Windows 仍待复核。
-2. Linux 独立二进制的链接方式（musl 静态 vs glibc 动态）与输入法/窗口系统兼容性。
-3. Windows 安装器格式（MSI 或 NSIS）与 PATH 是否由安装器写入。
-4. 更新清单与下载页的正式托管地址。
-5. 应用图标、安装包图标等视觉资产（界面内已明确不使用旧版「译」字 Logo）。
+2. Linux 独立发行包链接方式已确定为 glibc 动态（依赖 `libc`/`libm`/`libgcc_s`）；原生 Wayland/X11 与输入法兼容性仍需更多桌面环境实测（参见 `docs/validation-m4.md`、`docs/validation-m5.md`）。
+3. Windows 安装器已确定为 NSIS（按用户安装到 `%LOCALAPPDATA%\Programs\transgo`）；PATH 不自动写入，由 README/安装目录说明引导用户手动添加。Windows 原生实机交互仍需验收。
+4. 更新清单与下载页托管地址已确定为 GitHub Releases（latest/download 与 releases/tag），按标准版/内嵌字体版拆分为两份清单；脚本随发布流程生成。正式对外发布前仍可调整仓库/发布策略。
+5. 托盘图标使用运行时绘制的 16×16 单色线条气泡图标；可执行文件与安装包的品牌图标资源尚未制作（界面内仍不使用旧版「译」字 Logo）。内嵌字体子集与可选字体包（Noto Sans SC，OFL 1.1）已生成并随发布物附许可文本。
 6. 内置模板真实接口验收（需用户提供可用 Key）：重点校准 `baidu` 表单请求与错误码、`baidu-llm` 的 `reference`/salt 行为；百度大模型是否增加 Bearer API Key 模式待确认；OpenAI 兼容本地免 Key 服务是否需要支持待确认。
 7. CLI 是否把翻译结果写入历史记录尚未接入（当前 CLI 不写历史，历史库由 core 提供供 GUI/后续接入）；是否仅在 GUI 记录或 CLI 也记录待确认。
 8. 英文模式下核心库错误详情仍为中文（CLI 自有文案与帮助已双语）；统一核心错误文案/错误码的国际化待后续处理。

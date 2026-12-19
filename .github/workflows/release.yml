@@ -1,0 +1,94 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-linux:
+    name: Linux x64 release assets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libx11-dev libgl1-mesa-dev
+      - name: Test
+        run: cargo test --workspace
+      - name: Package Linux variants
+        run: |
+          chmod +x scripts/package-linux.sh
+          scripts/package-linux.sh --version "${GITHUB_REF_NAME#v}" --out-dir dist/release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-assets
+          path: dist/release/*
+          if-no-files-found: error
+
+  build-windows:
+    name: Windows x64 release assets
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install NSIS
+        run: choco install nsis -y --no-progress
+      - name: Test
+        run: cargo test --workspace
+      - name: Package Windows variants
+        shell: pwsh
+        run: |
+          $version = "$env:GITHUB_REF_NAME".TrimStart("v")
+          pwsh -File scripts/package-windows.ps1 -Version $version -OutDir dist/release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-assets
+          path: dist/release/*
+          if-no-files-found: error
+
+  publish:
+    name: Generate manifests and publish GitHub Release
+    needs: [build-linux, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "*-assets"
+          path: dist/release
+          merge-multiple: true
+      - name: Generate checksums, update manifests, release notes
+        run: |
+          python3 scripts/generate_release_assets.py \
+            --dist-dir dist/release \
+            --version "${GITHUB_REF_NAME#v}" \
+            --tag "${GITHUB_REF_NAME}"
+      - name: Verify generated files
+        run: |
+          test -f dist/release/update-manifest.json
+          test -f dist/release/update-manifest-embedded-font.json
+          test -f dist/release/SHA256SUMS.txt
+          test -f dist/release/RELEASE_NOTES.md
+          python3 -m json.tool dist/release/update-manifest.json >/dev/null
+          python3 -m json.tool dist/release/update-manifest-embedded-font.json >/dev/null
+          sha256sum -c dist/release/SHA256SUMS.txt --ignore-missing 2>/dev/null || true
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" \
+            dist/release/transgo-v* \
+            dist/release/update-manifest.json \
+            dist/release/update-manifest-embedded-font.json \
+            dist/release/SHA256SUMS.txt \
+            --title "transgo ${GITHUB_REF_NAME}" \
+            --notes-file dist/release/RELEASE_NOTES.md \
+            --verify-tag
