@@ -158,16 +158,22 @@
 
 ### 5.3 `transgo config init`
 
-- 生成带注释的完整示例模板（所有实际键均注释掉，保持有效且配置为空）；提示注释中包含所有默认值与字段说明。
-- 目标文件已存在时默认报错退出（退出码 2），需显式覆盖参数（如 `--force`）才覆盖；不静默清空用户配置。
+- 生成带注释的完整示例模板（所有实际键均注释掉，保持有效且配置为空）；提示注释中包含所有字段说明与默认值，注释语言跟随当前 `ui.lang`（zh/en）。
+- 目标文件已存在时默认报错退出（退出码 2），需显式覆盖参数 `--force` 才覆盖；不静默清空用户配置；Unix 下新配置文件权限 600、新建目录 700。
 
 ### 5.4 CLI `config` 子命令
 
-- 路径语法为点分键：`general.default_lang`、`window.zoom`、`ui.font.source`、`hotkeys.summon`、`engines.openai.params.api_key`、`engines.openai.template` 等；引擎 id 含保留点号时按表层级拼接。
-- `config set <KEY> <VALUE>`：按目标字段类型解析（bool/number/string）；设置敏感字段同样明文写入但不在命令输出中回显值。
-- `config unset <KEY>`：删除键；快捷键场景删除后表达「回到默认」，需要停用请执行 `config set hotkeys.summon ""`。
-- `config list` 只列出当前配置文件中实际存在的键值；`secret` 字段以 `***` 掩码显示，除非显式要求显示（首版可不提供显示）。
-- `config get` 读取 `secret` 字段默认也掩码显示，避免终端泄露。
+- 路径语法为点分键：`general.default_lang`、`window.zoom`、`ui.font.source`、`hotkeys.summon`、`engines.openai.params.api_key`、`engines.openai.template` 等。
+- `config set <KEY> <VALUE>`：
+  - 顶层/分组配置按目标字段类型解析（bool/number/string/enum）并在保存前整体校验；非法值报错退出码 2 且不落盘。
+  - 支持设置 `engines.<id>.template`、`engines.<id>.name`、`engines.<id>.params.<param>`；设置参数时按该引擎模板 `[params]` 声明的类型/可选项校验，必填项缺失不阻止写入（引擎仍视为未配置）。
+  - `templates.<id>` 复合 TOML 结构不支持通过 `config set` 写入，请使用 `config edit` 或 GUI 设置页；`config get templates.<id>....` 可读取，`config unset templates.<id>` 可删除。
+  - 设置 `general.default_engine` 或 `engines.<id>.name` / `ui.font.path` 为空字符串表示清除该项。
+- `config unset <KEY>`：删除键/条并重新校验；快捷键场景删除后表达「回到默认」，需要停用请执行 `config set hotkeys.summon ""`。
+  - `unset engines.<id>` 或 `unset engines.<id>.template` 删除整个引擎实例；`unset engines.<id>.params` 清除该实例全部参数；`unset engines.<id>.params.<param>` 删除单个参数。
+- `config list` 只列出当前文件中实际存在的键值（`templates.<id>` 以占位形式展示，不展开表内容）；`secret` 参数输出为 `"***"`。
+- `config get <KEY>` 读取并按 TOML 标量格式化输出（字符串带引号）；`secret` 字段输出 `"***"`，避免终端泄露。
+- `config edit`：文件不存在时先生成注释模板；编辑器正常退出后调用配置校验，若配置非法则报错（退出码 2）但不覆盖用户文件。
 
 ---
 

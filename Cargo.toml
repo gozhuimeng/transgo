@@ -15,6 +15,9 @@ repository = "https://github.com/gozhuimeng/transgo"
 [workspace.dependencies]
 transgo-core = { path = "crates/transgo-core" }
 clap = { version = "4.5", features = ["derive"] }
+clap_complete = "4.5"
+serde_json = "1"
+toml = { version = "0.8", features = ["preserve_order"] }
 eframe = { version = "0.38.1", default-features = false, features = [
     "glow",
     "x11",

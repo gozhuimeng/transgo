@@ -144,7 +144,9 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 - Unix 下恢复 `SIGPIPE` 默认行为；Windows 控制台确保 UTF-8 输出正常。
 - 文本参数含空格可不加引号（多个位置参数按空格拼回）；以 `-` 开头的文本放到 `--` 之后；不传文本或传 `-` 时从 stdin 读取。
 - `--to auto` 为默认目标策略，自动档规则见 [language-detection.md](language-detection.md)；`-f/--from`、`-t/--to` 手动覆盖优先。
-- Windows 文档必须说明：使用命令行前需将安装目录添加到 `PATH` 环境变量（安装版是否自动写入 PATH 在 M3 定，但文档必须写明）。
+- Windows 文档必须说明：使用命令行前需将安装目录添加到 `PATH` 环境变量（安装器是否自动写入 PATH 仍待确认；文档说明必须保留）。
+- 无文本参数且在交互式终端（stdin is TTY）时直接报用法错误（退出码 2），不等待输入；通过管道/重定向传入空内容同样退出码 2。
+- 多位置参数以单个空格连接；`--json` 字段已定稿：`text`（字符串）、`alternatives`（字符串数组）、`engine`（实例 id）、`from`（字符串或 null）、`to`（字符串）、`elapsed_ms`（数字，保留两位小数）。
 
 ### 6.2 子命令与参数
 
@@ -153,15 +155,15 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 | 命令 | 说明 |
 |---|---|
 | `transgo [TEXT]...` / `transgo translate [OPTIONS] [TEXT]...` | 翻译（默认子命令可省略） |
-| `transgo engines [--test] [-v]` | 列出已配置/内置引擎、参数状态、额度说明；`--test` 对每个已配置引擎实发测试请求 |
-| `transgo lang [-e ENGINE]` | 列出支持的语种；可按引擎查看可用语种 |
-| `transgo config init` | 生成带注释的模板配置（写入前提示会覆盖，或仅在不存在时创建） |
+| `transgo engines [--test] [-v]` | 列出引擎实例与未使用的内置模板、配置状态、额度；`-v` 附申请地址；`--test` 对每个已配置引擎实发一次测试请求（文本 `hello` → 目标 `zh`），有失败时退出码 3 |
+| `transgo lang [-e ENGINE]` | 列出支持的中性语种；`-e` 接受已配置引擎实例 id、内置模板 id 或自定义模板 id，按其 `allowed_languages` 过滤，不限制的引擎显示全部 |
+| `transgo config init [--force]` | 生成带注释的模板配置（按界面语言）；文件已存在时报错（退出码 2），`--force` 覆盖 |
 | `transgo config path` | 打印当前配置文件路径 |
-| `transgo config list` / `get <KEY>` / `set <KEY> <VALUE>` / `unset <KEY>` | 点分路径读写配置项，例如 `general.third_lang`、`engines.openai.params.api_key` |
-| `transgo config edit` | 用 `$EDITOR` 打开配置文件 |
-| `transgo gui [--clip]` | 打开图形界面；`--clip` 预填剪贴板并立即翻译；重复调用聚焦已有窗口并送入消息 |
-| `transgo completions <bash\|zsh\|fish>` | 生成 shell 补全脚本 |
-| `transgo --version` / `--help` | 版本与帮助（按界面语言输出中英文） |
+| `transgo config list` / `get <KEY>` / `set <KEY> <VALUE>` / `unset <KEY>` | 点分路径读写配置项，例如 `general.default_lang`、`engines.openai.params.api_key`；密钥字段在 list/get 中掩码为 `"***"`；模板复合表需用 `config edit`/GUI；细节见 [configuration.md](configuration.md) |
+| `transgo config edit` | 用 `$EDITOR`（未设置时类 Unix 用 `vi`，Windows 用 `notepad`）打开配置文件；文件不存在时先生成模板；退出后校验配置但不覆盖 |
+| `transgo gui [--clip]` | 启动同目录的 `transgo-gui`（缺失时报错退出码 2）；`--clip` 传给 GUI 预填剪贴板并立即翻译 |
+| `transgo completions <SHELL>` | 生成 shell 补全脚本（`clap_complete` 支持的 bash/zsh/fish/powershell/elvish 等） |
+| `transgo --version` / `--help` | 版本与帮助（帮助正文按 `ui.lang` 输出中英文） |
 
 翻译命令选项：
 
@@ -171,8 +173,8 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 | `-t, --to <LANG>` | 目标语言，`auto` 为自动档（默认） |
 | `-e, --engine <ID>` | 指定引擎实例 ID，不填按默认引擎/优先级选择 |
 | `-i, --instruction <TEXT>` | 翻译指令/风格，仅支持指令的引擎生效 |
-| `-j, --json` | 输出 JSON 完整结果（字段包含 `text`、`alternatives`、`engine`、`from`、`to`、`elapsed_ms`；具体 schema 在 M3 定稿） |
-| `-a, --alternatives` | 备选译文输出到 stderr，stdout 保持纯净 |
+| `-j, --json` | 输出 JSON 完整结果（字段 `text`、`alternatives`、`engine`、`from`、`to`、`elapsed_ms`） |
+| `-a, --alternatives` | 备选译文输出到 stderr（`备选 N: ...` / `Alternative N: ...`），stdout 保持纯净；即使同时 `--json` 也写 stderr |
 | `-v, --verbose` | stderr 附上引擎、语种、耗时 |
 | `-h, --help` / `-V, --version` | 帮助/版本 |
 
@@ -283,6 +285,9 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 4. 更新清单与下载页的正式托管地址。
 5. 应用图标、安装包图标等视觉资产（界面内已明确不使用旧版「译」字 Logo）。
 6. 内置模板真实接口验收（需用户提供可用 Key）：重点校准 `baidu` 表单请求与错误码、`baidu-llm` 的 `reference`/salt 行为；百度大模型是否增加 Bearer API Key 模式待确认；OpenAI 兼容本地免 Key 服务是否需要支持待确认。
+7. CLI 是否把翻译结果写入历史记录尚未接入（当前 CLI 不写历史，历史库由 core 提供供 GUI/后续接入）；是否仅在 GUI 记录或 CLI 也记录待确认。
+8. 英文模式下核心库错误详情仍为中文（CLI 自有文案与帮助已双语）；统一核心错误文案/错误码的国际化待后续处理。
+9. Windows 原生 CLI 实机验证（本次仅在 Linux 上构建运行；Windows 交叉编译与实机体验待补）。
 
 ---
 
