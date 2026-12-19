@@ -1,0 +1,2900 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>transgo · 界面原型</title>
+<style>
+  :root {
+    color-scheme: light;
+    --stage-1: #f4f7fd;
+    --stage-2: #e8eef8;
+    --stage-3: #dfe7f4;
+    --win: #f5f7fb;
+    --card: #ffffff;
+    --card-2: #f8f9fc;
+    --text: #172033;
+    --text-2: #3c495e;
+    --muted: #6d7b90;
+    --faint: #99a5b6;
+    --border: rgba(22, 32, 51, .09);
+    --border-soft: rgba(22, 32, 51, .06);
+    --border-strong: rgba(22, 32, 51, .16);
+    --hover: rgba(22, 32, 51, .055);
+    --active: rgba(22, 32, 51, .085);
+    --accent: #3f6ff2;
+    --accent-2: #2e5adf;
+    --accent-soft: rgba(63, 111, 242, .11);
+    --accent-softer: rgba(63, 111, 242, .06);
+    --green: #14966b;
+    --green-soft: rgba(20, 150, 107, .11);
+    --red: #dc4c4c;
+    --red-soft: rgba(220, 76, 76, .1);
+    --amber: #c27a12;
+    --amber-soft: rgba(194, 122, 18, .12);
+    --input-bg: #f7f8fb;
+    --chip: rgba(22, 32, 51, .055);
+    --shadow-window: 0 30px 80px -28px rgba(22, 36, 66, .38), 0 4px 16px rgba(22, 36, 66, .08);
+    --shadow-card: 0 1px 2px rgba(22, 32, 51, .04);
+    --shadow-pop: 0 16px 40px -12px rgba(15, 25, 45, .28), 0 2px 8px rgba(15, 25, 45, .08);
+    --proto-bg: rgba(255, 255, 255, .72);
+    --proto-border: rgba(22, 32, 51, .08);
+    --app-scale: 1;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --stage-1: #151b28;
+    --stage-2: #0d121b;
+    --stage-3: #080b11;
+    --win: #121822;
+    --card: #1a2230;
+    --card-2: #151c28;
+    --text: #e8edf5;
+    --text-2: #c0cadb;
+    --muted: #8c99ad;
+    --faint: #637086;
+    --border: rgba(255, 255, 255, .09);
+    --border-soft: rgba(255, 255, 255, .06);
+    --border-strong: rgba(255, 255, 255, .16);
+    --hover: rgba(255, 255, 255, .06);
+    --active: rgba(255, 255, 255, .1);
+    --accent: #6b93ff;
+    --accent-2: #4e7bf2;
+    --accent-soft: rgba(107, 147, 255, .15);
+    --accent-softer: rgba(107, 147, 255, .08);
+    --green: #3ecf9a;
+    --green-soft: rgba(62, 207, 154, .13);
+    --red: #ff6b6b;
+    --red-soft: rgba(255, 107, 107, .13);
+    --amber: #f0b04b;
+    --amber-soft: rgba(240, 176, 75, .13);
+    --input-bg: #141b26;
+    --chip: rgba(255, 255, 255, .07);
+    --shadow-window: 0 34px 90px -26px rgba(0, 0, 0, .7), 0 4px 18px rgba(0, 0, 0, .35);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, .2);
+    --shadow-pop: 0 18px 44px -12px rgba(0, 0, 0, .65), 0 2px 10px rgba(0, 0, 0, .35);
+    --proto-bg: rgba(24, 31, 44, .78);
+    --proto-border: rgba(255, 255, 255, .1);
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC", sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    background:
+      radial-gradient(1100px 620px at 18% -8%, var(--stage-1) 0%, transparent 60%),
+      radial-gradient(900px 620px at 92% 108%, var(--stage-2) 0%, transparent 58%),
+      linear-gradient(180deg, var(--stage-2) 0%, var(--stage-3) 100%);
+    background-attachment: fixed;
+  }
+  button, input, select, textarea { font-family: inherit; }
+  button { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 2px; }
+  .mono { font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace; }
+  .spacer { flex: 1; }
+  .dot-sep { opacity: .45; }
+
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 28%, transparent); border-radius: 99px; border: 2px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-track { background: transparent; }
+
+  kbd {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 19px; height: 20px; padding: 0 5px;
+    border-radius: 5px;
+    border: 1px solid var(--border-strong);
+    background: var(--card-2);
+    box-shadow: 0 1px 0 var(--border-strong);
+    font-size: 10.5px; font-weight: 550; line-height: 1; color: var(--text-2);
+    font-family: inherit; white-space: nowrap;
+  }
+
+  /* ------------------------------------------------------------------ stage */
+  .stage {
+    min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    justify-content: safe center;
+    gap: 14px;
+    padding: 18px 16px 22px;
+    position: relative;
+  }
+
+  .proto-bar {
+    display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px;
+    padding: 6px 8px 6px 13px;
+    border-radius: 14px;
+    background: var(--proto-bg);
+    border: 1px solid var(--proto-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 4px 16px rgba(15, 25, 45, .07);
+    font-size: 12px; color: var(--muted);
+    z-index: 50;
+    max-width: 96vw;
+  }
+  .proto-brand { display: inline-flex; align-items: center; gap: 6px; font-weight: 650; color: var(--text-2); letter-spacing: -.01em; }
+  .proto-brand .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .proto-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--chip); }
+  .proto-tab {
+    height: 27px; padding: 0 12px; border: none; border-radius: 7px;
+    background: transparent; color: var(--muted); font-size: 12px; font-weight: 550; cursor: pointer;
+    transition: background .16s, color .16s, box-shadow .16s;
+  }
+  .proto-tab:hover { color: var(--text); }
+  .proto-tab.active { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(15, 25, 45, .12); }
+  .proto-actions { display: flex; align-items: center; gap: 6px; }
+  .proto-btn {
+    height: 29px; padding: 0 10px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text-2);
+    font-size: 12px; font-weight: 550; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+    transition: background .16s, border-color .16s, color .16s;
+  }
+  .proto-btn:hover { background: var(--hover); border-color: var(--border-strong); color: var(--text); }
+  .proto-btn.icon-only { width: 31px; padding: 0; justify-content: center; }
+  .proto-btn.active { background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); color: var(--accent); }
+
+  /* --------------------------------------------------------------- app window */
+  .app-window {
+    width: min(560px, calc(100vw - 24px));
+    height: 800px;
+    max-height: calc(100vh - 118px);
+    min-height: 560px;
+    display: flex; flex-direction: column;
+    background: var(--win);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow-window);
+    position: relative;
+    overflow: hidden;
+    transition: opacity .25s, transform .25s, filter .25s, box-shadow .25s;
+  }
+  .app-window.summon { animation: summonPop .5s cubic-bezier(.2, .8, .25, 1); }
+  .stage.tray-open .app-window { opacity: .72; filter: saturate(.85); transform: scale(.988); }
+  @keyframes summonPop {
+    0% { transform: scale(.965) translateY(6px); box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 40%, transparent), var(--shadow-window); }
+    55% { transform: scale(1.006); box-shadow: 0 0 0 7px color-mix(in srgb, var(--accent) 14%, transparent), var(--shadow-window); }
+    100% { transform: scale(1); }
+  }
+
+  .app-header {
+    height: 56px; flex-shrink: 0;
+    padding: 0 14px 0 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .brand { display: flex; align-items: center; gap: 8px; }
+  .logo {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(145deg, #5d8cff 0%, #3f6ff2 55%, #2f56d8 100%);
+    color: #fff; font-weight: 750; font-size: 15px; letter-spacing: -.02em;
+    display: inline-flex; align-items: center; justify-content: center;
+    box-shadow: 0 5px 12px -4px rgba(63, 111, 242, .65), inset 0 1px 0 rgba(255, 255, 255, .28);
+    user-select: none;
+  }
+  .brand-name { font-size: 16.5px; font-weight: 720; letter-spacing: -.03em; color: var(--text); }
+  .brand-tag { font-size: 10.5px; font-weight: 600; color: var(--muted); background: var(--chip); padding: 2px 7px; border-radius: 6px; letter-spacing: .02em; }
+  .header-actions { display: flex; align-items: center; gap: 2px; }
+
+  .icon-btn {
+    width: 33px; height: 33px; padding: 0; border: none; border-radius: 9px;
+    background: transparent; color: var(--muted); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background .15s, color .15s;
+    flex-shrink: 0;
+  }
+  .icon-btn:hover { background: var(--hover); color: var(--text); }
+  .icon-btn.active { background: var(--accent-soft); color: var(--accent); }
+  .icon-btn.tiny { width: 27px; height: 27px; border-radius: 8px; }
+  .icon-btn.bordered { border: 1px solid var(--border); background: var(--card); }
+
+  .app-body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px 16px; }
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+  .toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 11px; padding: 0 2px; position: relative; z-index: 12; height: 38px; flex-shrink: 0; }
+  .picker-wrap { position: relative; }
+  .engine-picker {
+    height: 38px; padding: 0 9px 0 11px;
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid var(--border);
+    background: var(--card);
+    border-radius: 11px;
+    color: var(--text); cursor: pointer;
+    box-shadow: var(--shadow-card);
+    transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  .engine-picker:hover { border-color: var(--border-strong); background: var(--card); }
+  .engine-picker.open { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); box-shadow: 0 0 0 3px var(--accent-softer); }
+  .picker-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.2; min-width: 0; }
+  .picker-name { font-size: 12.8px; font-weight: 620; color: var(--text); max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .picker-sub { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+  .engine-picker .chev { color: var(--faint); transition: transform .18s; margin-left: 2px; }
+  .engine-picker.open .chev { transform: rotate(180deg); color: var(--accent); }
+  .hotkey-hint { display: inline-flex; align-items: center; gap: 3px; color: var(--faint); font-size: 11px; user-select: none; }
+  .hotkey-hint span { margin-left: 3px; color: var(--muted); }
+  .hotkey-hint kbd { height: 19px; min-width: 18px; font-size: 10px; box-shadow: none; background: transparent; }
+
+  .picker-glyph {
+    width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--accent-soft); color: var(--accent);
+  }
+  .engine-avatar {
+    --c: #3f6ff2;
+    width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 750; line-height: 1;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    letter-spacing: -.02em;
+    user-select: none;
+  }
+  .engine-avatar.sm { width: 24px; height: 24px; border-radius: 7px; font-size: 11px; }
+  .engine-avatar.mini { width: 18px; height: 18px; border-radius: 6px; font-size: 9.5px; }
+  .engine-avatar.lg { width: 34px; height: 34px; border-radius: 10px; font-size: 14px; }
+
+  /* popover */
+  .popover {
+    position: absolute; top: calc(100% + 6px); left: 0;
+    min-width: 262px;
+    padding: 6px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    box-shadow: var(--shadow-pop);
+    z-index: 30;
+    animation: popIn .14s cubic-bezier(.2, .8, .25, 1);
+    transform-origin: top left;
+  }
+  @keyframes popIn { from { opacity: 0; transform: translateY(-4px) scale(.98); } to { opacity: 1; transform: none; } }
+  .popover-title { font-size: 10.5px; font-weight: 650; color: var(--faint); padding: 6px 8px 4px; letter-spacing: .03em; }
+  .popover-sep { height: 1px; background: var(--border-soft); margin: 5px 4px; }
+  .popover-foot { font-size: 10.5px; color: var(--faint); padding: 6px 8px 4px; line-height: 1.5; border-top: 1px solid var(--border-soft); margin-top: 4px; }
+  .menu-item {
+    width: 100%; border: none; background: transparent; color: var(--text);
+    display: flex; align-items: center; gap: 9px; text-align: left;
+    padding: 7px 8px; border-radius: 9px; cursor: pointer;
+    transition: background .12s;
+  }
+  .menu-item:hover { background: var(--hover); }
+  .menu-item.active { background: var(--accent-softer); }
+  .menu-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+  .menu-name { font-size: 12.6px; font-weight: 600; color: var(--text); }
+  .menu-sub { font-size: 10.8px; color: var(--muted); margin-top: 1px; }
+  .menu-check { width: 16px; height: 16px; color: var(--accent); display: inline-flex; align-items: center; justify-content: center; }
+  .menu-link {
+    width: 100%; border: none; background: transparent; cursor: pointer;
+    display: flex; align-items: center; gap: 7px;
+    padding: 8px; border-radius: 8px;
+    color: var(--accent); font-size: 12.2px; font-weight: 580; text-align: left;
+  }
+  .menu-link:hover { background: var(--accent-softer); }
+  .check-item {
+    display: flex; align-items: center; gap: 9px;
+    padding: 7px 8px; border-radius: 9px; cursor: pointer;
+  }
+  .check-item:hover { background: var(--hover); }
+  .check-item input { width: 15px; height: 15px; accent-color: var(--accent); flex-shrink: 0; }
+
+  /* input card */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+  }
+  .input-card { padding: 10px 14px 11px; display: flex; flex-direction: column; flex-shrink: 0; }
+  .input-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+  .lang-pair { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .lang-chip { font-size: 12px; font-weight: 550; color: var(--text-2); background: var(--chip); padding: 3px 8px; border-radius: 7px; white-space: nowrap; }
+  .lang-arrow { color: var(--faint); display: inline-flex; }
+  .select-pill-wrap { position: relative; display: inline-flex; align-items: center; }
+  .select-pill-wrap > .select-chev { display: none; }
+  .select-pill-wrap .cselect-btn {
+    height: 26px; padding: 0 4px 0 5px; border: none; background: transparent;
+    color: var(--accent); font-weight: 620; font-size: 12px; gap: 4px; min-width: 0; max-width: none;
+  }
+  .select-pill-wrap .cselect-btn:hover { background: var(--accent-softer); }
+  .select-pill-wrap .cselect.open .cselect-btn { background: var(--accent-softer); border: none; box-shadow: none; }
+  .select-pill-wrap .cselect-chev { color: var(--accent); }
+  .select-pill-wrap .cselect-menu { min-width: 148px; top: calc(100% + 4px); }
+
+  /* 自定义下拉框 */
+  .cselect { position: relative; display: inline-block; vertical-align: middle; }
+  .cselect-native { display: none !important; }
+  .cselect-btn {
+    height: 32px; padding: 0 8px 0 10px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+    font-size: 12.2px; font-weight: 540; font-family: inherit;
+    display: inline-flex; align-items: center; justify-content: space-between; gap: 9px;
+    min-width: 108px; max-width: 220px; cursor: pointer;
+    transition: border-color .15s, background .15s, box-shadow .15s;
+  }
+  .cselect-btn:hover { border-color: var(--border-strong); background: var(--card); }
+  .cselect.open .cselect-btn { border-color: color-mix(in srgb, var(--accent) 48%, var(--border)); background: var(--card); box-shadow: 0 0 0 3px var(--accent-softer); }
+  .cselect-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cselect-chev { color: var(--muted); display: inline-flex; flex-shrink: 0; transition: transform .16s, color .16s; }
+  .cselect.open .cselect-chev { transform: rotate(180deg); color: var(--accent); }
+  .cselect-menu {
+    position: absolute; top: calc(100% + 5px); left: 0; z-index: 45;
+    min-width: 100%; width: max-content; max-width: 240px; max-height: 228px; overflow-y: auto;
+    padding: 5px; background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: var(--shadow-pop);
+    animation: popIn .14s cubic-bezier(.2, .8, .25, 1);
+    transform-origin: top left;
+  }
+  .cselect-menu.align-right { left: auto; right: 0; }
+  .cselect-menu.up { top: auto; bottom: calc(100% + 5px); transform-origin: bottom; }
+  .cselect-option {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    border: none; background: transparent; color: var(--text-2);
+    border-radius: 8px; padding: 7px 8px 7px 10px; font-family: inherit;
+    font-size: 12.2px; font-weight: 500; text-align: left; cursor: pointer; white-space: nowrap;
+    transition: background .12s, color .12s;
+  }
+  .cselect-option:hover { background: var(--hover); color: var(--text); }
+  .cselect-option.selected { background: var(--accent-softer); color: var(--accent); font-weight: 620; }
+  .cselect-check { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; flex-shrink: 0; color: var(--accent); }
+  .input-meta { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  .clip-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 22px; padding: 0 7px; margin-right: 3px;
+    border-radius: 7px; background: var(--accent-soft); color: var(--accent);
+    font-size: 10.7px; font-weight: 580; white-space: nowrap;
+    animation: fadeIn .2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(-2px); } to { opacity: 1; transform: none; } }
+  #sourceText {
+    width: 100%; height: 92px; min-height: 82px; max-height: 150px;
+    resize: none; border: none; outline: none; background: transparent;
+    color: var(--text); font-size: 16.5px; line-height: 1.65; font-weight: 450;
+    padding: 3px 0 2px; margin: 0;
+    scrollbar-gutter: stable;
+  }
+  #sourceText::placeholder { color: var(--faint); }
+  .input-bottom { display: flex; align-items: center; gap: 8px; margin-top: 3px; }
+  .pill-btn {
+    height: 29px; padding: 0 9px; border-radius: 9px; border: 1px solid transparent;
+    background: transparent; color: var(--muted); font-size: 12.2px; font-weight: 520;
+    display: inline-flex; align-items: center; gap: 5px; cursor: pointer; position: relative;
+    transition: background .14s, color .14s;
+  }
+  .pill-btn:hover { background: var(--hover); color: var(--text-2); }
+  .pill-btn.active { background: var(--accent-soft); color: var(--accent); }
+  .pill-btn .indicator { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); display: none; margin-left: 1px; }
+  .pill-btn.has-value .indicator { display: inline-block; }
+  .pill-btn .chev { opacity: .65; transition: transform .18s; }
+  .pill-btn.active .chev { transform: rotate(180deg); }
+  .char-count { font-size: 11px; color: var(--faint); user-select: none; }
+  .primary-btn {
+    height: 34px; padding: 0 13px 0 14px; border: none; border-radius: 10px;
+    background: linear-gradient(180deg, #5987ff 0%, var(--accent) 45%, var(--accent-2) 100%);
+    color: #fff; font-size: 13px; font-weight: 650; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 7px;
+    box-shadow: 0 5px 14px -4px color-mix(in srgb, var(--accent) 58%, transparent), inset 0 1px 0 rgba(255, 255, 255, .22);
+    transition: filter .15s, transform .08s, box-shadow .15s;
+    white-space: nowrap;
+  }
+  .primary-btn:hover { filter: brightness(1.05); }
+  .primary-btn:active { transform: translateY(1px); filter: brightness(.98); }
+  .primary-btn.small { height: 30px; padding: 0 11px; border-radius: 9px; font-size: 12.2px; gap: 5px; }
+  .primary-btn kbd { background: rgba(255, 255, 255, .2); border-color: transparent; color: #fff; box-shadow: none; height: 18px; min-width: 18px; font-size: 10px; }
+  .instruction-row { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 5px; animation: fadeIn .18s ease; }
+  .instruction-row input {
+    height: 33px; width: 100%; padding: 0 10px;
+    border: 1px solid var(--border); border-radius: 9px; outline: none;
+    background: var(--input-bg); color: var(--text); font-size: 12.5px;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .instruction-row input::placeholder { color: var(--faint); }
+  .instruction-row input:focus { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); box-shadow: 0 0 0 3px var(--accent-softer); }
+  .instruction-hint { font-size: 10.8px; color: var(--faint); padding-left: 1px; }
+  .instruction-hint.warn { color: var(--amber); }
+
+  /* result card */
+  .result-card {
+    margin-top: 11px; padding: 13px 16px 12px;
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column;
+    position: relative; overflow: hidden;
+  }
+  .result-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 9px; flex-shrink: 0; min-height: 27px; }
+  .section-label { font-size: 12.2px; font-weight: 640; color: var(--muted); letter-spacing: .01em; display: inline-flex; align-items: center; gap: 7px; }
+  .applied-chip { display: inline-flex; align-items: center; gap: 3px; height: 20px; padding: 0 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent); font-size: 10px; font-weight: 600; letter-spacing: 0; }
+  .count-chip { font-size: 10.5px; font-weight: 600; color: var(--muted); background: var(--chip); padding: 2px 7px; border-radius: 6px; letter-spacing: 0; }
+  .ghost-btn {
+    height: 32px; padding: 0 11px; border-radius: 9px;
+    border: 1px solid var(--border); background: var(--card); color: var(--text-2);
+    font-size: 12.4px; font-weight: 550; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background .14s, border-color .14s, color .14s;
+    white-space: nowrap;
+  }
+  .ghost-btn:hover { background: var(--hover); border-color: var(--border-strong); color: var(--text); }
+  .ghost-btn.small { height: 28px; padding: 0 9px; font-size: 12px; border-radius: 8px; gap: 5px; }
+  .ghost-btn.xs { height: 25px; padding: 0 7px; font-size: 11.2px; border-radius: 7px; gap: 4px; }
+  .ghost-btn.copied { color: var(--green); border-color: color-mix(in srgb, var(--green) 35%, var(--border)); background: var(--green-soft); }
+  .result-text {
+    flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px;
+    font-size: calc(17.5px * var(--app-scale, 1)); line-height: 1.72; font-weight: 450; color: var(--text);
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .result-meta {
+    margin-top: auto; padding-top: 11px; flex-shrink: 0;
+    border-top: 1px solid var(--border-soft);
+    display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px;
+    font-size: 11.2px; color: var(--muted); line-height: 1.4;
+  }
+  .meta-engine { display: inline-flex; align-items: center; gap: 5px; font-weight: 550; color: var(--text-2); }
+  .meta-warn { color: var(--amber); }
+  .loading-label { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); }
+  .spinner {
+    width: 13px; height: 13px; border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--accent) 25%, transparent);
+    border-top-color: var(--accent);
+    animation: spin .75s linear infinite; flex-shrink: 0;
+  }
+  .spinner.light { width: 11px; height: 11px; border-width: 1.5px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .result-skeleton { flex: 1; display: flex; flex-direction: column; gap: 10px; padding-top: 4px; }
+  .skeleton-line {
+    height: 12px; border-radius: 6px;
+    background: linear-gradient(90deg, var(--chip) 25%, color-mix(in srgb, var(--chip) 40%, transparent) 50%, var(--chip) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.25s ease-in-out infinite;
+  }
+  .skeleton-line.w85 { width: 85%; }
+  .skeleton-line.w80 { width: 80%; }
+  .skeleton-line.w70 { width: 70%; }
+  .skeleton-line.w55 { width: 55%; }
+  .skeleton-line.w45 { width: 45%; }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  .state-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10px 16px; gap: 6px; }
+  .state-icon {
+    width: 54px; height: 54px; border-radius: 17px; margin-bottom: 6px;
+    display: grid; place-items: center;
+    background: var(--accent-soft); color: var(--accent);
+    font-weight: 750; font-size: 23px; letter-spacing: -.03em;
+  }
+  .state-icon.small { width: 42px; height: 42px; border-radius: 13px; font-size: 18px; margin-bottom: 2px; }
+  .state-icon.error { background: var(--red-soft); color: var(--red); }
+  .state-title { font-size: 14px; font-weight: 650; color: var(--text); }
+  .state-sub { font-size: 12px; color: var(--muted); line-height: 1.65; max-width: 310px; }
+  .key-hints { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 13px; margin-top: 12px; font-size: 10.8px; color: var(--faint); }
+  .key-hints span { display: inline-flex; align-items: center; gap: 4px; }
+  .error-actions { display: flex; gap: 8px; margin-top: 12px; }
+
+  /* compare */
+  .compare-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; padding-right: 2px; padding-bottom: 2px; }
+  .compare-card {
+    flex-shrink: 0;
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 9px 11px 10px;
+    animation: fadeIn .2s ease;
+  }
+  .compare-head { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; min-height: 25px; }
+  .compare-name { font-size: 12.5px; font-weight: 630; color: var(--text); display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+  .compare-name .model { font-size: 10.8px; font-weight: 450; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .compare-status { margin-left: auto; font-size: 10.8px; color: var(--muted); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .compare-status.error { color: var(--red); }
+  .compare-card .ghost-btn.xs { margin-left: 4px; }
+  .compare-card .latency { margin-left: auto; font-size: 10.8px; color: var(--muted); white-space: nowrap; }
+  .compare-card .latency + .ghost-btn.xs { margin-left: 0; }
+  .compare-text { font-size: calc(14.5px * var(--app-scale, 1)); line-height: 1.65; color: var(--text); white-space: pre-wrap; word-break: break-word; }
+  .compare-error { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--red); padding: 2px 0; }
+  .compare-error .link-btn { margin-left: auto; }
+
+  /* scrim + history drawer */
+  .scrim {
+    position: absolute; inset: 0; z-index: 15;
+    background: rgba(10, 16, 28, .3);
+    opacity: 0; pointer-events: none;
+    transition: opacity .22s ease;
+    backdrop-filter: blur(1px);
+  }
+  .scrim.show { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: absolute; top: 0; right: 0; bottom: 0; z-index: 20;
+    width: min(370px, 88%);
+    background: var(--win);
+    border-left: 1px solid var(--border);
+    box-shadow: -20px 0 52px -22px rgba(10, 18, 36, .35);
+    display: flex; flex-direction: column;
+    transform: translateX(104%);
+    visibility: hidden;
+    transition: transform .27s cubic-bezier(.22, .8, .26, 1), visibility .27s;
+  }
+  .drawer.open { transform: none; visibility: visible; }
+  .drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 16px 13px 9px 17px; flex-shrink: 0; }
+  .drawer-title { font-size: 15.5px; font-weight: 720; letter-spacing: -.015em; color: var(--text); }
+  .drawer-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .history-tools { display: flex; gap: 7px; padding: 0 14px 10px; flex-shrink: 0; }
+  .search-box {
+    flex: 1; height: 34px; display: flex; align-items: center; gap: 6px;
+    padding: 0 9px; border-radius: 9px;
+    background: var(--card); border: 1px solid var(--border); color: var(--muted);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .search-box:focus-within { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); box-shadow: 0 0 0 3px var(--accent-softer); }
+  .search-box input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: var(--text); font-size: 12.4px; }
+  .search-box input::placeholder { color: var(--faint); }
+  .history-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 9px 12px; }
+  .history-group-title { font-size: 10.5px; font-weight: 650; color: var(--faint); padding: 8px 7px 5px; letter-spacing: .04em; }
+  .history-item {
+    width: 100%; text-align: left; border: none; background: transparent; color: inherit;
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 7px; border-radius: 11px; cursor: pointer;
+    transition: background .13s;
+  }
+  .history-item:hover { background: var(--hover); }
+  .history-main { flex: 1; min-width: 0; }
+  .history-src { font-size: 12.7px; font-weight: 560; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .history-dst { font-size: 12px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .history-meta { display: flex; align-items: center; gap: 4px; font-size: 10.4px; color: var(--faint); margin-top: 5px; }
+  .history-open { color: var(--faint); opacity: 0; transform: translateX(-2px); transition: opacity .14s, transform .14s; display: inline-flex; }
+  .history-item:hover .history-open { opacity: 1; transform: none; }
+  .history-empty { padding: 42px 16px; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); font-size: 12.2px; text-align: center; }
+  .drawer-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 15px; border-top: 1px solid var(--border-soft); font-size: 11.2px; color: var(--muted); flex-shrink: 0; }
+  .link-btn { border: none; background: transparent; color: var(--accent); font-size: 12px; font-weight: 560; cursor: pointer; padding: 0; }
+  .link-btn:hover { text-decoration: underline; }
+
+  /* toast */
+  .toast {
+    position: absolute; left: 50%; bottom: 18px; z-index: 60;
+    transform: translate(-50%, 10px);
+    max-width: 84%;
+    background: #1b2436; color: #fff;
+    font-size: 12px; font-weight: 500; line-height: 1.4;
+    padding: 8px 13px; border-radius: 10px;
+    box-shadow: 0 12px 30px -8px rgba(0, 0, 0, .4);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  [data-theme="dark"] .toast { background: #2a374f; border: 1px solid rgba(255, 255, 255, .1); }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ----------------------------------------------------------- settings page */
+  .settings-page {
+    position: absolute; inset: 0; z-index: 30;
+    background: var(--win);
+    display: flex; flex-direction: column;
+    animation: settingsIn .24s cubic-bezier(.22, .8, .26, 1);
+  }
+  @keyframes settingsIn { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+  .settings-head {
+    height: 55px; flex-shrink: 0;
+    display: flex; align-items: center; gap: 8px;
+    padding: 0 14px 0 10px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .settings-title { font-size: 15px; font-weight: 700; letter-spacing: -.015em; color: var(--text); }
+  .version-chip { font-size: 10.5px; font-weight: 550; color: var(--muted); background: var(--chip); padding: 3px 8px; border-radius: 7px; white-space: nowrap; }
+  .settings-layout { flex: 1; min-height: 0; display: flex; }
+  .settings-nav {
+    width: 126px; flex-shrink: 0;
+    padding: 12px 9px;
+    border-right: 1px solid var(--border-soft);
+    display: flex; flex-direction: column; gap: 2px;
+  }
+  .settings-nav button {
+    height: 36px; padding: 0 9px; border: none; border-radius: 9px;
+    background: transparent; color: var(--muted);
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12.5px; font-weight: 520; cursor: pointer; text-align: left;
+    transition: background .14s, color .14s, border-color .14s, box-shadow .14s;
+    white-space: nowrap;
+  }
+  .settings-nav button:hover { background: var(--hover); color: var(--text-2); }
+  .settings-nav button.active { background: var(--accent-soft); color: var(--accent); font-weight: 620; }
+  .settings-nav button svg { flex-shrink: 0; }
+  .nav-text { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; text-align: left; }
+  .nav-desc { display: none; font-size: 10.8px; font-weight: 450; color: var(--muted); line-height: 1.4; white-space: normal; }
+  .nav-chev { display: none; margin-left: auto; color: var(--faint); flex-shrink: 0; }
+
+  /* 窄窗口下设置导航改为二级菜单：分类列表 → 具体设置页 */
+  .settings-layout.narrow .settings-nav { width: 100%; border-right: none; padding: 14px 14px 22px; gap: 8px; overflow-y: auto; }
+  .settings-layout.narrow:not(.detail) .settings-content { display: none; }
+  .settings-layout.narrow.detail .settings-nav { display: none; }
+  .settings-layout.narrow:not(.detail) .settings-nav button {
+    height: auto; min-height: 58px; padding: 9px 12px; gap: 11px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: var(--shadow-card);
+    font-size: 13.2px; font-weight: 580; color: var(--text);
+    white-space: normal;
+  }
+  .settings-layout.narrow:not(.detail) .settings-nav button:hover { background: var(--card-2); border-color: var(--border-strong); }
+  .settings-layout.narrow:not(.detail) .settings-nav button.active { background: var(--card); color: var(--text); font-weight: 580; }
+  .settings-layout.narrow:not(.detail) .settings-nav button > svg { color: var(--accent); width: 20px; height: 20px; }
+  .settings-layout.narrow:not(.detail) .nav-desc { display: block; }
+  .settings-layout.narrow:not(.detail) .nav-chev { display: inline-flex; }
+  .settings-layout.narrow.detail .settings-content { padding: 14px 14px 24px; }
+  .settings-page.narrow .version-chip { display: none; }
+  .settings-page.narrow .settings-head { padding-right: 10px; gap: 4px; }
+  .settings-content { flex: 1; min-width: 0; overflow-y: auto; padding: 15px 15px 26px; display: flex; flex-direction: column; gap: 12px; }
+  .settings-content > * { animation: fadeIn .18s ease; }
+
+  .setting-group {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 13px 13px 12px;
+    display: flex; flex-direction: column; gap: 10px;
+    box-shadow: var(--shadow-card);
+  }
+  .setting-group h3 { margin: 0; font-size: 12.4px; font-weight: 660; color: var(--text-2); display: flex; align-items: center; gap: 7px; letter-spacing: .01em; }
+  .platform-tag { font-size: 9.5px; font-weight: 620; padding: 1px 5px; border-radius: 5px; background: var(--accent-soft); color: var(--accent); letter-spacing: .02em; }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .setting-row + .setting-row { padding-top: 10px; border-top: 1px solid var(--border-soft); }
+  .s-label { font-size: 12.8px; font-weight: 560; color: var(--text); line-height: 1.4; }
+  .s-hint { font-size: 11.2px; color: var(--muted); line-height: 1.55; margin-top: 2px; max-width: 250px; }
+  .settings-content > .s-hint, .setting-group > .s-hint { margin: 0; max-width: none; }
+  select {
+    height: 31px; max-width: 186px; padding: 0 7px;
+    border-radius: 8px; border: 1px solid var(--border);
+    background: var(--card-2); color: var(--text); font-size: 12.2px;
+    outline: none; cursor: pointer;
+  }
+  select:focus { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); box-shadow: 0 0 0 3px var(--accent-softer); }
+  .switch {
+    width: 38px; height: 22px; padding: 0; border-radius: 99px; border: none;
+    background: var(--border-strong); position: relative; cursor: pointer; flex-shrink: 0;
+    transition: background .18s;
+  }
+  .switch::after {
+    content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .22);
+    transition: transform .18s cubic-bezier(.2, .8, .25, 1);
+  }
+  .switch.on { background: var(--accent); }
+  .switch.on::after { transform: translateX(16px); }
+
+  .callout {
+    display: flex; align-items: flex-start; gap: 9px;
+    padding: 10px 11px; border-radius: 11px;
+    background: var(--accent-softer);
+    border: 1px solid color-mix(in srgb, var(--accent) 17%, transparent);
+    font-size: 11.6px; line-height: 1.62; color: var(--text-2);
+  }
+  .callout-icon { color: var(--accent); flex-shrink: 0; margin-top: 1px; display: inline-flex; }
+  .callout b { color: var(--text); font-weight: 620; }
+  .callout p { margin: 2px 0 0; }
+  .callout.subtle { background: var(--card-2); border-color: var(--border); }
+  .callout.subtle .callout-icon { color: var(--muted); }
+  .callout.success { background: var(--green-soft); border-color: color-mix(in srgb, var(--green) 22%, transparent); }
+  .callout.success .callout-icon { color: var(--green); }
+  code {
+    font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 10.8px; background: var(--chip); color: var(--text-2);
+    padding: 1px 5px; border-radius: 5px;
+  }
+
+  .hotkey-recorder {
+    min-height: 33px; padding: 5px 10px; border-radius: 9px;
+    border: 1px solid var(--border-strong); background: var(--card-2);
+    color: var(--text); cursor: pointer;
+    display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 4px;
+    font-size: 11.8px; font-weight: 550;
+    transition: border-color .15s, box-shadow .15s, color .15s;
+    justify-content: center; flex-shrink: 0; white-space: nowrap;
+  }
+  .hotkey-recorder:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border-strong)); }
+  .hotkey-recorder .plus { color: var(--faint); font-size: 10.5px; }
+  .hotkey-recorder.recording {
+    border-color: var(--accent); color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-softer);
+    animation: recordPulse 1.4s ease-in-out infinite;
+    flex-direction: column; align-items: center; gap: 2px;
+    padding: 6px 11px; min-height: 44px; white-space: normal;
+  }
+  .hotkey-recorder.recording .rec-sub { font-size: 10px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .hotkey-recorder.unset { color: var(--muted); font-weight: 500; border-style: dashed; }
+  .hotkey-controls { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
+  .hotkey-tip { margin: 0; max-width: none; padding-top: 9px; border-top: 1px solid var(--border-soft); }
+  @keyframes recordPulse { 0%, 100% { box-shadow: 0 0 0 3px var(--accent-softer); } 50% { box-shadow: 0 0 0 5px var(--accent-softer); } }
+  .shortcut-list { display: flex; flex-direction: column; gap: 9px; }
+  .shortcut-row { display: flex; align-items: center; gap: 4px; font-size: 12.2px; color: var(--text-2); }
+  .shortcut-row .desc { margin-left: 7px; }
+  .shortcut-row .plus { color: var(--faint); font-size: 10.5px; margin: 0 1px; }
+
+  .settings-section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 1px 2px 0; }
+  .settings-section-head h3 { margin: 0; font-size: 15px; font-weight: 720; letter-spacing: -.015em; color: var(--text); }
+  .settings-section-head .s-hint { margin: 3px 0 0; max-width: 260px; }
+  .settings-section-head .primary-btn { flex-shrink: 0; margin-top: 1px; }
+  .card-list { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 2px 12px; box-shadow: var(--shadow-card); }
+  .engine-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
+  .engine-item:last-child { border-bottom: none; }
+  .engine-item.dim .engine-avatar { opacity: .55; filter: saturate(.5); }
+  .engine-info { flex: 1; min-width: 0; }
+  .engine-name { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 12.8px; font-weight: 620; color: var(--text); line-height: 1.35; }
+  .engine-sub { font-size: 10.9px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag { font-size: 9.5px; font-weight: 620; padding: 1px 5px; border-radius: 5px; background: var(--chip); color: var(--muted); letter-spacing: .02em; white-space: nowrap; }
+  .tag.default { background: var(--accent-soft); color: var(--accent); }
+  .tag.custom { background: var(--amber-soft); color: var(--amber); }
+  .tag.off { background: var(--red-soft); color: var(--red); }
+  .engine-item-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+
+  .editor-head { display: flex; align-items: center; gap: 7px; margin: -2px 0 2px -4px; }
+  .editor-head h3 { margin: 0; font-size: 14px; font-weight: 700; color: var(--text); }
+  .segmented { display: inline-flex; width: fit-content; padding: 3px; border-radius: 9px; background: var(--chip); }
+  .segmented button { height: 27px; padding: 0 11px; border: none; border-radius: 7px; background: transparent; color: var(--muted); font-size: 11.8px; font-weight: 540; cursor: pointer; }
+  .segmented button.active { background: var(--card); color: var(--text); font-weight: 620; box-shadow: 0 1px 3px rgba(15, 25, 45, .1); }
+  .form-field { display: flex; flex-direction: column; gap: 5px; }
+  .form-field label { font-size: 11.8px; font-weight: 620; color: var(--text-2); }
+  .form-field > input[type="text"], .form-field > input[type="password"], .form-field .input-wrap input {
+    height: 34px; width: 100%; padding: 0 10px;
+    border-radius: 9px; border: 1px solid var(--border);
+    background: var(--input-bg); color: var(--text); font-size: 12.4px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .form-field > input:focus, .form-field .input-wrap input:focus { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); box-shadow: 0 0 0 3px var(--accent-softer); }
+  .input-wrap { position: relative; }
+  .input-wrap input { padding-right: 34px !important; }
+  .input-eye { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+  .code-editor {
+    border-radius: 11px; overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .08);
+    background: #0f1726;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .code-editor:focus-within { border-color: color-mix(in srgb, var(--accent) 65%, transparent); box-shadow: 0 0 0 3px var(--accent-softer); }
+  .code-bar { height: 27px; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid rgba(255, 255, 255, .07); color: #8fa0ba; font-size: 10.4px; font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace; }
+  .code-dots { display: inline-flex; gap: 4px; }
+  .code-dots i { width: 6px; height: 6px; border-radius: 50%; background: #3a4a66; display: block; }
+  .code-input {
+    display: block; width: 100%; height: 196px; resize: vertical;
+    padding: 10px 12px; border: none; outline: none; background: transparent;
+    color: #d6e2f5; font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 11.1px; line-height: 1.58; tab-size: 2; white-space: pre;
+  }
+  .editor-actions { display: flex; align-items: center; gap: 7px; margin-top: 2px; }
+  .builtin-pick-list { display: flex; flex-direction: column; gap: 7px; }
+  .builtin-pick {
+    display: flex; align-items: center; gap: 9px; text-align: left;
+    padding: 9px 10px; border-radius: 11px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); cursor: pointer;
+    transition: border-color .14s, background .14s;
+  }
+  .builtin-pick:hover { border-color: var(--border-strong); background: var(--card-2); }
+  .builtin-pick > svg { color: var(--faint); margin-left: auto; flex-shrink: 0; }
+  .builtin-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .builtin-text b { font-size: 12.6px; font-weight: 620; }
+  .builtin-text span { font-size: 10.9px; color: var(--muted); line-height: 1.45; }
+
+  .theme-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .theme-card {
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    padding: 6px 6px 7px; border-radius: 11px;
+    border: 1px solid var(--border); background: var(--card-2); color: var(--muted);
+    font-size: 11.4px; font-weight: 540; cursor: pointer;
+    transition: border-color .14s, box-shadow .14s, color .14s;
+  }
+  .theme-card:hover { border-color: var(--border-strong); color: var(--text-2); }
+  .theme-card.active { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); color: var(--accent); box-shadow: 0 0 0 2px var(--accent-softer); font-weight: 620; }
+  .theme-thumb { width: 100%; height: 42px; border-radius: 7px; border: 1px solid rgba(120, 135, 160, .22); position: relative; overflow: hidden; display: block; }
+  .theme-thumb.light { background: #f3f5f9; }
+  .theme-thumb.light::before { content: ''; position: absolute; left: 7px; top: 7px; width: 34%; height: 5px; border-radius: 4px; background: #3f6ff2; }
+  .theme-thumb.light::after { content: ''; position: absolute; left: 7px; right: 7px; top: 18px; height: 14px; border-radius: 4px; background: #fff; border: 1px solid #e1e6ef; box-shadow: 0 1px 0 rgba(0, 0, 0, .03); }
+  .theme-thumb.dark { background: #131a26; }
+  .theme-thumb.dark::before { content: ''; position: absolute; left: 7px; top: 7px; width: 34%; height: 5px; border-radius: 4px; background: #6b93ff; }
+  .theme-thumb.dark::after { content: ''; position: absolute; left: 7px; right: 7px; top: 18px; height: 14px; border-radius: 4px; background: #1e2838; border: 1px solid #2c3a51; }
+  .theme-thumb.system { background: linear-gradient(115deg, #f3f5f9 0 49%, #131a26 51% 100%); }
+  .theme-thumb.system::before { content: ''; position: absolute; left: 7px; top: 7px; width: 34%; height: 5px; border-radius: 4px; background: linear-gradient(90deg, #3f6ff2 0 49%, #6b93ff 51% 100%); }
+  .theme-thumb.system::after { content: ''; position: absolute; left: 7px; right: 7px; top: 18px; height: 14px; border-radius: 4px; background: linear-gradient(115deg, #fff 0 49%, #1e2838 51% 100%); border: 1px solid rgba(120, 135, 160, .25); }
+
+  .radio-list { display: flex; flex-direction: column; gap: 7px; }
+  .radio-item {
+    width: 100%; display: flex; align-items: flex-start; gap: 9px;
+    padding: 8px 10px; border-radius: 10px; text-align: left;
+    border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+    font-family: inherit; cursor: pointer;
+    transition: border-color .14s, background .14s;
+  }
+  .radio-item:hover { border-color: var(--border-strong); }
+  .radio-item.selected { border-color: color-mix(in srgb, var(--accent) 48%, var(--border)); background: var(--accent-softer); }
+  .radio-item.disabled { opacity: .55; cursor: not-allowed; }
+  .radio-dot {
+    width: 15px; height: 15px; border-radius: 50%; margin-top: 1px; flex-shrink: 0;
+    border: 1.5px solid var(--border-strong); background: var(--card);
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: border-color .14s, background .14s;
+  }
+  .radio-item.selected .radio-dot { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 3px var(--card); }
+  .radio-item b { display: flex; align-items: center; gap: 5px; font-size: 12.3px; font-weight: 610; color: var(--text); line-height: 1.4; }
+  .radio-item .radio-desc { display: block; font-size: 10.9px; color: var(--muted); line-height: 1.5; margin-top: 1px; }
+  .radio-text { flex: 1; min-width: 0; }
+  .radio-expand {
+    margin-left: auto; align-self: center; flex-shrink: 0; padding-left: 6px;
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: 10.8px; font-weight: 580; color: var(--accent); white-space: nowrap;
+  }
+  .radio-expand svg { transition: transform .16s; }
+  .radio-expand.open svg { transform: rotate(180deg); }
+  .font-path-row { display: flex; gap: 6px; align-items: center; margin: -2px 0 2px 24px; animation: fadeIn .18s ease; }
+  .font-path-row input {
+    flex: 1; min-width: 0; height: 30px; padding: 0 8px;
+    border: 1px solid var(--border); border-radius: 8px; outline: none;
+    background: var(--input-bg); color: var(--text-2);
+    font-size: 10.8px; font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  .font-path-row input:focus { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+  .slider-row { display: flex; align-items: center; gap: 9px; }
+  .slider-row input[type="range"] { flex: 1; accent-color: var(--accent); height: 4px; cursor: pointer; }
+  .slider-label { color: var(--muted); font-weight: 600; line-height: 1; }
+  .slider-label.sm { font-size: 11px; }
+  .slider-label.lg { font-size: 16px; }
+  .slider-value { width: 38px; text-align: right; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .font-preview {
+    border: 1px dashed var(--border-strong); border-radius: 10px;
+    background: var(--card-2); padding: 12px 10px; text-align: center;
+    color: var(--text); line-height: 1.45; transition: font-size .12s ease;
+    word-break: break-word;
+  }
+  .inline-input { display: inline-flex; align-items: center; gap: 5px; font-size: 11.8px; color: var(--muted); }
+  .inline-input input { width: 64px; height: 30px; padding: 0 7px; border-radius: 8px; border: 1px solid var(--border); background: var(--card-2); color: var(--text); font-size: 12px; outline: none; }
+  .inline-input input:focus { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); }
+  .size-inputs { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: var(--muted); flex-shrink: 0; }
+  .size-inputs input {
+    width: 58px; height: 30px; padding: 0 6px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--card-2); color: var(--text);
+    font-size: 12px; text-align: center; outline: none; font-variant-numeric: tabular-nums;
+  }
+  .size-inputs input::-webkit-outer-spin-button, .size-inputs input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .size-inputs input[type="number"] { -moz-appearance: textfield; }
+  .size-inputs input:focus { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); box-shadow: 0 0 0 3px var(--accent-softer); }
+  .danger-btn {
+    height: 30px; padding: 0 10px; border-radius: 9px;
+    border: 1px solid color-mix(in srgb, var(--red) 26%, transparent);
+    background: var(--red-soft); color: var(--red);
+    font-size: 12px; font-weight: 580; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .danger-btn:hover { filter: brightness(1.04); }
+
+  .about-card { gap: 12px; }
+  .about-top { display: flex; align-items: center; gap: 12px; }
+  .about-name { font-size: 19px; font-weight: 740; letter-spacing: -.03em; color: var(--text); }
+  .about-ver { font-size: 11.2px; color: var(--muted); margin-top: 2px; }
+  .about-desc { margin: 0; font-size: 12px; line-height: 1.65; color: var(--text-2); }
+  .about-grid { display: flex; flex-direction: column; gap: 9px; padding-top: 10px; border-top: 1px solid var(--border-soft); }
+  .about-grid > div { display: flex; align-items: flex-start; gap: 10px; font-size: 11.8px; color: var(--text-2); }
+  .about-grid > div > span:first-child { width: 62px; flex-shrink: 0; color: var(--muted); font-size: 11.2px; padding-top: 1px; }
+  .about-value { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+  .about-sub { font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+
+  .update-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 13px; display: flex; flex-direction: column; gap: 11px;
+    box-shadow: var(--shadow-card);
+  }
+  .update-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .update-head .s-hint { margin-top: 2px; max-width: none; }
+  .proto-inline { display: flex; align-items: center; gap: 8px; }
+  .proto-inline-tag { font-size: 9.8px; font-weight: 650; color: var(--faint); background: var(--chip); padding: 2px 6px; border-radius: 5px; letter-spacing: .02em; white-space: nowrap; }
+  .segmented.tiny { padding: 2px; border-radius: 8px; }
+  .segmented.tiny button { height: 23px; padding: 0 8px; font-size: 11px; border-radius: 6px; }
+  .update-loading { display: flex; align-items: center; gap: 7px; font-size: 11.8px; color: var(--muted); padding: 2px 1px; }
+  .update-banner {
+    display: flex; flex-direction: column; gap: 10px;
+    background: var(--card-2); border: 1px solid var(--border); border-radius: 12px; padding: 11px;
+    animation: fadeIn .2s ease;
+  }
+  .update-main { display: flex; align-items: flex-start; gap: 9px; }
+  .update-icon { width: 30px; height: 30px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; flex-shrink: 0; }
+  .update-info { flex: 1; min-width: 0; }
+  .update-title { font-size: 12.8px; font-weight: 650; color: var(--text); line-height: 1.4; }
+  .update-title span { color: var(--accent); font-weight: 700; margin-left: 3px; }
+  .update-desc { font-size: 11.3px; color: var(--text-2); line-height: 1.55; margin-top: 3px; }
+  .update-meta { font-size: 10.4px; color: var(--faint); font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace; margin-top: 5px; line-height: 1.5; word-break: break-word; }
+  .update-actions { display: flex; gap: 7px; flex-wrap: wrap; padding-left: 39px; }
+
+  /* ------------------------------------------------------------- tray mockup */
+  .tray-mock {
+    position: fixed; right: 26px; bottom: 22px; z-index: 40;
+    display: none; flex-direction: column; align-items: flex-end; gap: 9px;
+  }
+  .tray-mock.show { display: flex; }
+  .tray-caption {
+    font-size: 11.4px; color: var(--muted); font-weight: 520;
+    padding: 5px 10px; border-radius: 8px;
+    background: var(--proto-bg); border: 1px solid var(--proto-border);
+    backdrop-filter: blur(12px);
+  }
+  .tray-menu {
+    width: 258px; padding: 6px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    box-shadow: var(--shadow-pop);
+    animation: popIn .18s cubic-bezier(.2, .8, .25, 1);
+    transform-origin: bottom right;
+  }
+  .tray-dock .tray-icon { color: var(--text-2); display: inline-flex; }
+  .tray-head { display: flex; align-items: center; gap: 9px; padding: 8px 8px 8px; }
+  .tray-head b { display: block; font-size: 12.8px; font-weight: 700; color: var(--text); line-height: 1.3; }
+  .tray-head span { display: block; font-size: 10.6px; color: var(--muted); margin-top: 1px; }
+  .tray-sep { height: 1px; background: var(--border-soft); margin: 4px 5px; }
+  .tray-item {
+    width: 100%; height: 33px; padding: 0 9px; border: none; border-radius: 8px;
+    background: transparent; color: var(--text); font-size: 12.4px; font-weight: 500;
+    display: flex; align-items: center; gap: 9px; cursor: pointer; text-align: left;
+    transition: background .12s;
+  }
+  .tray-item:hover { background: var(--hover); }
+  .tray-item svg { color: var(--muted); flex-shrink: 0; }
+  .tray-item .tray-check { margin-left: auto; color: var(--accent); display: inline-flex; }
+  .tray-item.danger, .tray-item.danger svg { color: var(--red); }
+  .tray-dock {
+    width: 38px; height: 38px; border-radius: 11px;
+    background: var(--card); border: 1px solid var(--border); box-shadow: var(--shadow-card);
+    display: grid; place-items: center; position: relative;
+  }
+  .tray-dock .logo { width: 26px; height: 26px; border-radius: 8px; font-size: 13px; box-shadow: none; }
+  .tray-dock .status-dot { position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--green); border: 2px solid var(--card); }
+
+  .proto-note { font-size: 11px; color: var(--faint); text-align: center; line-height: 1.5; }
+
+  @media (max-height: 760px) {
+    .app-window { height: calc(100vh - 108px); max-height: none; min-height: 520px; }
+    .app-body { padding-top: 9px; }
+    #sourceText { height: 74px; min-height: 70px; }
+  }
+  @media (max-width: 640px) {
+    .stage { padding: 10px 8px 62px; justify-content: flex-start; }
+    .proto-bar { gap: 6px; padding: 6px; }
+    .proto-brand { display: none; }
+    .app-window { max-height: calc(100vh - 100px); }
+    .tray-mock { right: 12px; bottom: 12px; }
+    .settings-nav { width: 112px; padding: 10px 6px; }
+    .settings-nav button { padding: 0 7px; gap: 6px; font-size: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <!-- 原型工具栏（仅用于评审，不属于实际应用） -->
+  <div class="proto-bar">
+    <span class="proto-brand"><span class="dot"></span>transgo 界面原型</span>
+    <div class="proto-tabs" role="tablist" aria-label="原型状态切换">
+      <button class="proto-tab active" data-proto="translate" role="tab">翻译</button>
+      <button class="proto-tab" data-proto="compare" role="tab">对比</button>
+      <button class="proto-tab" data-proto="history" role="tab">历史</button>
+      <button class="proto-tab" data-proto="settings" role="tab">设置</button>
+      <button class="proto-tab" data-proto="tray" role="tab">托盘</button>
+    </div>
+    <div class="proto-actions">
+      <button class="proto-btn" data-action="hotkey-demo" title="模拟按下全局快捷键：预填剪贴板并自动翻译；窗口已聚焦时再次按下则关闭">
+        <span data-icon="zap" data-icon-size="14"></span>模拟热键唤出
+      </button>
+      <button class="proto-btn" data-action="narrow-preview" id="narrowPreviewBtn" title="预览窄窗口形态下的设置二级菜单">
+        <span data-icon="monitor" data-icon-size="14"></span>窄窗口
+      </button>
+      <button class="proto-btn icon-only" data-action="proto-theme" id="protoThemeBtn" title="切换浅色/深色主题"></button>
+    </div>
+  </div>
+
+  <!-- 应用窗口 -->
+  <div class="app-window" id="appWindow">
+    <header class="app-header">
+      <div class="brand">
+        <span class="brand-name">transgo</span>
+        <span class="brand-tag">原型</span>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" id="btnCompare" data-action="toggle-compare" title="切换对比模式" aria-label="切换对比模式"><span data-icon="columns"></span></button>
+        <button class="icon-btn" id="btnHistory" data-action="open-history" title="历史记录" aria-label="历史记录"><span data-icon="clock"></span></button>
+        <button class="icon-btn" id="btnSettings" data-action="open-settings" title="设置" aria-label="设置"><span data-icon="settings"></span></button>
+      </div>
+    </header>
+
+    <div class="app-body">
+      <div class="view view-translate" id="viewTranslate">
+        <div class="toolbar-row">
+          <div class="picker-wrap" id="pickerWrap"></div>
+          <div class="hotkey-hint" id="hotkeyHint" title="全局快捷键唤出"></div>
+        </div>
+
+        <section class="card input-card" aria-label="原文输入">
+          <div class="input-top">
+            <div class="lang-pair">
+              <span class="lang-chip">自动检测</span>
+              <span class="lang-arrow"><span data-icon="arrowRight" data-icon-size="13"></span></span>
+              <div class="select-pill-wrap">
+                <select class="select-pill" id="targetLang" aria-label="目标语言">
+                  <option value="auto" selected>自动（中英互译）</option>
+                  <option value="zh">简体中文</option>
+                  <option value="en">English</option>
+                  <option value="ja">日本語</option>
+                  <option value="ko">한국어</option>
+                </select>
+                <span class="select-chev"><span data-icon="chevronDown" data-icon-size="12"></span></span>
+              </div>
+            </div>
+            <div class="input-meta">
+              <span class="clip-badge" id="clipBadge"><span data-icon="clipboard" data-icon-size="12"></span>已从剪贴板填入</span>
+              <button class="icon-btn tiny" data-action="paste-clipboard" title="粘贴剪贴板" aria-label="粘贴剪贴板"><span data-icon="clipboard" data-icon-size="16"></span></button>
+              <button class="icon-btn tiny" data-action="clear-input" title="清空输入" aria-label="清空输入"><span data-icon="x" data-icon-size="15"></span></button>
+            </div>
+          </div>
+
+          <textarea id="sourceText" spellcheck="false" placeholder="输入或粘贴要翻译的文本…">知识就是力量</textarea>
+
+          <div class="input-bottom">
+            <button class="pill-btn" id="btnInstruction" data-action="toggle-instruction">
+              <span data-icon="sparkles" data-icon-size="14"></span>
+              <span>翻译指令</span>
+              <span class="indicator"></span>
+              <span class="chev"><span data-icon="chevronDown" data-icon-size="12"></span></span>
+            </button>
+            <span class="char-count"><span id="charCount">0</span> 字</span>
+            <span class="spacer"></span>
+            <button class="primary-btn" data-action="translate">
+              <span>翻译</span>
+              <kbd>↵</kbd>
+            </button>
+          </div>
+
+          <div class="instruction-row" id="instructionRow" hidden>
+            <input id="instructionInput" type="text" placeholder="例如：采用意译，保留专业术语，语气口语化…" autocomplete="off">
+            <span class="instruction-hint" id="instructionHint"></span>
+          </div>
+        </section>
+
+        <section class="card result-card" id="resultCard" aria-live="polite"></section>
+      </div>
+    </div>
+
+    <!-- 历史抽屉 -->
+    <div class="scrim" id="scrim" data-action="close-history"></div>
+    <aside class="drawer" id="historyDrawer" aria-label="历史记录">
+      <div class="drawer-head">
+        <div>
+          <div class="drawer-title">历史记录</div>
+          <div class="drawer-sub" id="historySub">本地 SQLite</div>
+        </div>
+        <button class="icon-btn" data-action="close-history" title="关闭" aria-label="关闭历史记录"><span data-icon="x"></span></button>
+      </div>
+      <div class="history-tools">
+        <div class="search-box">
+          <span data-icon="search" data-icon-size="15"></span>
+          <input id="historySearch" type="text" placeholder="搜索原文或译文…" autocomplete="off">
+        </div>
+        <button class="icon-btn bordered" data-action="clear-history" title="清空历史记录" aria-label="清空历史记录"><span data-icon="trash" data-icon-size="16"></span></button>
+      </div>
+      <div class="history-list" id="historyList"></div>
+      <div class="drawer-foot">
+        <span>本地保存 · 默认开启</span>
+        <button class="link-btn" data-action="go-history-settings">历史设置</button>
+      </div>
+    </aside>
+
+    <!-- 设置页 -->
+    <section class="settings-page" id="settingsPage" hidden aria-label="设置">
+      <header class="settings-head">
+        <button class="icon-btn" data-action="close-settings" title="返回" aria-label="返回"><span data-icon="arrowLeft"></span></button>
+        <div class="settings-title" id="settingsTitle">设置</div>
+        <span class="spacer"></span>
+        <span class="version-chip">v0.1.0 · 标准版</span>
+      </header>
+      <div class="settings-layout">
+        <nav class="settings-nav" aria-label="设置分类">
+          <button data-tab="general" class="active">
+            <span data-icon="sliders" data-icon-size="16"></span>
+            <span class="nav-text"><span class="nav-label">通用</span><span class="nav-desc">翻译偏好、界面与窗口</span></span>
+            <span class="nav-chev"><span data-icon="chevronRight" data-icon-size="15"></span></span>
+          </button>
+          <button data-tab="hotkey">
+            <span data-icon="keyboard" data-icon-size="16"></span>
+            <span class="nav-text"><span class="nav-label">快捷键</span><span class="nav-desc">全局快捷键与唤出行为</span></span>
+            <span class="nav-chev"><span data-icon="chevronRight" data-icon-size="15"></span></span>
+          </button>
+          <button data-tab="engines">
+            <span data-icon="puzzle" data-icon-size="16"></span>
+            <span class="nav-text"><span class="nav-label">引擎</span><span class="nav-desc">内置与自定义 Provider 模板</span></span>
+            <span class="nav-chev"><span data-icon="chevronRight" data-icon-size="15"></span></span>
+          </button>
+          <button data-tab="appearance">
+            <span data-icon="type" data-icon-size="16"></span>
+            <span class="nav-text"><span class="nav-label">外观与字体</span><span class="nav-desc">主题、中文字体与字号</span></span>
+            <span class="nav-chev"><span data-icon="chevronRight" data-icon-size="15"></span></span>
+          </button>
+          <button data-tab="history">
+            <span data-icon="database" data-icon-size="16"></span>
+            <span class="nav-text"><span class="nav-label">历史记录</span><span class="nav-desc">本地保存、保留期限与清理</span></span>
+            <span class="nav-chev"><span data-icon="chevronRight" data-icon-size="15"></span></span>
+          </button>
+          <button data-tab="about">
+            <span data-icon="info" data-icon-size="16"></span>
+            <span class="nav-text"><span class="nav-label">关于</span><span class="nav-desc">版本、构建变体与数据位置</span></span>
+            <span class="nav-chev"><span data-icon="chevronRight" data-icon-size="15"></span></span>
+          </button>
+        </nav>
+        <div class="settings-content" id="settingsContent"></div>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status"></div>
+  </div>
+
+  <!-- Windows 托盘菜单预览 -->
+  <div class="tray-mock" id="trayMock">
+    <div class="tray-caption">Windows 托盘菜单预览（常驻后台）</div>
+    <div class="tray-menu">
+      <div class="tray-head">
+        <div>
+          <b>transgo</b>
+          <span id="trayHotkey">Ctrl + Alt + T 唤出 / 收起</span>
+        </div>
+      </div>
+      <div class="tray-sep"></div>
+      <button class="tray-item" data-action="tray-action" data-msg="已打开翻译窗口（原型演示）"><span data-icon="translate" data-icon-size="16"></span>打开翻译窗口</button>
+      <button class="tray-item" data-action="tray-action" data-msg="已翻译剪贴板内容（原型演示）"><span data-icon="clipboard" data-icon-size="16"></span>翻译剪贴板</button>
+      <button class="tray-item" data-action="tray-action" data-msg="已进入对比模式（原型演示）"><span data-icon="columns" data-icon-size="16"></span>翻译并对比</button>
+      <div class="tray-sep"></div>
+      <button class="tray-item" data-action="tray-action" data-msg="已打开历史记录（原型演示）"><span data-icon="clock" data-icon-size="16"></span>历史记录</button>
+      <button class="tray-item" data-action="tray-action" data-msg="已打开设置（原型演示）"><span data-icon="settings" data-icon-size="16"></span>设置…</button>
+      <button class="tray-item" data-action="tray-action" data-msg="已切换开机自启（原型演示）"><span data-icon="power" data-icon-size="16"></span>开机自启<span class="tray-check"><span data-icon="check" data-icon-size="15"></span></span></button>
+      <div class="tray-sep"></div>
+      <button class="tray-item danger" data-action="tray-action" data-msg="已退出 transgo（原型演示）"><span data-icon="x" data-icon-size="16"></span>退出</button>
+    </div>
+    <div class="tray-dock" title="托盘图标">
+      <span class="tray-icon" data-icon="translate" data-icon-size="17"></span>
+      <span class="status-dot"></span>
+    </div>
+  </div>
+
+  <div class="proto-note">界面原型 · 工具栏仅用于切换演示状态，不属于实际应用界面</div>
+</div>
+
+<script>
+/* ------------------------------------------------------------------ icons */
+const ICONS = {
+  settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  columns: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  chevronRight: '<path d="m9 6 6 6-6 6"/>',
+  arrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+  check: '<path d="m5 12 4.5 4.5L19 7"/>',
+  clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  sparkles: '<path d="m12 3 1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8L12 3Z"/><path d="M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8Z"/>',
+  keyboard: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>',
+  refresh: '<path d="M20 11a8 8 0 0 0-14.5-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14.5 4L20 15M20 20v-5h-5"/>',
+  eye: '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
+  zap: '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/>',
+  puzzle: '<path d="M19 13h-2a2 2 0 1 1 0-4h2V6a2 2 0 0 0-2-2h-3a2 2 0 1 0-4 0H7a2 2 0 0 0-2 2v3a2 2 0 1 0 0 4v3a2 2 0 0 0 2 2h3a2 2 0 1 1 4 0h3a2 2 0 0 0 2-2v-3Z"/>',
+  sliders: '<path d="M4 6h9M17 6h3M4 12h2M10 12h10M4 18h6M14 18h6"/><circle cx="15" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="12" cy="18" r="2"/>',
+  type: '<path d="M4 7V5h16v2M9 19h6M12 5v14"/>',
+  database: '<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+  pencil: '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',
+  power: '<path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/>',
+  translate: '<path d="M4 5h8M8 3v2M6 5c.6 2.8 2.4 5.2 5 6.5M10.5 5c-.7 3-2.6 5.8-5.5 7.5M13 20l3.8-9 3.7 9M14.4 17h4.9"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/>',
+  monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  download: '<path d="M12 3v12M7 10l5 5 5-5M5 20h14"/>'
+};
+function icon(name, size = 18, cls = '') {
+  return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+}
+function hydrateIcons(root = document) {
+  root.querySelectorAll('[data-icon]').forEach(el => {
+    el.innerHTML = icon(el.dataset.icon, Number(el.dataset.iconSize || 18));
+  });
+}
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/* ------------------------------------------------------------------ data */
+const ENGINES = {
+  openai:   { id: 'openai',   name: 'OpenAI 兼容',        model: 'gpt-4o-mini',      letter: 'O',  color: '#0f9d76', supportsInstruction: true,  configured: true },
+  baidu:    { id: 'baidu',    name: '百度翻译 · 通用',    model: '标准版',            letter: '百', color: '#2f6fec', supportsInstruction: false, configured: true },
+  bailm:    { id: 'bailm',    name: '百度翻译 · 大模型',  model: '大模型文本翻译',    letter: '模', color: '#7c5cf5', supportsInstruction: true,  configured: true },
+  mymemory: { id: 'mymemory', name: 'MyMemory',           model: '免注册 · 质量一般', letter: 'M',  color: '#d9840f', supportsInstruction: false, configured: true },
+  deepl:    { id: 'deepl',    name: 'DeepL',              model: '自定义模板',        letter: 'D',  color: '#0f6fff', supportsInstruction: false, configured: false, custom: true }
+};
+const CONFIGURED_IDS = ['openai', 'baidu', 'bailm', 'mymemory'];
+const SAMPLE_DICT = {
+  '知识就是力量': {
+    openai: 'Knowledge is power.',
+    baidu: 'Knowledge is power.',
+    bailm: 'Knowledge is strength.',
+    mymemory: 'Knowledge is power.'
+  },
+  'actions speak louder than words': {
+    openai: '事实胜于雄辩。',
+    baidu: '行动胜于雄辩。',
+    bailm: '事实胜于雄辩。',
+    mymemory: '行动胜于言语。'
+  },
+  '今天天气不错': {
+    openai: 'The weather is nice today.',
+    baidu: 'The weather is nice today.',
+    bailm: 'It is a fine day today.',
+    mymemory: 'The weather is nice today.'
+  },
+  'hello': { openai: '你好', baidu: '您好', bailm: '你好！', mymemory: '你好' },
+  'good morning': { openai: '早上好', baidu: '早上好', bailm: '早安', mymemory: '早上好' },
+  'thank you': { openai: '谢谢', baidu: '谢谢你', bailm: '感谢你', mymemory: '谢谢' }
+};
+const SAMPLE_CLIPBOARD = ['Actions speak louder than words', '今天天气不错', '知识就是力量'];
+const LANG_NAMES = { zh: '简体中文', en: '英语', ja: '日语', ko: '韩语' };
+const DEFAULT_TEMPLATE = `id = "deepl"
+name = "DeepL"
+signup = "https://www.deepl.com/pro-api"
+quota = "50 万字符/月"
+
+[request]
+method = "POST"
+url = "https://api-free.deepl.com/v2/translate"
+headers = { Authorization = "DeepL-Auth-Key {{api_key}}" }
+json = { text = ["{{text}}"], target_lang = "{{to:upper}}" }
+
+[response]
+text = "translations[0].text"
+detected = "translations[0].detected_source_language"`;
+
+const state = {
+  themeMode: 'light',
+  compareMode: false,
+  engine: 'openai',
+  compareEngines: ['openai', 'baidu', 'mymemory'],
+  source: '知识就是力量',
+  targetLang: 'auto',
+  instructionOpen: false,
+  instruction: '',
+  normalResult: null,
+  compareResults: null,
+  loading: false,
+  error: null,
+  windowWidth: 560,
+  windowHeight: 800,
+  windowZoom: '100%',
+  rememberWindowSize: true,
+  hotkeyToggleClose: true,
+  narrowPreview: false,
+  isNarrow: false,
+  mobileDetail: false,
+  history: [
+    { id: 'h1', group: '今天', time: '01:12', text: '知识就是力量', translation: 'Knowledge is power.', engineId: 'openai' },
+    { id: 'h2', group: '今天', time: '00:48', text: 'Actions speak louder than words', translation: '事实胜于雄辩。', engineId: 'baidu' },
+    { id: 'h3', group: '昨天', time: '23:15', text: '今天天气不错', translation: 'The weather is nice today.', engineId: 'mymemory' },
+    { id: 'h4', group: '昨天', time: '22:03', text: 'こんにちは世界', translation: 'Hello, world', engineId: 'bailm' },
+    { id: 'h5', group: '昨天', time: '18:30', text: 'Good morning everyone', translation: '大家早上好', engineId: 'openai' }
+  ],
+  historySearch: '',
+  historyOpen: false,
+  settingsOpen: false,
+  settingsTab: 'general',
+  editorOpen: false,
+  editorType: 'custom',
+  editorEngine: null,
+  hotkey: 'Ctrl + Alt + T',
+  hotkeyPaste: 'Ctrl + Alt + V',
+  recordingHotkey: false,
+  recordingHotkeyField: 'summon',
+  fontMode: 'custom',
+  fontPath: '~/.local/share/transgo/fonts/NotoSansSC-Regular.otf',
+  fontPathOpen: false,
+  fontScale: 1,
+  packageType: 'portable',
+  updateChecked: false,
+  trayOpen: false,
+  clipBadge: true,
+  menuOpen: null
+};
+let clipboardIdx = 2;
+let translateToken = 0;
+let translateTimer = null;
+let compareTimers = [];
+let toastTimer = null;
+
+/* --------------------------------------------------------------- helpers */
+function avatarHtml() { return ''; }
+function hasChinese(text) { return /[\u3400-\u9fff]/.test(text); }
+function hotkeyParts(str) { return str.split(/\s*\+\s*/).filter(Boolean); }
+function hotkeyKbdHtml(str) {
+  return hotkeyParts(str).map(p => `<kbd>${escapeHtml(p)}</kbd>`).join('<span class="plus">+</span>');
+}
+function hotkeyHintHtml(str) {
+  if (!str) return '<span>未设置快捷键</span>';
+  return hotkeyParts(str).map(p => `<kbd>${escapeHtml(p)}</kbd>`).join('') + '<span>唤出 / 收起</span>';
+}
+function directionFor(text) {
+  const from = hasChinese(text) ? '中文' : '英语';
+  let to;
+  if (state.targetLang === 'auto') to = from === '中文' ? '英语' : '中文';
+  else to = LANG_NAMES[state.targetLang] || state.targetLang;
+  return { from, to };
+}
+function computeTranslation(engineId, text) {
+  const key = text.trim().toLowerCase().replace(/[.!?。！？\s]+$/g, '');
+  let dict = null;
+  for (const k of Object.keys(SAMPLE_DICT)) {
+    if (key === k.toLowerCase()) { dict = SAMPLE_DICT[k]; break; }
+  }
+  let out;
+  if (dict) out = dict[engineId] || Object.values(dict)[0];
+  else out = hasChinese(text) ? 'This is a sample translation.' : '这是一段示例译文。';
+  const base = { openai: .64, baidu: .48, bailm: .71, mymemory: .92, deepl: .55 }[engineId] || .6;
+  const ms = Math.max(.2, base + (Math.random() * .08 - .04));
+  const dir = directionFor(text);
+  return { text: out, ms, ...dir };
+}
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+}
+function cancelTranslateTimers() {
+  translateToken++;
+  clearTimeout(translateTimer);
+  translateTimer = null;
+  compareTimers.forEach(clearTimeout);
+  compareTimers = [];
+}
+
+/* ------------------------------------------------------------ custom select */
+function closeAllCselects(root = document) {
+  root.querySelectorAll('.cselect.open').forEach(csel => {
+    csel.classList.remove('open');
+    const menu = csel.querySelector('.cselect-menu');
+    if (menu) menu.hidden = true;
+    const btn = csel.querySelector('.cselect-btn');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  });
+}
+function enhanceSelects(root = document) {
+  root.querySelectorAll('select:not([data-enhanced])').forEach(sel => {
+    sel.dataset.enhanced = '1';
+    const opts = Array.from(sel.options).map(o => ({ value: o.value, label: o.textContent.trim() }));
+    const selectedIdx = Math.max(0, sel.selectedIndex);
+    const csel = document.createElement('div');
+    csel.className = 'cselect';
+    if (sel.id === 'targetLang') csel.classList.add('cselect-inline');
+    csel.innerHTML = `<button type="button" class="cselect-btn" aria-haspopup="listbox" aria-expanded="false">
+        <span class="cselect-value">${escapeHtml(opts[selectedIdx]?.label || '')}</span>
+        <span class="cselect-chev">${icon('chevronDown', 13)}</span>
+      </button>
+      <div class="cselect-menu" role="listbox" hidden>
+        ${opts.map((o, i) => `<button type="button" class="cselect-option ${i === selectedIdx ? 'selected' : ''}" role="option" aria-selected="${i === selectedIdx}" data-cidx="${i}">
+          <span>${escapeHtml(o.label)}</span>
+          <span class="cselect-check">${i === selectedIdx ? icon('check', 13) : ''}</span>
+        </button>`).join('')}
+      </div>`;
+    sel.parentNode.insertBefore(csel, sel);
+    sel.classList.add('cselect-native');
+    sel.hidden = true;
+    sel.tabIndex = -1;
+    sel.setAttribute('aria-hidden', 'true');
+    csel.appendChild(sel);
+  });
+}
+function toggleCselect(csel) {
+  if (!csel) return;
+  const isOpen = csel.classList.contains('open');
+  closeAllCselects();
+  if (isOpen) return;
+  const btn = csel.querySelector('.cselect-btn');
+  const menu = csel.querySelector('.cselect-menu');
+  if (!btn || !menu) return;
+  csel.classList.add('open');
+  menu.hidden = false;
+  menu.classList.remove('align-right', 'up');
+  btn.setAttribute('aria-expanded', 'true');
+  const appRect = ($('#appWindow') || document.documentElement).getBoundingClientRect();
+  const b = btn.getBoundingClientRect();
+  const m = menu.getBoundingClientRect();
+  if (b.left + m.width > appRect.right - 10) menu.classList.add('align-right');
+  const viewBottom = Math.min(appRect.bottom, window.innerHeight);
+  const viewTop = Math.max(appRect.top, 0);
+  if (b.bottom + 6 + m.height > viewBottom - 8 && b.top - 6 - m.height > viewTop + 8) menu.classList.add('up');
+}
+function chooseCselectOption(opt) {
+  const csel = opt.closest('.cselect');
+  if (!csel) return;
+  const sel = csel.querySelector('select');
+  const idx = Number(opt.dataset.cidx);
+  const label = opt.querySelector('span')?.textContent || '';
+  if (sel) sel.selectedIndex = idx;
+  const val = csel.querySelector('.cselect-value');
+  if (val) val.textContent = label;
+  csel.querySelectorAll('.cselect-option').forEach((o, i) => {
+    const on = i === idx;
+    o.classList.toggle('selected', on);
+    o.setAttribute('aria-selected', String(on));
+    const chk = o.querySelector('.cselect-check');
+    if (chk) chk.innerHTML = on ? icon('check', 13) : '';
+  });
+  closeAllCselects();
+  if (sel) sel.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+/* ---------------------------------------------------------------- toolbar */
+function renderToolbar() {
+  const wrap = $('#pickerWrap');
+  if (!wrap) return;
+  if (state.compareMode) {
+    const n = state.compareEngines.length;
+    wrap.innerHTML = `
+      <button class="engine-picker ${state.menuOpen === 'compare' ? 'open' : ''}" data-action="toggle-compare-menu" aria-expanded="${state.menuOpen === 'compare'}">
+        <span class="picker-glyph"><span data-icon="columns" data-icon-size="14"></span></span>
+        <span class="picker-text">
+          <span class="picker-name">对比模式 · ${n} 个引擎</span>
+          <span class="picker-sub">同时请求，按引擎展示结果</span>
+        </span>
+        <span class="chev"><span data-icon="chevronDown" data-icon-size="14"></span></span>
+      </button>
+      <div class="popover" id="compareMenu" ${state.menuOpen === 'compare' ? '' : 'hidden'}>
+        <div class="popover-title">选择参与对比的引擎</div>
+        ${CONFIGURED_IDS.map(id => {
+          const e = ENGINES[id];
+          return `<label class="check-item">
+            <input type="checkbox" data-compare-check="${id}" ${state.compareEngines.includes(id) ? 'checked' : ''}>
+            ${avatarHtml(id, 'sm')}
+            <span class="menu-text"><span class="menu-name">${e.name}</span><span class="menu-sub">${e.model}</span></span>
+          </label>`;
+        }).join('')}
+        <div class="popover-foot">至少选择 1 个引擎。每个引擎会单独发起请求并计入各自额度。</div>
+      </div>`;
+  } else {
+    const cur = ENGINES[state.engine];
+    wrap.innerHTML = `
+      <button class="engine-picker ${state.menuOpen === 'engine' ? 'open' : ''}" data-action="toggle-engine-menu" aria-expanded="${state.menuOpen === 'engine'}">
+        ${avatarHtml(state.engine)}
+        <span class="picker-text">
+          <span class="picker-name">${cur.name}</span>
+          <span class="picker-sub">${cur.model}</span>
+        </span>
+        <span class="chev"><span data-icon="chevronDown" data-icon-size="14"></span></span>
+      </button>
+      <div class="popover" id="engineMenu" ${state.menuOpen === 'engine' ? '' : 'hidden'}>
+        <div class="popover-title">选择翻译引擎</div>
+        ${CONFIGURED_IDS.map(id => {
+          const e = ENGINES[id];
+          return `<button class="menu-item ${state.engine === id ? 'active' : ''}" data-action="pick-engine" data-id="${id}">
+            ${avatarHtml(id, 'sm')}
+            <span class="menu-text"><span class="menu-name">${e.name}</span><span class="menu-sub">${e.model}</span></span>
+            <span class="menu-check">${state.engine === id ? icon('check', 15) : ''}</span>
+          </button>`;
+        }).join('')}
+        <div class="popover-sep"></div>
+        <button class="menu-link" data-action="manage-engines"><span data-icon="plus" data-icon-size="14"></span>管理引擎…</button>
+      </div>`;
+  }
+  hydrateIcons(wrap);
+  updateHeaderState();
+  updateInstructionHint();
+}
+function updateHeaderState() {
+  $('#btnCompare').classList.toggle('active', state.compareMode);
+  $('#btnHistory').classList.toggle('active', state.historyOpen);
+  $('#btnSettings').classList.toggle('active', state.settingsOpen);
+  const hint = $('#hotkeyHint');
+  if (hint) {
+    hint.innerHTML = hotkeyHintHtml(state.hotkey);
+  }
+}
+
+/* --------------------------------------------------------------- results */
+function emptyResultHtml() {
+  return `
+    <div class="state-center empty">
+      <div class="state-icon">${icon('translate', 25)}</div>
+      <div class="state-title">译文会显示在这里</div>
+      <div class="state-sub">输入或粘贴文本，按 Enter 开始翻译</div>
+      <div class="key-hints">
+        <span><kbd>Enter</kbd> 翻译</span>
+        <span><kbd>Shift</kbd> + <kbd>Enter</kbd> 换行</span>
+        <span><kbd>Esc</kbd> 关闭</span>
+      </div>
+    </div>`;
+}
+function loadingResultHtml() {
+  const e = ENGINES[state.engine];
+  return `
+    <div class="result-head">
+      <div class="section-label">译文</div>
+      <span class="loading-label"><span class="spinner"></span>正在翻译…</span>
+    </div>
+    <div class="result-skeleton">
+      <div class="skeleton-line w85"></div>
+      <div class="skeleton-line w70"></div>
+      <div class="skeleton-line w45"></div>
+    </div>
+    <div class="result-meta">
+      <span class="meta-engine">${avatarHtml(state.engine, 'mini')}<span>${e.name}</span></span>
+      <span class="dot-sep">·</span><span>${e.model}</span>
+    </div>`;
+}
+function errorResultHtml(message) {
+  return `
+    <div class="state-center error">
+      <div class="state-icon error">${icon('alert', 25)}</div>
+      <div class="state-title">翻译失败</div>
+      <div class="state-sub">${escapeHtml(message)}</div>
+      <div class="error-actions">
+        <button class="ghost-btn small" data-action="retry">${icon('refresh', 14)}<span>重试</span></button>
+        <button class="ghost-btn small" data-action="open-engine-menu">切换引擎</button>
+      </div>
+    </div>`;
+}
+function doneResultHtml() {
+  const r = state.normalResult;
+  if (!r) return emptyResultHtml();
+  const e = ENGINES[r.engineId];
+  const hasInstruction = !!state.instruction.trim();
+  const applied = hasInstruction && e.supportsInstruction;
+  const ignored = hasInstruction && !e.supportsInstruction;
+  return `
+    <div class="result-head">
+      <div class="section-label">
+        <span>译文</span>
+        ${applied ? `<span class="applied-chip">${icon('sparkles', 11)}已应用指令</span>` : ''}
+      </div>
+      <button class="ghost-btn small" data-action="copy-result">${icon('copy', 14)}<span>复制</span></button>
+    </div>
+    <div class="result-text" id="resultText">${escapeHtml(r.text)}</div>
+    <div class="result-meta">
+      <span class="meta-engine">${avatarHtml(r.engineId, 'mini')}<span>${escapeHtml(e.name)}</span></span>
+      <span class="dot-sep">·</span>
+      <span>${escapeHtml(r.from)} → ${escapeHtml(r.to)}</span>
+      <span class="dot-sep">·</span>
+      <span class="mono">${r.ms.toFixed(2)} s</span>
+      ${ignored ? `<span class="dot-sep">·</span><span class="meta-warn">指令未生效（该引擎不支持）</span>` : ''}
+    </div>`;
+}
+function renderCompare(card) {
+  const selected = state.compareEngines;
+  const results = state.compareResults || {};
+  card.dataset.state = 'compare';
+  card.innerHTML = `
+    <div class="result-head">
+      <div class="section-label"><span>译文对比</span><span class="count-chip">${selected.length} 个引擎</span></div>
+    </div>
+    <div class="compare-scroll">
+      ${selected.map(id => {
+        const e = ENGINES[id];
+        const r = results[id] || { loading: true };
+        let status = '';
+        if (r.loading) status = `<span class="compare-status"><span class="spinner light"></span>翻译中</span>`;
+        else if (r.error) status = `<span class="compare-status error">失败</span>`;
+        else status = `<span class="latency mono">${r.ms.toFixed(2)} s</span>`;
+        let body = '';
+        if (r.loading) {
+          body = `<div class="skeleton-line w80"></div><div class="skeleton-line w55" style="margin-top:9px"></div>`;
+        } else if (r.error) {
+          body = `<div class="compare-error">${icon('alert', 14)}<span>${escapeHtml(r.error)}</span><button class="link-btn" data-action="compare-retry" data-id="${id}">重试</button></div>`;
+        } else {
+          body = `<div class="compare-text">${escapeHtml(r.text)}</div>`;
+        }
+        return `<article class="compare-card" data-engine-card="${id}">
+          <div class="compare-head">
+            ${avatarHtml(id, 'sm')}
+            <div class="compare-name"><span>${e.name}</span><span class="model">${e.model}</span></div>
+            ${status}
+            ${(!r.loading && !r.error) ? `<button class="ghost-btn xs" data-action="copy-compare" data-id="${id}">${icon('copy', 12)}<span>复制</span></button>` : ''}
+          </div>
+          ${body}
+        </article>`;
+      }).join('')}
+    </div>`;
+}
+function renderResult() {
+  const card = $('#resultCard');
+  if (!card) return;
+  const text = state.source.trim();
+  if (!text) {
+    card.dataset.state = 'empty';
+    card.innerHTML = emptyResultHtml();
+    return;
+  }
+  if (state.compareMode) {
+    renderCompare(card);
+    return;
+  }
+  if (state.loading) {
+    card.dataset.state = 'loading';
+    card.innerHTML = loadingResultHtml();
+    return;
+  }
+  if (state.error) {
+    card.dataset.state = 'error';
+    card.innerHTML = errorResultHtml(state.error);
+    return;
+  }
+  card.dataset.state = 'done';
+  card.innerHTML = doneResultHtml();
+}
+
+/* ------------------------------------------------------------- translate */
+function addHistoryToState(text, translation, engineId) {
+  const latest = state.history[0];
+  if (latest && latest.text === text && latest.engineId === engineId && latest.translation === translation) return;
+  const now = new Date();
+  const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+  state.history.unshift({
+    id: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    group: '今天', time, text, translation, engineId
+  });
+  if (state.history.length > 500) state.history.length = 500;
+  if (state.historyOpen) renderHistory();
+}
+function translateNow({ addHistory = true } = {}) {
+  const text = state.source.trim();
+  cancelTranslateTimers();
+  if (!text) {
+    state.loading = false;
+    state.error = null;
+    state.normalResult = null;
+    renderResult();
+    return;
+  }
+  const engineId = state.engine;
+  state.loading = true;
+  state.error = null;
+  renderResult();
+  const token = translateToken;
+  translateTimer = setTimeout(() => {
+    if (token !== translateToken) return;
+    state.loading = false;
+    if (/error|失败|报错/i.test(text)) {
+      state.error = `无法连接到「${ENGINES[engineId].name}」：请求超时或密钥无效（原型演示）`;
+      renderResult();
+      return;
+    }
+    const r = computeTranslation(engineId, text);
+    state.normalResult = { engineId, ...r };
+    renderResult();
+    if (addHistory) addHistoryToState(text, r.text, engineId);
+  }, 620);
+}
+function translateCompare({ animate = true } = {}) {
+  const text = state.source.trim();
+  cancelTranslateTimers();
+  if (!text) {
+    state.compareResults = null;
+    renderCompare($('#resultCard'));
+    return;
+  }
+  const selected = [...state.compareEngines];
+  if (!selected.length) {
+    toast('至少保留一个引擎');
+    return;
+  }
+  state.compareResults = {};
+  selected.forEach(id => { state.compareResults[id] = { loading: animate }; });
+  renderCompare($('#resultCard'));
+  if (!animate) {
+    selected.forEach(id => { state.compareResults[id] = { loading: false, ...computeTranslation(id, text) }; });
+    renderCompare($('#resultCard'));
+    return;
+  }
+  selected.forEach((id, i) => {
+    const t = setTimeout(() => {
+      if (!state.compareResults || !(id in state.compareResults)) return;
+      const isErrorText = /error|失败|报错/i.test(text);
+      if (isErrorText && id === 'mymemory') {
+        state.compareResults[id] = { loading: false, error: '请求超时（5.0 s）' };
+      } else {
+        state.compareResults[id] = { loading: false, ...computeTranslation(id, text) };
+      }
+      if (state.compareMode) renderCompare($('#resultCard'));
+    }, 430 + i * 230);
+    compareTimers.push(t);
+  });
+}
+
+/* ------------------------------------------------------------------ input */
+function updateCharCount() {
+  const el = $('#charCount');
+  if (el) el.textContent = String([...state.source].length);
+}
+function updateClipBadge() {
+  const el = $('#clipBadge');
+  if (el) el.hidden = !state.clipBadge;
+}
+function updateInstructionHint() {
+  const hint = $('#instructionHint');
+  if (!hint) return;
+  const e = ENGINES[state.engine];
+  if (e.supportsInstruction) {
+    hint.textContent = `翻译指令将对「${e.name}」生效`;
+    hint.classList.remove('warn');
+  } else {
+    hint.textContent = `「${e.name}」不支持翻译指令，发送时会被自动忽略`;
+    hint.classList.add('warn');
+  }
+}
+function updateInstructionUI() {
+  const row = $('#instructionRow');
+  const btn = $('#btnInstruction');
+  if (row) row.hidden = !state.instructionOpen;
+  if (btn) {
+    btn.classList.toggle('active', state.instructionOpen);
+    btn.classList.toggle('has-value', !!state.instruction.trim());
+  }
+  updateInstructionHint();
+  if (state.instructionOpen) setTimeout(() => { const inp = $('#instructionInput'); if (inp) inp.focus(); }, 0);
+}
+function setSource(text, { clip = false } = {}) {
+  cancelTranslateTimers();
+  state.source = text;
+  state.clipBadge = clip && !!text.trim();
+  state.loading = false;
+  state.error = null;
+  state.normalResult = null;
+  state.compareResults = null;
+  const ta = $('#sourceText');
+  if (ta && ta.value !== text) ta.value = text;
+  updateCharCount();
+  updateClipBadge();
+  renderResult();
+}
+function clearInput() {
+  setSource('', { clip: false });
+  const ta = $('#sourceText');
+  if (ta) ta.focus();
+}
+async function pasteFromClipboard() {
+  let text = '';
+  try {
+    if (navigator.clipboard && navigator.clipboard.readText) text = await navigator.clipboard.readText();
+  } catch (e) { /* fall through */ }
+  if (!text) text = SAMPLE_CLIPBOARD[(clipboardIdx + 1) % SAMPLE_CLIPBOARD.length];
+  setSource(text, { clip: true });
+  toast('已从剪贴板粘贴');
+  const ta = $('#sourceText');
+  if (ta) ta.focus();
+}
+function hotkeyDemo() {
+  closeTray();
+  closeHistory();
+  if (state.settingsOpen) closeSettings();
+  state.menuOpen = null;
+  state.compareMode = false;
+  clipboardIdx = (clipboardIdx + 1) % SAMPLE_CLIPBOARD.length;
+  setSource(SAMPLE_CLIPBOARD[clipboardIdx], { clip: true });
+  renderToolbar();
+  const win = $('#appWindow');
+  win.classList.remove('summon');
+  void win.offsetWidth;
+  win.classList.add('summon');
+  setTimeout(() => win.classList.remove('summon'), 560);
+  translateNow({ addHistory: true });
+}
+
+/* ------------------------------------------------------------------ copy */
+async function copyText(text, btn) {
+  if (!text) return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(text);
+  } catch (e) { /* prototype: still show feedback */ }
+  if (btn) {
+    const original = btn.innerHTML;
+    btn.classList.add('copied');
+    btn.innerHTML = `${icon('check', 14)}<span>已复制</span>`;
+    setTimeout(() => {
+      if (btn.isConnected) {
+        btn.classList.remove('copied');
+        btn.innerHTML = original;
+      }
+    }, 1400);
+  }
+  toast('已复制到剪贴板');
+}
+
+/* --------------------------------------------------------------- history */
+function renderHistory() {
+  const list = $('#historyList');
+  if (!list) return;
+  const sub = $('#historySub');
+  if (sub) sub.textContent = `本地 SQLite · 共 ${state.history.length} 条`;
+  const q = state.historySearch.trim().toLowerCase();
+  const items = state.history.filter(h => !q || h.text.toLowerCase().includes(q) || h.translation.toLowerCase().includes(q));
+  if (!items.length) {
+    list.innerHTML = `<div class="history-empty">
+      <div class="state-icon small">${icon('clock', 21)}</div>
+      <div>${state.history.length ? '没有匹配的记录' : '暂无历史记录'}</div>
+    </div>`;
+    return;
+  }
+  list.innerHTML = ['今天', '昨天'].map(group => {
+    const arr = items.filter(h => h.group === group);
+    if (!arr.length) return '';
+    return `<div class="history-group-title">${group}</div>` + arr.map(h => {
+      const e = ENGINES[h.engineId];
+      return `<button class="history-item" data-action="load-history" data-id="${escapeHtml(h.id)}">
+        <div class="history-main">
+          <div class="history-src">${escapeHtml(h.text)}</div>
+          <div class="history-dst">${escapeHtml(h.translation)}</div>
+          <div class="history-meta">${avatarHtml(h.engineId, 'mini')}<span>${escapeHtml(e.name)}</span><span class="dot-sep">·</span><span>${escapeHtml(h.time)}</span></div>
+        </div>
+        <span class="history-open">${icon('chevronRight', 15)}</span>
+      </button>`;
+    }).join('');
+  }).join('');
+}
+function loadHistory(id) {
+  const h = state.history.find(x => x.id === id);
+  if (!h) return;
+  cancelTranslateTimers();
+  state.compareMode = false;
+  state.menuOpen = null;
+  state.engine = ENGINES[h.engineId].configured ? h.engineId : 'openai';
+  state.source = h.text;
+  state.clipBadge = false;
+  state.loading = false;
+  state.error = null;
+  const dir = directionFor(h.text);
+  state.normalResult = { engineId: state.engine, text: h.translation, ms: 0.64, ...dir };
+  const ta = $('#sourceText');
+  if (ta) ta.value = h.text;
+  updateCharCount();
+  updateClipBadge();
+  renderToolbar();
+  renderResult();
+  closeHistory();
+  syncProtoTabs();
+  toast('已载入历史记录');
+}
+function clearHistory() {
+  state.history = [];
+  renderHistory();
+  toast('已清空历史记录（原型演示）');
+}
+function openHistory() {
+  closeTray();
+  if (state.settingsOpen) closeSettings();
+  state.menuOpen = null;
+  state.historyOpen = true;
+  $('#historyDrawer').classList.add('open');
+  $('#scrim').classList.add('show');
+  renderToolbar();
+  renderHistory();
+  syncProtoTabs();
+}
+function closeHistory() {
+  state.historyOpen = false;
+  const d = $('#historyDrawer');
+  const s = $('#scrim');
+  if (d) d.classList.remove('open');
+  if (s) s.classList.remove('show');
+  updateHeaderState();
+  syncProtoTabs();
+}
+
+/* ---------------------------------------------------------------- settings */
+function hotkeyRecorderContent(field = 'summon') {
+  if (state.recordingHotkey && state.recordingHotkeyField === field) {
+    return `<span>请按下组合键…</span><span class="rec-sub">再次点击取消 · Esc 清空</span>`;
+  }
+  const value = field === 'paste' ? state.hotkeyPaste : state.hotkey;
+  if (!value) return `<span>未设置</span>`;
+  return hotkeyParts(value).map(p => `<kbd>${escapeHtml(p)}</kbd>`).join('<span class="plus">+</span>');
+}
+function switchHtml(on = true) {
+  return `<button class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-action="flip-switch" aria-label="开关"></button>`;
+}
+function selectHtml(id, options, selectedIndex = 0) {
+  return `<select id="${id}">${options.map((o, i) => `<option ${i === selectedIndex ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}</select>`;
+}
+function generalHtml() {
+  return `
+    <div class="setting-group">
+      <h3>翻译偏好</h3>
+      <div class="setting-row">
+        <div><div class="s-label">默认引擎</div><div class="s-hint">未指定时取第一个已配置的引擎；全部未配置时仍可使用 MyMemory</div></div>
+        <select id="setDefaultEngine">
+          ${CONFIGURED_IDS.map(id => `<option value="${id}" ${id === state.engine ? 'selected' : ''}>${ENGINES[id].name}</option>`).join('')}
+        </select>
+      </div>
+      <div class="setting-row">
+        <div><div class="s-label">默认目标语言</div><div class="s-hint">自动 = 中英互译，第三方语言翻向下方指定语言</div></div>
+        ${selectHtml('setTargetLanguage', ['自动（中英互译）', '简体中文', 'English', '日本語', '한국어'], 0)}
+      </div>
+      <div class="setting-row">
+        <div><div class="s-label">第三方语言译向</div><div class="s-hint">日、韩、俄、阿等非拉丁语种的目标语言</div></div>
+        ${selectHtml('setThirdLang', ['英语', '简体中文'], 0)}
+      </div>
+    </div>
+    <div class="setting-group">
+      <h3>界面</h3>
+      <div class="setting-row">
+        <div><div class="s-label">界面语言</div><div class="s-hint">CLI 帮助、报错与 GUI 文案同步切换</div></div>
+        ${selectHtml('setUiLang', ['跟随系统', '简体中文', 'English'], 1)}
+      </div>
+      <div class="setting-row">
+        <div><div class="s-label">主题</div><div class="s-hint">浅色 / 深色 / 跟随系统</div></div>
+        ${selectHtml('setThemeQuick', ['跟随系统', '浅色', '深色'], state.themeMode === 'system' ? 0 : state.themeMode === 'light' ? 1 : 2)}
+      </div>
+    </div>
+    <div class="setting-group">
+      <h3>窗口</h3>
+      <div class="setting-row">
+        <div><div class="s-label">默认窗口大小</div><div class="s-hint">启动时使用的窗口尺寸（像素）；窗口较窄时设置导航自动变为二级菜单</div></div>
+        <div class="size-inputs">
+          <input id="winWidth" type="number" min="340" max="900" value="${state.windowWidth}" aria-label="默认窗口宽度">
+          <span>×</span>
+          <input id="winHeight" type="number" min="480" max="1000" value="${state.windowHeight}" aria-label="默认窗口高度">
+          <span>px</span>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div><div class="s-label">窗口缩放比例</div><div class="s-hint">整体缩放界面元素，适合高分屏或外接显示器</div></div>
+        <select id="setWindowZoom">
+          ${['90%', '100%', '110%', '125%', '150%'].map(v => `<option ${v === state.windowZoom ? 'selected' : ''}>${v}</option>`).join('')}
+        </select>
+      </div>
+      <div class="setting-row">
+        <div><div class="s-label">记住上次调整的大小</div><div class="s-hint">关闭时保存当前尺寸，下次启动恢复</div></div>
+        ${switchHtml(state.rememberWindowSize)}
+      </div>
+    </div>
+    <div class="setting-group">
+      <h3>窗口与启动 <span class="platform-tag">Windows</span></h3>
+      <div class="setting-row">
+        <div><div class="s-label">关闭窗口时最小化到托盘</div><div class="s-hint">保持全局快捷键与托盘常驻可用</div></div>
+        ${switchHtml(true)}
+      </div>
+      <div class="setting-row">
+        <div><div class="s-label">开机自动启动</div><div class="s-hint">登录 Windows 后自动驻留托盘</div></div>
+        ${switchHtml(true)}
+      </div>
+      <div class="setting-row">
+        <div><div class="s-label">窗口置顶</div><div class="s-hint">唤出翻译窗口时始终显示在其他窗口之上</div></div>
+        ${switchHtml(false)}
+      </div>
+      <div class="callout subtle">
+        <span class="callout-icon">${icon('info', 16)}</span>
+        <div><b>Linux</b> 版按需启动、无常驻托盘：由桌面快捷键直接执行 <code>transgo gui --clip</code>，窗口单例，重复唤起只聚焦已有窗口。</div>
+      </div>
+    </div>`;
+}
+function hotkeyHtml() {
+  return `
+    <div class="setting-group">
+      <h3>全局快捷键 <span class="platform-tag">Windows</span></h3>
+      <div class="setting-row">
+        <div><div class="s-label">唤出翻译窗口</div><div class="s-hint">在其他应用中按下，窗口置前并读取剪贴板；窗口已在前台时再次按下则关闭窗口</div></div>
+        <button class="hotkey-recorder ${state.recordingHotkey && state.recordingHotkeyField === 'summon' ? 'recording' : ''} ${state.hotkey ? '' : 'unset'}" data-action="hotkey-recorder" data-field="summon">${hotkeyRecorderContent('summon')}</button>
+      </div>
+      <div class="setting-row">
+        <div><div class="s-label">唤出并粘贴（可选）</div><div class="s-hint">打开窗口并把剪贴板内容粘贴到输入框；不设置则不启用</div></div>
+        <div class="hotkey-controls">
+          <button class="hotkey-recorder ${state.recordingHotkey && state.recordingHotkeyField === 'paste' ? 'recording' : ''} ${state.hotkeyPaste ? '' : 'unset'}" data-action="hotkey-recorder" data-field="paste">${hotkeyRecorderContent('paste')}</button>
+        </div>
+      </div>
+      <div class="setting-row">
+        <div><div class="s-label">启用全局快捷键</div><div class="s-hint">关闭后仍可从托盘菜单打开窗口</div></div>
+        ${switchHtml(true)}
+      </div>
+      <div class="setting-row">
+        <div><div class="s-label">再次按下快捷键关闭窗口</div><div class="s-hint">窗口已打开并处于前台时，按同一组合键将其关闭</div></div>
+        ${switchHtml(state.hotkeyToggleClose)}
+      </div>
+      <div class="setting-row">
+        <div><div class="s-label">重复唤出时聚焦已有窗口</div><div class="s-hint">窗口在后台时按快捷键将其置前，不重复创建进程</div></div>
+        ${switchHtml(true)}
+      </div>
+      <div class="s-hint hotkey-tip">点击快捷键开始录制，再次点击取消录制；录制中按 Esc 清空并停用该快捷键。</div>
+    </div>
+    <div class="callout">
+      <span class="callout-icon">${icon('info', 16)}</span>
+      <div><b>Linux / Wayland 说明</b><p>Wayland 协议不允许应用自行监听全局按键，请在 Hyprland 等桌面环境中绑定命令：<code>transgo gui --clip</code>。X11 下可直接使用应用内全局快捷键。</p></div>
+    </div>
+    <div class="setting-group">
+      <h3>窗口内快捷键</h3>
+      <div class="shortcut-list">
+        <div class="shortcut-row"><kbd>Enter</kbd><span class="desc">翻译当前输入</span></div>
+        <div class="shortcut-row"><kbd>Shift</kbd><span class="plus">+</span><kbd>Enter</kbd><span class="desc">输入换行</span></div>
+        <div class="shortcut-row"><kbd>Esc</kbd><span class="desc">关闭弹层 / 设置 / 窗口</span></div>
+        <div class="shortcut-row"><kbd>Tab</kbd><span class="desc">在控件间移动焦点</span></div>
+      </div>
+    </div>`;
+}
+function enginesHtml() {
+  const rows = [
+    { id: 'openai', tags: [['默认', 'default'], ['内置', '']], sub: 'gpt-4o-mini · https://api.openai.com/v1', action: 'edit' },
+    { id: 'baidu', tags: [['内置', '']], sub: 'APP ID 已填写 · 100 万字符/月', action: 'edit' },
+    { id: 'bailm', tags: [['内置', ''], ['支持指令', '']], sub: '测试额度 100 万字符', action: 'edit' },
+    { id: 'mymemory', tags: [['免注册', ''], ['质量一般', '']], sub: '免注册即可使用 · 5 千字符/天', action: 'none' },
+    { id: 'deepl', tags: [['自定义', 'custom'], ['未配置', 'off']], sub: 'provider.toml · 尚未填写 API Key', action: 'edit', dim: true }
+  ];
+  return `
+    <div class="settings-section-head">
+      <div>
+        <h3>翻译引擎</h3>
+        <p class="s-hint">只保存填写过的项；自定义模板与内置模板共用同一套声明式执行器</p>
+      </div>
+      <button class="primary-btn small" data-action="add-engine">${icon('plus', 14)}<span>添加引擎</span></button>
+    </div>
+    <div class="card-list">
+      ${rows.map(row => {
+        const e = ENGINES[row.id];
+        return `<div class="engine-item ${row.dim ? 'dim' : ''}">
+          ${avatarHtml(row.id, 'lg')}
+          <div class="engine-info">
+            <div class="engine-name">
+              <span>${e.name}</span>
+              ${row.tags.map(t => `<span class="tag ${t[1]}">${t[0]}</span>`).join('')}
+            </div>
+            <div class="engine-sub">${escapeHtml(row.sub)}</div>
+          </div>
+          <div class="engine-item-actions">
+            <button class="ghost-btn xs" data-action="test-engine" data-id="${row.id}">${icon('zap', 12)}<span>测试</span></button>
+            ${row.action === 'edit' ? `<button class="icon-btn tiny" data-action="edit-engine" data-id="${row.id}" title="${row.dim ? '配置' : '编辑'}" aria-label="编辑">${icon('pencil', 15)}</button>` : ''}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="callout subtle">
+      <span class="callout-icon">${icon('info', 16)}</span>
+      <div>未填写的引擎不会写入 <code>config.toml</code>。自定义平台通过 TOML 模板声明请求方式、鉴权与响应取值路径，不需要编写代码。没有任何已配置引擎时，MyMemory 仍可直接使用（翻译质量一般）。</div>
+    </div>`;
+}
+function engineEditorHtml() {
+  const isBuiltin = state.editorType === 'builtin';
+  const title = state.editorEngine ? `编辑引擎 · ${ENGINES[state.editorEngine]?.name || ''}` : '添加引擎';
+  let body;
+  if (isBuiltin) {
+    const builtins = [
+      { id: 'openai', name: 'OpenAI 兼容', desc: '任意 OpenAI Chat Completions 兼容接口，支持翻译指令' },
+      { id: 'baidu', name: '百度翻译 · 通用', desc: 'APP ID + 密钥，MD5 签名，高级版 100 万字符/月' },
+      { id: 'bailm', name: '百度翻译 · 大模型', desc: '支持翻译指令，实名后一次性 100 万字符测试额度' },
+      { id: 'mymemory', name: 'MyMemory', desc: '免注册即可使用，5 千字符/天；翻译质量一般' }
+    ];
+    body = `
+      <div class="builtin-pick-list">
+        ${builtins.map(b => `<button class="builtin-pick" data-action="pick-builtin" data-id="${b.id}">
+          ${avatarHtml(b.id, 'sm')}
+          <span class="builtin-text"><b>${b.name}</b><span>${b.desc}</span></span>
+          ${icon('chevronRight', 15)}
+        </button>`).join('')}
+      </div>
+      <div class="callout subtle">
+        <span class="callout-icon">${icon('info', 16)}</span>
+        <div>内置模板随程序分发。选择模板后只需填写对应的 Key / 参数；也可以在“自定义模板”中参考或覆盖。</div>
+      </div>`;
+  } else {
+    const name = state.editorEngine ? (ENGINES[state.editorEngine]?.name || '') : 'DeepL';
+    body = `
+      <div class="form-field">
+        <label for="newEngineName">引擎名称</label>
+        <input id="newEngineName" type="text" value="${escapeHtml(name)}" placeholder="例如：DeepL" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label>模板 TOML</label>
+        <div class="code-editor">
+          <div class="code-bar"><span class="code-dots"><i></i><i></i><i></i></span><span>provider.toml</span></div>
+          <textarea class="code-input" spellcheck="false" aria-label="Provider TOML 模板">${escapeHtml(DEFAULT_TEMPLATE)}</textarea>
+        </div>
+        <div class="s-hint">支持 <code>{{text}}</code> / <code>{{from}}</code> / <code>{{to}}</code> 变量，以及 <code>md5()</code>、<code>sha256()</code>、<code>hmac()</code>、<code>base64()</code>、<code>urlencode()</code>、<code>timestamp()</code> 等函数。</div>
+      </div>
+      <div class="form-field">
+        <label for="newEngineKey">API Key</label>
+        <div class="input-wrap">
+          <input id="newEngineKey" type="password" placeholder="粘贴 API Key" autocomplete="off">
+          <button class="icon-btn tiny input-eye" data-action="toggle-key-visible" title="显示 / 隐藏" aria-label="显示或隐藏 API Key">${icon('eye', 15)}</button>
+        </div>
+        <div class="s-hint">保存位置：<code>%APPDATA%\\transgo\\config.toml</code>（仅保存在本机，不会上传或同步）</div>
+      </div>
+      <div class="editor-actions">
+        <button class="ghost-btn small" data-action="test-template">${icon('zap', 14)}<span>测试连接</span></button>
+        <span class="spacer"></span>
+        <button class="ghost-btn small" data-action="editor-back">取消</button>
+        <button class="primary-btn small" data-action="save-engine">保存引擎</button>
+      </div>`;
+  }
+  return `
+    <div class="editor-head">
+      <button class="icon-btn tiny" data-action="editor-back" title="返回引擎列表" aria-label="返回引擎列表">${icon('arrowLeft', 17)}</button>
+      <h3>${title}</h3>
+    </div>
+    <div class="segmented">
+      <button class="${!isBuiltin ? 'active' : ''}" data-action="editor-type" data-type="custom">自定义模板</button>
+      <button class="${isBuiltin ? 'active' : ''}" data-action="editor-type" data-type="builtin">内置模板</button>
+    </div>
+    ${body}`;
+}
+function radioOptionHtml(value, title, desc, disabled = false, extra = '') {
+  const selected = state.fontMode === value;
+  return `<button type="button" class="radio-item ${selected ? 'selected' : ''} ${disabled ? 'disabled' : ''}" data-action="font-option" data-mode="${value}" role="radio" aria-checked="${selected}" ${disabled ? 'disabled' : ''}>
+    <span class="radio-dot"></span>
+    <span class="radio-text"><b>${title}</b><span class="radio-desc">${desc}</span></span>
+    ${extra}
+  </button>`;
+}
+function appearanceHtml() {
+  return `
+    <div class="setting-group">
+      <h3>主题</h3>
+      <div class="theme-cards">
+        ${[['light', '浅色'], ['dark', '深色'], ['system', '跟随系统']].map(([m, label]) => `<button class="theme-card ${state.themeMode === m ? 'active' : ''}" data-action="theme-choice" data-theme="${m}">
+          <span class="theme-thumb ${m}"></span><span>${label}</span>
+        </button>`).join('')}
+      </div>
+    </div>
+    <div class="setting-group">
+      <h3>中文字体</h3>
+      <div class="callout subtle">
+        <span class="callout-icon">${icon('info', 16)}</span>
+        <div>当前为<b>标准版</b>（不内嵌字体）。可自备字体文件，或下载字体包 / 使用<b>内嵌字体版</b>。</div>
+      </div>
+      <div class="radio-list" role="radiogroup" aria-label="中文字体来源">
+        ${radioOptionHtml('custom', '使用自定义字体文件', '启动时只读取该文件，不扫描系统字体，冷启动更快', false, `<span class="radio-expand ${state.fontMode === 'custom' && state.fontPathOpen ? 'open' : ''}"><span>${state.fontMode === 'custom' && state.fontPathOpen ? '收起路径' : '设置路径'}</span>${icon('chevronDown', 13)}</span>`)}
+        ${state.fontMode === 'custom' && state.fontPathOpen ? `<div class="font-path-row">
+          <input id="fontPathInput" type="text" value="${escapeHtml(state.fontPath)}" aria-label="字体文件路径">
+          <button class="ghost-btn small" data-action="choose-font-file">${icon('folder', 14)}<span>选择文件…</span></button>
+        </div>` : ''}
+        ${radioOptionHtml('auto', '自动查找系统中文字体', '按常见路径直接读取，不做全盘扫描')}
+        ${radioOptionHtml('embedded', '使用内嵌字体（内嵌字体版）', '开箱即用、启动最快，当前标准版不可用', true)}
+      </div>
+      <p class="s-hint">字体包与内嵌字体版可在发布页单独下载；示例字体 Noto Sans SC / 思源黑体均为 OFL 开源许可。</p>
+    </div>
+    <div class="setting-group">
+      <h3>字体大小</h3>
+      <div class="slider-row">
+        <span class="slider-label sm">A</span>
+        <input id="fontScaleRange" type="range" min="0.8" max="1.5" step="0.05" value="${state.fontScale}" aria-label="字体大小">
+        <span class="slider-label lg">A</span>
+        <span class="slider-value" id="fontScaleValue">${Math.round(state.fontScale * 100)}%</span>
+      </div>
+      <div class="font-preview" id="fontPreview" style="font-size:${(16 * state.fontScale).toFixed(1)}px">知识就是力量 · Knowledge is power</div>
+    </div>`;
+}
+function historySettingsHtml() {
+  return `
+    <div class="setting-group">
+      <h3>历史记录</h3>
+      <div class="setting-row">
+        <div><div class="s-label">启用历史记录</div><div class="s-hint">翻译原文与译文保存在本地 SQLite 数据库</div></div>
+        ${switchHtml(true)}
+      </div>
+      <div class="setting-row">
+        <div><div class="s-label">最多保留</div><div class="s-hint">超出后自动删除最旧的记录</div></div>
+        <div class="inline-input"><input type="number" value="500" min="10" aria-label="最多保留条数"><span>条</span></div>
+      </div>
+      <div class="setting-row">
+        <div><div class="s-label">自动清理</div><div class="s-hint">超过指定天数的记录自动清理</div></div>
+        <div class="inline-input"><input type="number" value="90" min="1" aria-label="自动清理天数"><span>天前</span></div>
+      </div>
+      <div class="setting-row">
+        <div><div class="s-label">清空历史记录</div><div class="s-hint">当前 ${state.history.length} 条记录 · 占用约 ${Math.max(12, state.history.length * 6)} KB</div></div>
+        <button class="danger-btn" data-action="clear-history-settings">${icon('trash', 14)}<span>清空</span></button>
+      </div>
+    </div>
+    <div class="callout subtle">
+      <span class="callout-icon">${icon('info', 16)}</span>
+      <div>历史仅保存在本机，不上传、不同步。关闭“启用历史记录”后不再写入新记录，已有记录仍可手动清空。</div>
+    </div>
+    <button class="ghost-btn small" data-action="view-history" style="align-self:flex-start">${icon('clock', 14)}<span>打开历史记录</span></button>`;
+}
+function packageLabel(type) { return type === 'installer' ? '安装版' : '便携版'; }
+function updateResultHtml() {
+  const isPortable = state.packageType !== 'installer';
+  const file = isPortable ? 'transgo-v0.2.0-windows-x64-portable.zip' : 'transgo-v0.2.0-windows-x64-setup.msi';
+  const size = isPortable ? '8.4 MB' : '10.2 MB';
+  const sha = isPortable ? '3f9a…c21d' : '8c1e…a04f';
+  const desc = isPortable
+    ? '便携版：下载压缩包后解压替换现有目录即可，配置与历史记录会保留。'
+    : '安装版：下载安装包后运行安装程序，将自动覆盖当前版本并保留配置。';
+  return `<div class="update-banner">
+    <div class="update-main">
+      <div class="update-icon">${icon('download', 18)}</div>
+      <div class="update-info">
+        <div class="update-title">发现新版本 <span>v0.2.0</span></div>
+        <div class="update-desc">${desc}</div>
+        <div class="update-meta">${file} · ${size} · SHA-256 ${sha}</div>
+      </div>
+    </div>
+    <div class="update-actions">
+      <button class="primary-btn small" data-action="update-download">${icon('download', 14)}<span>${isPortable ? '下载便携版压缩包' : '下载安装包'}</span></button>
+      <button class="ghost-btn small" data-action="update-notes">查看发布说明</button>
+    </div>
+  </div>`;
+}
+function aboutHtml() {
+  return `
+    <div class="setting-group about-card">
+      <div class="about-top">
+        <div>
+          <div class="about-name">transgo</div>
+          <div class="about-ver">v0.1.0 · 标准版 · Windows x64</div>
+        </div>
+      </div>
+      <p class="about-desc">轻量、快速的跨平台翻译工具。GUI 优先，同时保留管道友好的 CLI；CLI 与 GUI 共用一套核心，配置只保存真正填写过的项。</p>
+      <div class="about-grid">
+        <div>
+          <span>命令行</span>
+          <div class="about-value">
+            <code>transgo "你好"</code>
+            <span class="about-sub">Windows 需将安装目录添加到 PATH 环境变量</span>
+          </div>
+        </div>
+        <div><span>配置文件</span><code>%APPDATA%\\transgo\\config.toml</code></div>
+        <div><span>数据目录</span><code>%APPDATA%\\transgo\\history.db</code></div>
+      </div>
+    </div>
+    <div class="callout subtle">
+      <span class="callout-icon">${icon('info', 16)}</span>
+      <div>发布物：Windows 安装包、Windows 便携版、Linux 独立二进制；Linux 同时支持 Wayland（桌面绑定命令）与 X11（可选原生全局快捷键）。</div>
+    </div>
+    <div class="update-card">
+      <div class="update-head">
+        <div>
+          <div class="s-label">检查版本更新</div>
+          <div class="s-hint">当前 v0.1.0 · 标准版 · Windows ${packageLabel(state.packageType)}</div>
+        </div>
+        <button class="ghost-btn small" data-action="check-update" id="checkUpdateBtn">${icon('refresh', 14)}<span>检查更新</span></button>
+      </div>
+      <div class="proto-inline">
+        <span class="proto-inline-tag">原型预览</span>
+        <div class="segmented tiny">
+          <button type="button" class="${state.packageType === 'portable' ? 'active' : ''}" data-action="package-type" data-type="portable">便携版</button>
+          <button type="button" class="${state.packageType === 'installer' ? 'active' : ''}" data-action="package-type" data-type="installer">安装版</button>
+        </div>
+      </div>
+      <div id="updateResult" ${state.updateChecked ? '' : 'hidden'}>${state.updateChecked ? updateResultHtml() : ''}</div>
+    </div>`;
+}
+const SETTINGS_RENDERERS = {
+  general: generalHtml,
+  hotkey: hotkeyHtml,
+  engines: enginesHtml,
+  appearance: appearanceHtml,
+  history: historySettingsHtml,
+  about: aboutHtml
+};
+const SETTINGS_TITLES = {
+  general: '通用',
+  hotkey: '快捷键',
+  engines: '引擎',
+  appearance: '外观与字体',
+  history: '历史记录',
+  about: '关于'
+};
+function renderSettings() {
+  const content = $('#settingsContent');
+  if (!content) return;
+  const page = $('#settingsPage');
+  const layout = $('.settings-layout');
+  const titleEl = $('#settingsTitle');
+  if (page) page.classList.toggle('narrow', state.isNarrow);
+  if (layout) {
+    layout.classList.toggle('narrow', state.isNarrow);
+    layout.classList.toggle('detail', state.isNarrow && state.mobileDetail);
+  }
+  if (titleEl) titleEl.textContent = (state.isNarrow && state.mobileDetail) ? (SETTINGS_TITLES[state.settingsTab] || '设置') : '设置';
+  $$('.settings-nav button').forEach(b => b.classList.toggle('active', b.dataset.tab === state.settingsTab));
+  if (state.settingsTab === 'engines' && state.editorOpen) content.innerHTML = engineEditorHtml();
+  else content.innerHTML = (SETTINGS_RENDERERS[state.settingsTab] || generalHtml)();
+  enhanceSelects(content);
+  updateHeaderState();
+}
+function openSettings(tab = null) {
+  if (tab) state.settingsTab = tab;
+  closeHistory();
+  closeTray();
+  state.menuOpen = null;
+  state.settingsOpen = true;
+  state.editorOpen = false;
+  state.recordingHotkey = false;
+  state.recordingHotkeyField = 'summon';
+  state.mobileDetail = !!(tab && state.isNarrow);
+  $('#settingsPage').hidden = false;
+  renderToolbar();
+  renderSettings();
+  syncProtoTabs();
+}
+function closeSettings() {
+  state.settingsOpen = false;
+  state.editorOpen = false;
+  state.recordingHotkey = false;
+  state.mobileDetail = false;
+  const page = $('#settingsPage');
+  if (page) page.hidden = true;
+  updateHeaderState();
+  syncProtoTabs();
+}
+
+/* ------------------------------------------------------------------- tray */
+function openTray() {
+  closeHistory();
+  if (state.settingsOpen) closeSettings();
+  state.menuOpen = null;
+  state.trayOpen = true;
+  renderToolbar();
+  $('#trayMock').classList.add('show');
+  $('#stage').classList.add('tray-open');
+  syncProtoTabs();
+}
+function closeTray() {
+  state.trayOpen = false;
+  const t = $('#trayMock');
+  if (t) t.classList.remove('show');
+  const s = $('#stage');
+  if (s) s.classList.remove('tray-open');
+  syncProtoTabs();
+}
+function syncProtoTabs() {
+  let active = 'translate';
+  if (state.trayOpen) active = 'tray';
+  else if (state.settingsOpen) active = 'settings';
+  else if (state.historyOpen) active = 'history';
+  else if (state.compareMode) active = 'compare';
+  $$('.proto-tab').forEach(b => b.classList.toggle('active', b.dataset.proto === active));
+  updateHeaderState();
+}
+function handleProtoTab(name) {
+  if (name === 'settings') { openSettings(); return; }
+  if (name === 'history') { openHistory(); return; }
+  if (name === 'tray') { openTray(); return; }
+  closeTray();
+  closeHistory();
+  if (state.settingsOpen) closeSettings();
+  state.menuOpen = null;
+  if (name === 'compare') {
+    state.compareMode = true;
+    renderToolbar();
+    if (state.source.trim()) {
+      if (!state.compareResults) translateCompare({ animate: true });
+      else renderResult();
+    } else renderResult();
+  } else {
+    state.compareMode = false;
+    renderToolbar();
+    if (state.source.trim() && !state.normalResult) translateNow({ addHistory: false });
+    else renderResult();
+  }
+  syncProtoTabs();
+}
+
+/* ------------------------------------------------------------------ theme */
+function applyTheme(mode) {
+  state.themeMode = mode;
+  let resolved = mode;
+  if (mode === 'system') resolved = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-theme', resolved);
+  const protoBtn = $('#protoThemeBtn');
+  if (protoBtn) protoBtn.innerHTML = icon(resolved === 'dark' ? 'sun' : 'moon', 15);
+}
+function updateHotkeyHints() {
+  const hint = $('#hotkeyHint');
+  if (hint) hint.innerHTML = hotkeyHintHtml(state.hotkey);
+  const tray = $('#trayHotkey');
+  if (tray) tray.textContent = state.hotkey ? `${state.hotkey} 唤出 / 收起` : '未设置唤出快捷键';
+}
+function clampNum(value, min, max, fallback) {
+  const n = parseInt(value, 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+function applyWindowSize() {
+  state.windowWidth = clampNum(state.windowWidth, 340, 900, 560);
+  state.windowHeight = clampNum(state.windowHeight, 480, 1000, 800);
+  const win = $('#appWindow');
+  if (!win) return;
+  win.style.width = (state.narrowPreview ? 400 : state.windowWidth) + 'px';
+  win.style.height = (state.narrowPreview ? 740 : state.windowHeight) + 'px';
+  const btn = $('#narrowPreviewBtn');
+  if (btn) btn.classList.toggle('active', state.narrowPreview);
+  updateNarrowState();
+}
+function updateNarrowState() {
+  const win = $('#appWindow');
+  if (!win) return;
+  const narrow = win.clientWidth < 480;
+  if (narrow === state.isNarrow) return;
+  state.isNarrow = narrow;
+  if (!narrow) state.mobileDetail = false;
+  if (state.settingsOpen) renderSettings();
+}
+function applyWindowZoom() {
+  const win = $('#appWindow');
+  if (!win) return;
+  const z = parseFloat(state.windowZoom) / 100;
+  win.style.zoom = Number.isFinite(z) && z !== 1 ? String(z) : '';
+  updateNarrowState();
+}
+
+/* --------------------------------------------------------------- actions */
+async function handleAction(action, target, event) {
+  switch (action) {
+    case 'hotkey-demo': hotkeyDemo(); break;
+    case 'narrow-preview': {
+      state.narrowPreview = !state.narrowPreview;
+      state.mobileDetail = false;
+      applyWindowSize();
+      if (state.settingsOpen) renderSettings();
+      break;
+    }
+    case 'proto-theme': {
+      const current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      applyTheme(current === 'dark' ? 'light' : 'dark');
+      if (state.settingsOpen && state.settingsTab === 'appearance') renderSettings();
+      if (state.settingsOpen && state.settingsTab === 'general') renderSettings();
+      break;
+    }
+    case 'toggle-compare': {
+      state.menuOpen = null;
+      state.compareMode = !state.compareMode;
+      cancelTranslateTimers();
+      renderToolbar();
+      if (state.compareMode) {
+        if (state.source.trim()) translateCompare({ animate: true });
+        else renderResult();
+      } else {
+        state.loading = false;
+        state.error = null;
+        renderResult();
+      }
+      syncProtoTabs();
+      break;
+    }
+    case 'open-history': openHistory(); break;
+    case 'open-settings': openSettings(); break;
+    case 'close-settings':
+      if (state.settingsOpen && state.editorOpen) {
+        state.editorOpen = false;
+        renderSettings();
+      } else if (state.settingsOpen && state.isNarrow && state.mobileDetail) {
+        state.mobileDetail = false;
+        renderSettings();
+      } else {
+        closeSettings();
+      }
+      break;
+    case 'toggle-engine-menu':
+      state.menuOpen = state.menuOpen === 'engine' ? null : 'engine';
+      renderToolbar();
+      break;
+    case 'toggle-compare-menu':
+      state.menuOpen = state.menuOpen === 'compare' ? null : 'compare';
+      renderToolbar();
+      break;
+    case 'pick-engine': {
+      const id = target.dataset.id;
+      state.engine = id;
+      state.menuOpen = null;
+      renderToolbar();
+      if (!state.compareMode && state.source.trim()) {
+        translateNow({ addHistory: false });
+      } else {
+        renderResult();
+      }
+      break;
+    }
+    case 'manage-engines':
+      state.menuOpen = null;
+      renderToolbar();
+      openSettings('engines');
+      break;
+    case 'paste-clipboard': pasteFromClipboard(); break;
+    case 'clear-input': clearInput(); break;
+    case 'toggle-instruction':
+      state.instructionOpen = !state.instructionOpen;
+      updateInstructionUI();
+      break;
+    case 'translate':
+      if (state.compareMode) translateCompare({ animate: true });
+      else translateNow({ addHistory: true });
+      break;
+    case 'copy-result': {
+      const r = state.normalResult;
+      if (r) copyText(r.text, target);
+      break;
+    }
+    case 'copy-compare': {
+      const id = target.dataset.id;
+      const r = state.compareResults && state.compareResults[id];
+      if (r && r.text) copyText(r.text, target);
+      break;
+    }
+    case 'compare-retry': {
+      const id = target.dataset.id;
+      if (state.compareResults) {
+        state.compareResults[id] = { loading: true };
+        renderResult();
+        const text = state.source;
+        setTimeout(() => {
+          if (state.compareResults && state.compareResults[id]) {
+            state.compareResults[id] = { loading: false, ...computeTranslation(id, text) };
+            if (state.compareMode) renderResult();
+          }
+        }, 700);
+      }
+      break;
+    }
+    case 'retry': translateNow({ addHistory: true }); break;
+    case 'open-engine-menu':
+      state.menuOpen = 'engine';
+      renderToolbar();
+      break;
+    case 'close-history': closeHistory(); break;
+    case 'clear-history': clearHistory(); break;
+    case 'go-history-settings':
+      closeHistory();
+      openSettings('history');
+      break;
+    case 'load-history': loadHistory(target.dataset.id); break;
+    case 'add-engine':
+      state.editorOpen = true;
+      state.editorType = 'custom';
+      state.editorEngine = null;
+      renderSettings();
+      break;
+    case 'edit-engine': {
+      const id = target.dataset.id;
+      state.editorOpen = true;
+      state.editorEngine = id;
+      state.editorType = ENGINES[id]?.custom ? 'custom' : 'builtin';
+      renderSettings();
+      break;
+    }
+    case 'editor-back':
+      state.editorOpen = false;
+      renderSettings();
+      break;
+    case 'editor-type':
+      state.editorType = target.dataset.type;
+      renderSettings();
+      break;
+    case 'pick-builtin':
+      toast(`已选择内置模板「${target.dataset.id === 'bailm' ? '百度翻译 · 大模型' : target.dataset.id === 'baidu' ? '百度翻译 · 通用' : target.dataset.id === 'mymemory' ? 'MyMemory' : 'OpenAI 兼容'}」（原型演示）`);
+      break;
+    case 'save-engine':
+      state.editorOpen = false;
+      renderSettings();
+      toast('已保存引擎（原型演示）');
+      break;
+    case 'test-template': {
+      const original = target.innerHTML;
+      target.disabled = true;
+      target.innerHTML = `<span class="spinner light"></span><span>测试中…</span>`;
+      setTimeout(() => {
+        if (target.isConnected) { target.disabled = false; target.innerHTML = original; }
+        toast('连接成功 · 延迟 286 ms（原型演示）');
+      }, 760);
+      break;
+    }
+    case 'test-engine': {
+      const id = target.dataset.id;
+      if (id === 'deepl') { toast('尚未填写 API Key，无法测试（原型演示）'); break; }
+      const original = target.innerHTML;
+      target.disabled = true;
+      target.innerHTML = `<span class="spinner light"></span><span>测试中</span>`;
+      setTimeout(() => {
+        if (target.isConnected) { target.disabled = false; target.innerHTML = original; }
+        const ms = 180 + Math.floor(Math.random() * 180);
+        toast(`${ENGINES[id].name} 连接正常 · 延迟 ${ms} ms（原型演示）`);
+      }, 720);
+      break;
+    }
+    case 'toggle-key-visible': {
+      const input = $('#newEngineKey');
+      if (input) input.type = input.type === 'password' ? 'text' : 'password';
+      break;
+    }
+    case 'theme-choice':
+      applyTheme(target.dataset.theme);
+      renderSettings();
+      break;
+    case 'font-option': {
+      const mode = target.dataset.mode;
+      if (mode === 'custom') {
+        if (state.fontMode === 'custom') state.fontPathOpen = !state.fontPathOpen;
+        else { state.fontMode = 'custom'; state.fontPathOpen = true; }
+      } else {
+        state.fontMode = mode;
+        state.fontPathOpen = false;
+      }
+      renderSettings();
+      break;
+    }
+    case 'choose-font-file':
+      toast('已打开字体文件选择器（原型演示）');
+      break;
+    case 'clear-history-settings':
+      clearHistory();
+      renderSettings();
+      break;
+    case 'view-history':
+      syncProtoTabs();
+      openHistory();
+      break;
+    case 'hotkey-recorder': {
+      const field = target.dataset.field || 'summon';
+      if (state.recordingHotkey && state.recordingHotkeyField === field) {
+        state.recordingHotkey = false;
+      } else {
+        state.recordingHotkey = true;
+        state.recordingHotkeyField = field;
+      }
+      renderSettings();
+      break;
+    }
+    case 'package-type':
+      state.packageType = target.dataset.type === 'installer' ? 'installer' : 'portable';
+      if (state.settingsOpen && state.settingsTab === 'about') renderSettings();
+      break;
+    case 'check-update': {
+      target.disabled = true;
+      target.innerHTML = `<span class="spinner light"></span><span>检查中…</span>`;
+      const res = $('#updateResult');
+      if (res) {
+        res.hidden = false;
+        res.innerHTML = `<div class="update-loading"><span class="spinner light"></span>正在检查更新…</div>`;
+      }
+      setTimeout(() => {
+        state.updateChecked = true;
+        if (state.settingsOpen && state.settingsTab === 'about') renderSettings();
+        else toast('发现新版本 v0.2.0（原型演示）');
+      }, 860);
+      break;
+    }
+    case 'update-download':
+      toast(state.packageType === 'installer' ? '开始下载安装包（原型演示）' : '开始下载便携版压缩包（原型演示）');
+      break;
+    case 'update-notes':
+      toast('打开发布说明（原型演示）');
+      break;
+    case 'flip-switch': {
+      const on = !target.classList.contains('on');
+      target.classList.toggle('on', on);
+      target.setAttribute('aria-checked', String(on));
+      break;
+    }
+    case 'tray-action':
+      closeTray();
+      toast(target.dataset.msg || '已执行（原型演示）');
+      break;
+  }
+}
+
+/* ------------------------------------------------------------ event wiring */
+document.addEventListener('click', e => {
+  const protoTab = e.target.closest('[data-proto]');
+  if (protoTab) { handleProtoTab(protoTab.dataset.proto); return; }
+  const navBtn = e.target.closest('.settings-nav button');
+  if (navBtn) {
+    state.settingsTab = navBtn.dataset.tab;
+    state.editorOpen = false;
+    state.recordingHotkey = false;
+    state.recordingHotkeyField = 'summon';
+    if (state.isNarrow) state.mobileDetail = true;
+    renderSettings();
+    return;
+  }
+  const cbtn = e.target.closest('.cselect-btn');
+  if (cbtn) {
+    toggleCselect(cbtn.closest('.cselect'));
+    return;
+  }
+  const copt = e.target.closest('.cselect-option');
+  if (copt) {
+    chooseCselectOption(copt);
+    return;
+  }
+  if (!e.target.closest('.cselect')) closeAllCselects();
+  const actionEl = e.target.closest('[data-action]');
+  if (actionEl) {
+    handleAction(actionEl.dataset.action, actionEl, e);
+    return;
+  }
+  if (state.menuOpen && !e.target.closest('.picker-wrap')) {
+    state.menuOpen = null;
+    renderToolbar();
+  }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.matches('[data-compare-check]')) {
+    const id = t.dataset.compareCheck;
+    if (t.checked) {
+      if (!state.compareEngines.includes(id)) state.compareEngines.push(id);
+    } else {
+      if (state.compareEngines.length <= 1) {
+        t.checked = true;
+        toast('至少保留一个引擎');
+        return;
+      }
+      state.compareEngines = state.compareEngines.filter(x => x !== id);
+    }
+    renderToolbar();
+    if (state.compareMode && state.source.trim()) translateCompare({ animate: true });
+    else renderResult();
+    return;
+  }
+  if (t.id === 'targetLang') {
+    state.targetLang = t.value;
+    if (state.source.trim() && !state.compareMode) translateNow({ addHistory: false });
+    return;
+  }
+  if (t.id === 'setThemeQuick') {
+    const idx = t.selectedIndex;
+    applyTheme(idx === 0 ? 'system' : idx === 1 ? 'light' : 'dark');
+    if (state.settingsOpen) renderSettings();
+    return;
+  }
+  if (t.id === 'winWidth') {
+    state.windowWidth = clampNum(t.value, 340, 900, 560);
+    t.value = state.windowWidth;
+    applyWindowSize();
+    return;
+  }
+  if (t.id === 'winHeight') {
+    state.windowHeight = clampNum(t.value, 480, 1000, 800);
+    t.value = state.windowHeight;
+    applyWindowSize();
+    return;
+  }
+  if (t.id === 'setWindowZoom') {
+    state.windowZoom = t.value;
+    applyWindowZoom();
+    return;
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'sourceText') {
+    state.source = t.value;
+    state.clipBadge = false;
+    updateCharCount();
+    updateClipBadge();
+    return;
+  }
+  if (t.id === 'instructionInput') {
+    state.instruction = t.value;
+    const btn = $('#btnInstruction');
+    if (btn) btn.classList.toggle('has-value', !!state.instruction.trim());
+    return;
+  }
+  if (t.id === 'historySearch') {
+    state.historySearch = t.value;
+    renderHistory();
+    return;
+  }
+  if (t.id === 'fontScaleRange') {
+    state.fontScale = parseFloat(t.value) || 1;
+    const label = $('#fontScaleValue');
+    if (label) label.textContent = `${Math.round(state.fontScale * 100)}%`;
+    const prev = $('#fontPreview');
+    if (prev) prev.style.fontSize = `${(16 * state.fontScale).toFixed(1)}px`;
+    document.documentElement.style.setProperty('--app-scale', String(state.fontScale));
+    return;
+  }
+  if (t.id === 'fontPathInput') {
+    state.fontPath = t.value;
+    return;
+  }
+});
+document.addEventListener('keydown', e => {
+  if (state.recordingHotkey) {
+    e.preventDefault();
+    if (e.key === 'Escape') {
+      const field = state.recordingHotkeyField || 'summon';
+      if (field === 'paste') state.hotkeyPaste = null;
+      else state.hotkey = null;
+      state.recordingHotkey = false;
+      updateHotkeyHints();
+      renderSettings();
+      toast(`${field === 'paste' ? '唤出并粘贴' : '唤出窗口'}快捷键已清空并停用`);
+      return;
+    }
+    if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return;
+    const parts = [];
+    if (e.ctrlKey) parts.push('Ctrl');
+    if (e.altKey) parts.push('Alt');
+    if (e.shiftKey) parts.push('Shift');
+    if (e.metaKey) parts.push('Meta');
+    if (!parts.length) {
+      toast('请同时按住 Ctrl / Alt / Shift 等修饰键');
+      return;
+    }
+    let key = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+    if (key === ' ') key = 'Space';
+    parts.push(key);
+    const field = state.recordingHotkeyField || 'summon';
+    const combo = parts.join(' + ');
+    if (field === 'paste') state.hotkeyPaste = combo;
+    else state.hotkey = combo;
+    state.recordingHotkey = false;
+    updateHotkeyHints();
+    renderSettings();
+    toast(`${field === 'paste' ? '唤出并粘贴' : '全局'}快捷键已设为 ${combo}（原型演示）`);
+    return;
+  }
+  if (e.key === 'Escape') {
+    if (document.querySelector('.cselect.open')) { closeAllCselects(); return; }
+    if (state.menuOpen) { state.menuOpen = null; renderToolbar(); return; }
+    if (state.settingsOpen) {
+      if (state.editorOpen) { state.editorOpen = false; renderSettings(); return; }
+      if (state.isNarrow && state.mobileDetail) { state.mobileDetail = false; renderSettings(); return; }
+      closeSettings();
+      return;
+    }
+    if (state.historyOpen) { closeHistory(); return; }
+    if (state.trayOpen) { closeTray(); return; }
+    return;
+  }
+  if (e.ctrlKey && e.altKey && (e.key === 't' || e.key === 'T')) {
+    e.preventDefault();
+    hotkeyDemo();
+    return;
+  }
+  if (document.activeElement && document.activeElement.id === 'sourceText' && e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+    e.preventDefault();
+    if (state.compareMode) translateCompare({ animate: true });
+    else translateNow({ addHistory: true });
+  }
+});
+
+/* -------------------------------------------------------------------- init */
+function init() {
+  hydrateIcons(document);
+  enhanceSelects(document);
+  applyTheme('light');
+  applyWindowSize();
+  applyWindowZoom();
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => updateNarrowState()).observe($('#appWindow'));
+  }
+  state.source = $('#sourceText').value;
+  updateCharCount();
+  updateClipBadge();
+  state.normalResult = { engineId: 'openai', ...computeTranslation('openai', state.source), ms: 0.64 };
+  state.compareResults = null;
+  renderToolbar();
+  renderResult();
+  renderHistory();
+  updateInstructionUI();
+  updateHotkeyHints();
+  syncProtoTabs();
+}
+init();
+</script>
+</body>
+</html>
