@@ -3,6 +3,8 @@
 //! 验证目标：egui/eframe + Glow 在三端的最低启动路径，以及"只读单个字体文件、
 //! 不扫描系统字体"策略的冷启动耗时。正式界面在后续里程碑按原型实现。
 
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -87,6 +89,24 @@ impl BenchApp {
     }
 }
 
+fn emit_metric(line: &str) {
+    #[cfg(not(windows))]
+    eprintln!("{line}");
+    #[cfg(windows)]
+    {
+        use std::io::Write as _;
+        let path = std::env::var_os("TRANSGO_M1_METRICS")
+            .unwrap_or_else(|| std::ffi::OsString::from("transgo-m1-metrics.txt"));
+        if let Ok(mut file) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+        {
+            let _ = writeln!(file, "{line}");
+        }
+    }
+}
+
 fn load_cjk_font(ctx: &egui::Context, path: &str) -> Result<f64, String> {
     let t0 = Instant::now();
     let bytes = std::fs::read(path).map_err(|e| format!("{path}: {e}"))?;
@@ -116,18 +136,18 @@ impl eframe::App for BenchApp {
         if self.frames == 1 {
             self.first_ui_ms = Some(elapsed_ms);
             if self.bench {
-                eprintln!(
+                emit_metric(&format!(
                     "M1_GUI first_ui_ms={:.2} font_load_ms={:.2} font_source={}",
                     elapsed_ms, self.font_load_ms, self.font_source
-                );
+                ));
             }
         }
         if self.bench && self.frames == 2 {
-            eprintln!(
+            emit_metric(&format!(
                 "M1_GUI second_ui_ms={:.2} first_ui_ms={:.2}",
                 elapsed_ms,
                 self.first_ui_ms.unwrap_or(0.0)
-            );
+            ));
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
         }
         if self.bench {
