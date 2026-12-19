@@ -47,7 +47,7 @@
 ## 3. 实现中明确的决策与差异
 
 1. **HTTP 库**：选用 `ureq 2.12` + `rustls`（default-features=false，启用 `tls`/`json`），不依赖系统 OpenSSL；网络错误与 HTTP 状态码分离，便于模板层提取业务错误。
-2. **未知配置/模板字段**：当前反序列化默认忽略未知字段，不输出警告（已同步更新 `docs/configuration.md`；`docs/provider-templates.md` 也应保持此说明）。
+2. **未知配置/模板字段**：当前反序列化默认忽略未知字段，不输出警告（已同步更新 `docs/configuration.md` 与 `docs/provider-templates.md`）。
 3. **`baidu-llm` 鉴权**：内置模板只实现 APP ID + 密钥的 MD5 签名模式；旧版可选的 Bearer API Key 模式未内置，需要时可用自定义模板或后续扩展。`reference` 总是随请求发送（空指令时为空字符串），需真实 Key 验收确认官方接口是否接受。
 4. **`mymemory`**：未提供邮箱参数（免费 5 千字符/天）；`success_codes = ["200"]` 用于识别 HTTP 200 下的业务错误；`cleanup = ["unescape_html"]`。
 5. **OpenAI 模板清理顺序**：`trim → strip_separator_lines → strip_outer_quotes → trim`，处理模型在带分隔线时同时包外层引号的组合。
