@@ -1,0 +1,9 @@
+[package]
+name = "transgo-core"
+description = "transgo 核心库：配置、语言判定、Provider 模板与翻译调度"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[dependencies]

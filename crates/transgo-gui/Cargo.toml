@@ -1,0 +1,15 @@
+[package]
+name = "transgo-gui"
+description = "transgo 图形界面"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "transgo-gui"
+path = "src/main.rs"
+
+[dependencies]
+transgo-core.workspace = true
+eframe.workspace = true

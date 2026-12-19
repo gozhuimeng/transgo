@@ -277,7 +277,7 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 
 ## 10. 待 M1 验证与后续确认项
 
-1. GUI 技术选型：优先 egui/eframe（Glow 渲染）并实测三端启动速度与输入法兼容性；若不达标再对比 iced 等方案，结论回写本规格。
+1. GUI 技术选型：优先 egui/eframe（Glow 渲染）并实测三端启动速度与输入法兼容性；若不达标再对比 iced 等方案，结论回写本规格。当前已在 WSLg 的 X11/Wayland 通道实测通过（egui/eframe 0.38.1 + Glow，结果见 `docs/validation-m1.md`），原生 Linux 与 Windows 仍待复核。
 2. Linux 独立二进制的链接方式（musl 静态 vs glibc 动态）与输入法/窗口系统兼容性。
 3. Windows 安装器格式（MSI 或 NSIS）与 PATH 是否由安装器写入。
 4. 更新清单与下载页的正式托管地址。

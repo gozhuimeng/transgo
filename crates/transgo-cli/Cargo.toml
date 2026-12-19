@@ -1,0 +1,15 @@
+[package]
+name = "transgo-cli"
+description = "transgo 命令行客户端"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "transgo"
+path = "src/main.rs"
+
+[dependencies]
+transgo-core.workspace = true
+clap.workspace = true
