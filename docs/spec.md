@@ -45,7 +45,7 @@
 
 | 发布物 | 说明 |
 |---|---|
-| Windows 安装版 | NSIS 安装包（按用户安装到 `%LOCALAPPDATA%\Programs\transgo`，无需管理员权限）；安装向导支持简体中文/English 语言选择（默认跟随系统语言）；含开始菜单快捷方式、卸载项、可配置开机自启；PATH 由用户按文档手动添加 |
+| Windows 安装版 | NSIS 安装包（按用户安装到 `%LOCALAPPDATA%\Programs\transgo`，无需管理员权限）；安装向导支持简体中文/English 语言选择（默认跟随系统语言）；含开始菜单快捷方式、卸载项、可配置开机自启；再次运行新版安装包会复用已有安装目录覆盖更新并保留用户配置与历史；PATH 由用户按文档手动添加 |
 | Windows 便携版 | zip 压缩包，解压即用；配置与历史记录默认随用户数据目录保存；默认不注册开机自启 |
 | Linux 独立发行包 | tar.gz，内含 `transgo`（CLI）与 `transgo-gui`（GUI）两个独立可执行文件；不依赖 GTK/WebKit 等系统 GUI 框架；链接方式确定为 **glibc 动态**（仅依赖 `libc`/`libm`/`libgcc_s`），不额外发布 musl 静态包 |
 
@@ -286,15 +286,15 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 
 ## 10. 待 M1 验证与后续确认项
 
-1. GUI 技术选型：优先 egui/eframe（Glow 渲染）并实测三端启动速度与输入法兼容性；若不达标再对比 iced 等方案，结论回写本规格。当前已在 WSLg 的 X11/Wayland 通道实测通过（egui/eframe 0.38.1 + Glow，结果见 `docs/validation-m1.md`），原生 Linux 与 Windows 仍待复核。
-2. Linux 独立发行包链接方式已确定为 glibc 动态（依赖 `libc`/`libm`/`libgcc_s`）；原生 Wayland/X11 与输入法兼容性仍需更多桌面环境实测（参见 `docs/validation-m4.md`、`docs/validation-m5.md`）。
-3. Windows 安装器已确定为 NSIS（按用户安装到 `%LOCALAPPDATA%\Programs\transgo`）；PATH 不自动写入，由 README/安装目录说明引导用户手动添加。Windows 原生实机交互仍需验收。
+1. GUI 技术选型：优先 egui/eframe（Glow 渲染）并实测三端启动速度与输入法兼容性；若不达标再对比 iced 等方案，结论回写本规格。当前已在 WSLg 的 X11/Wayland 通道实测通过（egui/eframe 0.38.1 + Glow，结果见 `docs/validation-m1.md`）；后续已在 Windows 11 与原生 Arch Linux（Hyprland / Wayland）完成功能实机测试，冷启动性能基准仍建议在目标机复核。
+2. Linux 独立发行包链接方式已确定为 glibc 动态（依赖 `libc`/`libm`/`libgcc_s`）；原生 Arch Linux + Hyprland（Wayland）已完成基本功能验证，X11、其他合成器、Wayland 剪贴板与中文输入法兼容性仍需更多桌面环境实测（参见 `docs/validation-m4.md`、`docs/validation-m5.md`）。
+3. Windows 安装器已确定为 NSIS（按用户安装到 `%LOCALAPPDATA%\Programs\transgo`）；PATH 不自动写入，由 README/安装目录说明引导用户手动添加。Windows 便携版/CLI 与托盘、热键、图标等交互已实机验证；安装器已本地编译并完成覆盖更新逻辑整理，最终安装/覆盖更新/卸载流程建议在发布前再实机确认。
 4. 更新清单与下载页托管地址已确定为 GitHub Releases（latest/download 与 releases/tag），按标准版/内嵌字体版拆分为两份清单；脚本随发布流程生成。正式对外发布前仍可调整仓库/发布策略。
 5. 托盘图标、窗口图标与可执行文件（`transgo-gui.exe`/`transgo.exe`）、NSIS 安装器/卸载器统一使用嵌入的多尺寸品牌图标 `transgo.ico`（蓝底白色对话气泡与双向箭头，不使用旧版「译」字 Logo）。内嵌字体子集与可选字体包（Noto Sans SC，OFL 1.1）已生成并随发布物附许可文本。
-6. 内置模板真实接口验收（需用户提供可用 Key）：重点校准 `baidu` 表单请求与错误码、`baidu-llm` 的 `reference`/salt 行为；百度大模型是否增加 Bearer API Key 模式待确认；OpenAI 兼容本地免 Key 服务是否需要支持待确认。
+6. 内置模板真实接口验收：`baidu` 通用（Windows GUI/CLI 与 WSL CLI）与 OpenAI 兼容模板（对接本地 LLM 网关，Windows/WSL CLI）已实际验证通过；`baidu-llm` 大模型的真实接口与 `reference`/salt 行为仍待提供额度后验证，百度大模型是否增加 Bearer API Key 模式待确认；OpenAI 兼容本地免 Key 服务是否需要支持待确认。
 7. CLI 是否把翻译结果写入历史记录尚未接入（当前 CLI 不写历史，历史库由 core 提供供 GUI/后续接入）；是否仅在 GUI 记录或 CLI 也记录待确认。
 8. 核心库错误已实现中英文双语文本并提供按界面语言输出的本地化接口；CLI/GUI 帮助、文案与核心错误详情均随 `ui.lang` 切换。
-9. Windows 原生 CLI 实机验证（本次仅在 Linux 上构建运行；Windows 交叉编译与实机体验待补）。
+9. Windows 原生 CLI 已完成基础实机验证（版本/帮助/配置/补全/退出码/stdin/JSON/`engines --test`，以及 MyMemory、百度通用与本地 OpenAI 兼容 LLM 的真实调用）；`baidu-llm` 与更多终端组合仍待补测。
 
 ---
 

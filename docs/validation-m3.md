@@ -1,7 +1,7 @@
 # M3 开发记录：CLI 实现
 
 > 完成时间：2026-12-20  
-> 范围：`crates/transgo-cli`（命令、参数解析、中英文帮助/文案、配置编辑、补全、GUI 分发）以及 CLI 集成测试；Linux 本地验证，Windows 交叉编译通过但未在 Windows 实机运行。
+> 范围：`crates/transgo-cli`（命令、参数解析、中英文帮助/文案、配置编辑、补全、GUI 分发）以及 CLI 集成测试；Linux 本地验证，Windows 交叉编译通过并已在 Windows 11 x64 实机补充验证（见 §2、§5）。
 
 ---
 
@@ -45,7 +45,8 @@
 | `transgo engines` | 0.77 ms | 0.97 ms | 1.03 ms |
 
 - release CLI 二进制约 **3.7 MB**（含 ureq/rustls/SQLite/toml 等核心依赖），启动指标仍远低于 100ms 预算。
-- Windows 交叉编译（`x86_64-pc-windows-gnu` + LLVM-MinGW UCRT）`cargo build --release -p transgo-cli` 成功，产出 `target/x86_64-pc-windows-gnu/release/transgo.exe`；未在 Windows 实机运行。
+- Windows 交叉编译（`x86_64-pc-windows-gnu` + LLVM-MinGW UCRT）`cargo build --release -p transgo-cli` 成功，产出 `target/x86_64-pc-windows-gnu/release/transgo.exe`。
+- **Windows 11 实机补充验证**：在 PowerShell 5.1 下用真实 `transgo.exe` + 临时 `TRANSGO_CONFIG` 验证 `--version`、`--help`（中英文）、`config path/set/get/list` 与非法配置退出码 `2`、稀疏 TOML、`engines`、`lang`（34 语种）、空 stdin 退出码 `2`、同目录缺失 `transgo-gui.exe` 时 `transgo gui` 退出码 `2`；真实调用 MyMemory、百度通用（中英双向）与本地 OpenAI 兼容 LLM（含 `--json`、`-i` 翻译指令、`-v`）均成功，stdout 保持纯净，`config list/get` 中 secret 显示 `***`。
 
 ## 3. 实现决策与已知差异
 
@@ -56,9 +57,17 @@
 5. **`engines` 列表**：除已配置实例外也会列出未被引用的内置模板（状态标记未配置），MyMemory 始终在实例列表中（免注册可用）；`--test` 会包含 MyMemory。
 6. **`engines --test`**：测试请求固定为 `hello` → `zh`；任一引擎失败返回退出码 3，但所有结果行仍会先输出。
 7. **`config get/list`** 对字符串值带双引号输出；secret 值显示 `"***"`。`config edit` 使用 `$EDITOR` 简单按空白拆分参数，不解析引号。
-8. **Windows UTF-8 输出**：依赖 Rust 标准库 Windows 控制台 Unicode 输出；未额外设置 codepage，需 Windows 实机确认重定向/终端表现。
+8. **Windows UTF-8 输出**：依赖 Rust 标准库 Windows 控制台 Unicode 输出；已在 Windows 11 PowerShell 5.1 下验证中文帮助/错误/译文正常显示，重定向输出为 UTF-8；旧版 cmd 仍建议 `chcp 65001` 或使用 Windows Terminal。
 9. **`gui` 分发**：仅启动同目录 `transgo-gui` 后立即返回；单实例/参数转交等由后续 GUI 实现处理。
 
 ## 4. 下一步
 
 - 进入 M4 GUI 实现（按原型与规格）；同时按需补：真实 API Key 验收、核心错误国际化、历史记录接入策略、Windows 原生 CLI 实测。
+
+---
+
+## 5. 后续修复补充（M3 后）
+
+- **MyMemory 源语显示**：真实 MyMemory 响应中 `matches[0].source` 可能为 JSON 布尔 `false`，旧逻辑把它转成字符串 `"false"` 显示在 `from`/GUI 元信息中；已改用 `responseData.detectedLanguage`，并让模板响应字段提取忽略布尔值（`905d7db`），Windows/Linux 实测 `from` 正确为 `en`/`zh`。
+- **耗时输出单位**：`engines --test` 与 `translate -v` 此前直接把 `elapsed_ms` 当秒打印并标注 `s`，已改为除以 `1000.0`（`e154703`），实测显示为 `0.xx s`/`2.xx s`。
+- **GUI 分发测试稳定性**：`gui_missing_binary_reports_error` 复制测试二进制后首次 `exec` 在极端负载下可能出现短暂失败，已增加有限重试与诊断信息（`26ab2eb`）。
