@@ -25,7 +25,7 @@ use crate::icons::{paint_icon, Icon};
 use crate::theme::Palette;
 use crate::ui::{
     accent_button, callout, card, card2, danger_button, format_hotkey, ghost_button, hint,
-    icon_button, icon_text_button, section_title, select, switch,
+    icon_button, icon_text_button, section_title, select, small_icon_text_button, switch,
 };
 
 fn settings_card(ui: &mut egui::Ui, p: &Palette, title: &str, add: impl FnOnce(&mut egui::Ui)) {
@@ -55,7 +55,7 @@ fn setting_row(
     add_control: impl FnOnce(&mut egui::Ui),
 ) {
     let total_w = ui.available_width();
-    if total_w < 360.0 {
+    if total_w < 260.0 {
         row_label(ui, p, label, hint_text);
         ui.add_space(2.0);
         let w = ui.available_width();
@@ -68,8 +68,8 @@ fn setting_row(
             },
         );
     } else {
-        let control_w = control_width.clamp(48.0, total_w * 0.58);
-        let label_w = (total_w - control_w - 18.0).max(110.0);
+        let control_w = control_width.max(48.0).min((total_w - 105.0).max(48.0));
+        let label_w = (total_w - control_w - 16.0).max(80.0);
         ui.horizontal_top(|ui| {
             let left = ui.vertical(|ui| {
                 ui.set_width(label_w);
@@ -96,7 +96,10 @@ fn badge(ui: &mut egui::Ui, p: &Palette, text: &str, fg: Color32, bg: Color32) {
         .corner_radius(5.0)
         .inner_margin(Margin::symmetric(5, 1))
         .show(ui, |ui| {
-            ui.label(RichText::new(text).size(9.6).color(fg));
+            ui.add(
+                egui::Label::new(RichText::new(text).size(9.6).color(fg))
+                    .wrap_mode(egui::TextWrapMode::Extend),
+            );
         });
 }
 
@@ -194,9 +197,19 @@ fn radio_option(
     desc: &str,
     extra: Option<(&str, bool)>,
 ) -> egui::Response {
-    let height = 54.0;
+    let total_w = ui.available_width();
+    let right_reserve = if extra.is_some() { 102.0 } else { 14.0 };
+    let desc_max_w = (total_w - 36.0 - right_reserve).max(80.0);
+    let desc_color = if disabled { p.faint } else { p.muted };
+    let desc_galley = ui.painter().layout(
+        desc.to_string(),
+        FontId::proportional(10.8),
+        desc_color,
+        desc_max_w,
+    );
+    let height = (10.0 + 16.0 + 3.0 + desc_galley.size().y + 10.0).max(54.0);
     let (rect, resp) = ui.allocate_exact_size(
-        egui::vec2(ui.available_width(), height),
+        egui::vec2(total_w, height),
         if disabled {
             Sense::hover()
         } else {
@@ -228,7 +241,7 @@ fn radio_option(
         ),
         StrokeKind::Inside,
     );
-    let dot = egui::pos2(rect.left() + 18.0, rect.center().y - 4.0);
+    let dot = egui::pos2(rect.left() + 18.0, rect.top() + 18.0);
     let dot_color = if disabled {
         p.faint
     } else if selected {
@@ -244,22 +257,16 @@ fn radio_option(
     let text_color = if disabled { p.faint } else { p.text };
     let title_color = if disabled { p.muted } else { text_color };
     ui.painter().text(
-        egui::pos2(rect.left() + 36.0, rect.top() + 9.0),
+        egui::pos2(rect.left() + 36.0, rect.top() + 10.0),
         Align2::LEFT_TOP,
         title,
         FontId::proportional(12.8),
         title_color,
     );
-    let galley = ui.painter().layout(
-        desc.to_string(),
-        FontId::proportional(10.8),
-        if disabled { p.faint } else { p.muted },
-        (rect.width() - 110.0).max(80.0),
-    );
     ui.painter().galley(
-        egui::pos2(rect.left() + 36.0, rect.top() + 28.0),
-        galley,
-        p.muted,
+        egui::pos2(rect.left() + 36.0, rect.top() + 29.0),
+        desc_galley,
+        desc_color,
     );
     if let Some((extra, chevron_up)) = extra {
         let color = if selected { p.accent } else { p.muted };
@@ -1224,13 +1231,20 @@ impl TransgoApp {
             ui.set_width(ui.available_width());
             for (idx, row) in rows.iter().enumerate() {
                 let total_w = ui.available_width();
-                let actions_w = if row.id == "mymemory" { 72.0 } else { 146.0 };
+                let actions_w = if row.id == "mymemory" { 64.0 } else { 100.0 };
                 ui.horizontal_top(|ui| {
                     let left = ui.vertical(|ui| {
-                        ui.set_width((total_w - actions_w - 16.0).max(140.0));
+                        ui.set_width((total_w - actions_w - 12.0).max(120.0));
+                        ui.spacing_mut().item_spacing.y = 3.0;
                         ui.horizontal_wrapped(|ui| {
+                            ui.spacing_mut().item_spacing = egui::vec2(5.0, 4.0);
                             let name_color = if row.configured { p.text } else { p.muted };
-                            ui.label(RichText::new(&row.name).strong().color(name_color));
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(&row.name).strong().color(name_color),
+                                )
+                                .wrap_mode(egui::TextWrapMode::Extend),
+                            );
                             if row.id == default_id && row.configured {
                                 badge(ui, &p, tr(lang, "默认", "default"), p.accent, p.accent_soft);
                             }
@@ -1278,20 +1292,23 @@ impl TransgoApp {
                                 row.missing.join(", ")
                             )
                         } else {
-                            let summary = if row.summary.trim().is_empty() {
-                                row.template_id.clone()
-                            } else if row.summary == row.template_id {
-                                row.summary.clone()
-                            } else {
-                                format!("{} · {}", row.template_id, row.summary)
-                            };
-                            if row.quota.trim().is_empty() {
-                                summary
-                            } else {
-                                format!("{summary} · {}", row.quota)
+                            let mut parts = vec![row.template_id.clone()];
+                            let summary = row.summary.trim();
+                            let quota = row.quota.trim();
+                            if !summary.is_empty()
+                                && summary != row.template_id
+                                && (quota.is_empty() || summary != quota)
+                            {
+                                parts.push(summary.to_string());
                             }
+                            if !quota.is_empty() && quota != summary {
+                                parts.push(quota.to_string());
+                            }
+                            parts.join(" · ")
                         };
-                        hint(ui, &p, &meta);
+                        ui.add(
+                            egui::Label::new(RichText::new(&meta).size(11.0).color(p.muted)).wrap(),
+                        );
                     });
                     let row_h = left.response.rect.height().max(34.0);
                     let right_w = ui.available_width();
@@ -1301,12 +1318,12 @@ impl TransgoApp {
                         |ui| {
                             ui.set_width(right_w);
                             if row.id != "mymemory" {
-                                let label = if row.template_only {
+                                let tip = if row.template_only {
                                     tr(lang, "配置", "Configure")
                                 } else {
                                     tr(lang, "编辑", "Edit")
                                 };
-                                if icon_text_button(ui, &p, Icon::Pencil, label, false, false)
+                                if icon_button(ui, &p, Icon::Pencil, tip, false, true, true)
                                     .clicked()
                                 {
                                     edit_row = Some(row.clone());
@@ -1321,7 +1338,7 @@ impl TransgoApp {
                                     tr(lang, "测试", "Test")
                                 };
                                 let resp =
-                                    icon_text_button(ui, &p, Icon::Zap, label, false, testing);
+                                    small_icon_text_button(ui, &p, Icon::Zap, label, testing);
                                 if resp.clicked() {
                                     if !row.configured || !row.missing.is_empty() {
                                         let msg = if lang == Lang::Zh {
@@ -1880,31 +1897,38 @@ impl TransgoApp {
             ui.add_space(6.0);
             ui.separator();
             ui.add_space(4.0);
-            ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 3.0;
                 ui.label(
                     RichText::new(tr(lang, "命令行", "CLI"))
                         .size(11.2)
                         .color(p.muted),
                 );
-                ui.vertical(|ui| {
-                    ui.label(
+                ui.add(
+                    egui::Label::new(
                         RichText::new("transgo \"你好\"")
                             .monospace()
                             .size(11.8)
                             .color(p.text2),
-                    );
-                    hint(
-                        ui,
-                        &p,
-                        tr(
+                    )
+                    .wrap(),
+                );
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(tr(
                             lang,
                             "Windows 需将安装目录添加到 PATH 环境变量",
                             "Windows: add the install directory to the PATH environment variable",
-                        ),
-                    );
-                });
+                        ))
+                        .size(11.0)
+                        .color(p.muted),
+                    )
+                    .wrap(),
+                );
             });
-            ui.horizontal(|ui| {
+            ui.add_space(6.0);
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 3.0;
                 ui.label(
                     RichText::new(tr(lang, "配置文件", "Config"))
                         .size(11.2)
@@ -1920,7 +1944,9 @@ impl TransgoApp {
                     .wrap(),
                 );
             });
-            ui.horizontal(|ui| {
+            ui.add_space(6.0);
+            ui.vertical(|ui| {
+                ui.spacing_mut().item_spacing.y = 3.0;
                 ui.label(
                     RichText::new(tr(lang, "数据目录", "Data"))
                         .size(11.2)

@@ -243,6 +243,8 @@ pub struct TransgoApp {
     pub narrow: bool,
     pub last_inner_size: Option<(f32, f32)>,
     pub applied_zoom: f64,
+    pub pending_window_size_save: Option<(u32, u32, Instant)>,
+    pub suppress_resize_until: Option<Instant>,
     pub window_visible: bool,
     pub window_focused: bool,
     pub size_clamped: bool,
@@ -627,11 +629,16 @@ fn engine_summary(
             return "provider.toml".to_string();
         }
     }
-    template
-        .quota
-        .clone()
-        .filter(|q| !q.trim().is_empty())
-        .unwrap_or_else(|| template_id.to_string())
+    for key in ["model", "base_url"] {
+        if let Some(spec) = template.params.get(key) {
+            if let Some(toml::Value::String(value)) = &spec.default {
+                if !value.trim().is_empty() {
+                    return value.clone();
+                }
+            }
+        }
+    }
+    String::new()
 }
 
 pub fn build_engine_rows(config: &Config) -> (Vec<EngineRow>, Option<transgo_core::error::Error>) {
@@ -806,6 +813,8 @@ impl TransgoApp {
             narrow: false,
             last_inner_size: None,
             applied_zoom: zoom,
+            pending_window_size_save: None,
+            suppress_resize_until: None,
             window_visible: initial_visible,
             window_focused: initial_visible,
             size_clamped: false,
@@ -905,6 +914,7 @@ impl TransgoApp {
         if (zoom - self.applied_zoom).abs() > 1e-6 {
             ctx.set_zoom_factor(zoom as f32);
             self.applied_zoom = zoom;
+            self.suppress_resize_until = Some(Instant::now() + Duration::from_millis(700));
         }
         let key = format!(
             "{:?}:{:?}:{:?}",
@@ -1161,11 +1171,12 @@ impl TransgoApp {
         }
     }
 
-    pub fn apply_window_size(&self, ctx: &egui::Context, width: u32, height: u32) {
+    pub fn apply_window_size(&mut self, ctx: &egui::Context, width: u32, height: u32) {
         ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(
             width as f32,
             height as f32,
         )));
+        self.suppress_resize_until = Some(Instant::now() + Duration::from_millis(500));
     }
 
     pub fn apply_always_on_top(&self, ctx: &egui::Context, on: bool) {
@@ -1542,8 +1553,22 @@ fn egui_hotkey_combo(modifiers: &egui::Modifiers, key: egui::Key) -> Option<Stri
 impl eframe::App for TransgoApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let viewport = ctx.input(|i| i.viewport().clone());
+        let mut resized_to: Option<(f32, f32)> = None;
         if let Some(rect) = viewport.inner_rect {
-            self.last_inner_size = Some((rect.width(), rect.height()));
+            let current = (rect.width(), rect.height());
+            if let Some((prev_w, prev_h)) = self.last_inner_size {
+                let changed = (current.0 - prev_w).abs() > 0.5 || (current.1 - prev_h).abs() > 0.5;
+                if changed && self.size_clamped && self.window_visible {
+                    let suppressed = self
+                        .suppress_resize_until
+                        .map(|until| Instant::now() < until)
+                        .unwrap_or(false);
+                    if !suppressed {
+                        resized_to = Some(current);
+                    }
+                }
+            }
+            self.last_inner_size = Some(current);
             let narrow = rect.width() < 480.0;
             if narrow != self.narrow {
                 self.narrow = narrow;
@@ -1563,6 +1588,30 @@ impl eframe::App for TransgoApp {
                         )));
                     }
                 }
+            }
+        }
+        if let Some((w, h)) = resized_to {
+            if self.config.effective_window().remember_size {
+                let width = (w.round() as i64).clamp(340, 900) as u32;
+                let height = (h.round() as i64).clamp(480, 1000) as u32;
+                if self.config.window.width != Some(width)
+                    || self.config.window.height != Some(height)
+                {
+                    self.config.window.width = Some(width);
+                    self.config.window.height = Some(height);
+                    self.pending_window_size_save = Some((width, height, Instant::now()));
+                }
+            }
+        }
+        if let Some((width, height, at)) = self.pending_window_size_save {
+            if at.elapsed() >= Duration::from_millis(350) {
+                if self.config.window.width == Some(width)
+                    && self.config.window.height == Some(height)
+                    && self.config_error.is_none()
+                {
+                    let _ = self.config.save();
+                }
+                self.pending_window_size_save = None;
             }
         }
         self.window_focused = viewport.focused.unwrap_or(false) && self.window_visible;

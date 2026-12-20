@@ -191,6 +191,55 @@ pub fn icon_text_button(
     resp
 }
 
+/// 紧凑型图标 + 文案按钮（用于引擎列表等密集行内操作）。
+pub fn small_icon_text_button(
+    ui: &mut egui::Ui,
+    p: &Palette,
+    icon: Icon,
+    label: &str,
+    active: bool,
+) -> egui::Response {
+    let font_id = FontId::proportional(11.8);
+    let color = if active { p.accent } else { p.text2 };
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_string(), font_id, color);
+    let width = galley.size().x + 29.0;
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width.max(30.0), 26.0), Sense::click());
+    let hovered = resp.hovered();
+    ui.painter().rect_filled(
+        rect,
+        CornerRadius::same(8),
+        if active {
+            p.accent_soft
+        } else if hovered {
+            p.card
+        } else {
+            p.card2
+        },
+    );
+    ui.painter().rect_stroke(
+        rect,
+        CornerRadius::same(8),
+        Stroke::new(1.0, if active { p.accent } else { p.border }),
+        StrokeKind::Inside,
+    );
+    let icon_rect = Rect::from_center_size(
+        egui::pos2(rect.left() + 13.0, rect.center().y),
+        egui::vec2(13.0, 13.0),
+    );
+    paint_icon(ui.painter(), icon_rect, icon, color, 1.45);
+    ui.painter().galley(
+        egui::pos2(rect.left() + 23.0, rect.center().y - galley.size().y / 2.0),
+        galley,
+        color,
+    );
+    if hovered {
+        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+    }
+    resp
+}
+
 /// 自定义下拉选择框：圆角菜单、选中底色与勾号、自动贴合窗口边缘。
 pub fn select(
     ui: &mut egui::Ui,
@@ -1572,6 +1621,7 @@ impl TransgoApp {
                                                     ))
                                                     .desired_width(ui.available_width())
                                                     .min_size(egui::vec2(0.0, 34.0))
+                                                    .align(Align2::LEFT_CENTER)
                                                     .frame(Frame::new().fill(p.card)),
                                             );
                                             if resp.changed() {
