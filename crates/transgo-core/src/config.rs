@@ -16,6 +16,11 @@ pub const CONFIG_FILE_NAME: &str = "config.toml";
 const DEFAULT_SUMMON_HOTKEY: &str = "Ctrl+Alt+T";
 const DEFAULT_PASTE_HOTKEY: &str = "Ctrl+Alt+V";
 
+/// 译文结果卡片的默认/允许高度（像素，含卡片内边距）。
+pub const RESULT_CARD_HEIGHT_DEFAULT: u32 = 240;
+pub const RESULT_CARD_HEIGHT_MIN: u32 = 200;
+pub const RESULT_CARD_HEIGHT_MAX: u32 = 600;
+
 // ------------------------------------------------------------------ 路径
 
 /// 配置文件完整路径：`TRANSGO_CONFIG` 优先，否则平台标准目录。
@@ -98,13 +103,18 @@ pub struct UiConfig {
     pub lang: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub theme: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub result_card_height: Option<u32>,
     #[serde(skip_serializing_if = "FontConfig::is_empty")]
     pub font: FontConfig,
 }
 
 impl UiConfig {
     fn is_empty(&self) -> bool {
-        self.lang.is_none() && self.theme.is_none() && self.font.is_empty()
+        self.lang.is_none()
+            && self.theme.is_none()
+            && self.result_card_height.is_none()
+            && self.font.is_empty()
     }
 }
 
@@ -406,6 +416,12 @@ impl Config {
         self.ui.font.scale.unwrap_or(100)
     }
 
+    pub fn result_card_height(&self) -> u32 {
+        self.ui
+            .result_card_height
+            .unwrap_or(RESULT_CARD_HEIGHT_DEFAULT)
+    }
+
     pub fn templates_table(&self) -> &IndexMap<String, toml::Value> {
         &self.templates
     }
@@ -522,6 +538,18 @@ impl Config {
                 return Err(Error::config(
                     "ui.font.scale 必须在 80–150 之间",
                     "ui.font.scale must be between 80 and 150",
+                ));
+            }
+        }
+        if let Some(height) = self.ui.result_card_height {
+            if !(RESULT_CARD_HEIGHT_MIN..=RESULT_CARD_HEIGHT_MAX).contains(&height) {
+                return Err(Error::config(
+                    format!(
+                        "ui.result_card_height 必须在 {RESULT_CARD_HEIGHT_MIN}–{RESULT_CARD_HEIGHT_MAX} 之间"
+                    ),
+                    format!(
+                        "ui.result_card_height must be between {RESULT_CARD_HEIGHT_MIN} and {RESULT_CARD_HEIGHT_MAX}"
+                    ),
                 ));
             }
         }
@@ -803,6 +831,7 @@ mod tests {
         assert_eq!(cfg.ui_lang(), "zh");
         assert_eq!(cfg.theme(), "light");
         assert_eq!(cfg.font_scale(), 100);
+        assert_eq!(cfg.result_card_height(), RESULT_CARD_HEIGHT_DEFAULT);
         let w = cfg.effective_window();
         assert_eq!((w.width, w.height, w.zoom), (560, 800, 1.0));
         assert!(w.remember_size);
@@ -946,6 +975,10 @@ base_url = "https://api.openai.com/v1"
         assert!(Config::from_toml_str("[window]\nwidth = 10\n").is_err());
         assert!(Config::from_toml_str("[window]\nzoom = 2.0\n").is_err());
         assert!(Config::from_toml_str("[ui]\ntheme = \"blue\"\n").is_err());
+        assert!(Config::from_toml_str("[ui]\nresult_card_height = 199\n").is_err());
+        assert!(Config::from_toml_str("[ui]\nresult_card_height = 601\n").is_err());
+        let cfg = Config::from_toml_str("[ui]\nresult_card_height = 360\n").unwrap();
+        assert_eq!(cfg.result_card_height(), 360);
         assert!(Config::from_toml_str("[general]\ndefault_lang = \"ja\"\n").is_err());
         assert!(Config::from_toml_str("[general]\ntimeout_secs = 0\n").is_err());
         assert!(Config::from_toml_str("[history]\nmax_entries = 2\n").is_err());

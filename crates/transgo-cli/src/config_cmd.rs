@@ -429,6 +429,7 @@ fn set_config_value(cfg: &mut Config, key: &str, value: &str) -> Result<()> {
         ["general", "timeout_secs"] => cfg.general.timeout_secs = Some(parse_u64(key, value)?),
         ["ui", "lang"] => cfg.ui.lang = Some(value.to_string()),
         ["ui", "theme"] => cfg.ui.theme = Some(value.to_string()),
+        ["ui", "result_card_height"] => cfg.ui.result_card_height = Some(parse_u32(key, value)?),
         ["ui", "font", "source"] => {
             let source: config::FontSource = toml::from_str(&format!("v = {value:?}"))
                 .ok()
@@ -528,6 +529,7 @@ fn unset_config_value(cfg: &mut Config, key: &str) -> Result<bool> {
         ["general", "timeout_secs"] => cfg.general.timeout_secs.take().is_some(),
         ["ui", "lang"] => cfg.ui.lang.take().is_some(),
         ["ui", "theme"] => cfg.ui.theme.take().is_some(),
+        ["ui", "result_card_height"] => cfg.ui.result_card_height.take().is_some(),
         ["ui", "font", "source"] => cfg.ui.font.source.take().is_some(),
         ["ui", "font", "path"] => cfg.ui.font.path.take().is_some(),
         ["ui", "font", "scale"] => cfg.ui.font.scale.take().is_some(),

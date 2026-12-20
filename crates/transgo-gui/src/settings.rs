@@ -825,6 +825,41 @@ impl TransgoApp {
             setting_row(
                 ui,
                 &p,
+                tr(lang, "译文卡片高度", "Result card height"),
+                tr(
+                    lang,
+                    "译文结果卡片的显示高度（200–600 像素）；长译文在卡片内滚动",
+                    "Displayed height of the translation result card (200–600 px); long translations scroll inside",
+                ),
+                190.0,
+                |ui| {
+                    let mut card_height = self.config.result_card_height() as f32;
+                    ui.label(
+                        RichText::new(format!("{} px", card_height.round() as u32))
+                            .size(11.2)
+                            .color(p.muted),
+                    );
+                    if ui
+                        .add(
+                            egui::Slider::new(
+                                &mut card_height,
+                                config::RESULT_CARD_HEIGHT_MIN as f32
+                                    ..=config::RESULT_CARD_HEIGHT_MAX as f32,
+                            )
+                            .step_by(10.0)
+                            .show_value(false),
+                        )
+                        .changed()
+                    {
+                        self.config.ui.result_card_height = Some(card_height.round() as u32);
+                        save = true;
+                    }
+                },
+            );
+            ui.separator();
+            setting_row(
+                ui,
+                &p,
                 tr(lang, "窗口缩放比例", "Window zoom"),
                 tr(
                     lang,

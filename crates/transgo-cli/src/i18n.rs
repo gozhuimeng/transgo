@@ -244,6 +244,7 @@ const CONFIG_TEMPLATE_ZH: &str = r#"# transgo 配置文件（所有表与键均�
 # [ui]
 # lang = "zh"                # 界面语言：zh / en / system
 # theme = "light"            # 主题：light / dark / system
+# result_card_height = 240   # 译文卡片高度（200-600 像素，默认 240）
 
 # [ui.font]
 # source = "auto"            # 字体来源：auto / custom / embedded（标准版不可用 embedded）
@@ -311,6 +312,7 @@ const CONFIG_TEMPLATE_EN: &str = r#"# transgo configuration file (all tables/key
 # [ui]
 # lang = "zh"                # UI language: zh / en / system
 # theme = "light"            # Theme: light / dark / system
+# result_card_height = 240   # Result card height (200-600 px, default 240)
 
 # [ui.font]
 # source = "auto"            # Font source: auto / custom / embedded (embedded unavailable in standard build)

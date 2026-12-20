@@ -20,8 +20,17 @@ use crate::theme::Palette;
 
 // ------------------------------------------------------------------ 基础样式
 
-/// 单引擎译文卡片的最小内容高度（不含卡片内边距），使翻译前后卡片高度基本一致。
-const RESULT_CARD_MIN_INNER_HEIGHT: f32 = 190.0;
+/// 译文卡片统一高度换算：配置值是卡片整体高度，减去卡片上下内边距后得到内容区高度。
+const RESULT_CARD_VERTICAL_MARGINS: f32 = 28.0;
+/// 结果卡片底部分隔线 + 元信息行预留高度。
+const RESULT_CARD_META_RESERVE: f32 = 27.0;
+/// 空状态内容的自然高度估算，用于把多出的高度均分到上下留白以保持垂直居中。
+const RESULT_EMPTY_NATURAL_INNER_HEIGHT: f32 = 198.0;
+const RESULT_CARD_SCROLL_MIN_HEIGHT: f32 = 56.0;
+
+fn result_card_inner_target_height(config_height: u32) -> f32 {
+    (config_height as f32 - RESULT_CARD_VERTICAL_MARGINS).max(120.0)
+}
 
 pub fn card(p: &Palette) -> Frame {
     Frame::new()
@@ -1095,6 +1104,7 @@ impl TransgoApp {
         let mut switch_engine_to: Option<String> = None;
 
         ui.add_space(10.0);
+        let inner_target_h = result_card_inner_target_height(self.config.result_card_height());
         if self.compare_mode {
             card(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
@@ -1121,12 +1131,14 @@ impl TransgoApp {
                         });
                 });
                 ui.add_space(8.0);
+                let content_target_h = (inner_target_h - ui.min_rect().height()).max(100.0);
                 if self.source_text.trim().is_empty() || self.compare_items.is_empty() {
-                    self.render_empty_state(ui, &p);
+                    self.render_empty_state(ui, &p, content_target_h);
                 } else {
+                    let scroll_max = (content_target_h - 8.0).max(96.0);
                     ScrollArea::vertical()
                         .auto_shrink([false, true])
-                        .max_height(360.0)
+                        .max_height(scroll_max)
                         .show(ui, |ui| {
                             for item in &self.compare_items {
                                 let row = self
@@ -1242,6 +1254,11 @@ impl TransgoApp {
                                 ui.add_space(6.0);
                             }
                         });
+                    ui.add_space(8.0);
+                    let used_h = ui.min_rect().height();
+                    if used_h < inner_target_h {
+                        ui.add_space(inner_target_h - used_h);
+                    }
                 }
             });
         } else {
@@ -1250,7 +1267,7 @@ impl TransgoApp {
                 let status = self.status_snapshot();
                 match status {
                     TranslateStatus::Done(t) => {
-                        self.render_done_result(ui, &t, &mut copy_text);
+                        self.render_done_result(ui, &t, &mut copy_text, inner_target_h);
                     }
                     TranslateStatus::Loading => {
                         ui.horizontal(|ui| {
@@ -1332,8 +1349,12 @@ impl TransgoApp {
                         });
                     }
                     TranslateStatus::Idle => {
-                        self.render_empty_state(ui, &p);
+                        self.render_empty_state(ui, &p, inner_target_h);
                     }
+                }
+                let used_h = ui.min_rect().height();
+                if used_h < inner_target_h {
+                    ui.add_space(inner_target_h - used_h);
                 }
             });
         }
@@ -1373,10 +1394,12 @@ impl TransgoApp {
             .rect_filled(rect, CornerRadius::same(6), p.card2);
     }
 
-    fn render_empty_state(&mut self, ui: &mut egui::Ui, p: &Palette) {
+    fn render_empty_state(&mut self, ui: &mut egui::Ui, p: &Palette, min_inner_height: f32) {
         let lang = self.lang;
+        let extra = (min_inner_height - RESULT_EMPTY_NATURAL_INNER_HEIGHT).max(0.0);
+        let pad = 30.0 + extra / 2.0;
         ui.vertical_centered(|ui| {
-            ui.add_space(30.0);
+            ui.add_space(pad);
             let (r, _) = ui.allocate_exact_size(egui::vec2(54.0, 54.0), Sense::hover());
             ui.painter()
                 .rect_filled(r, CornerRadius::same(17), p.accent_soft);
@@ -1404,7 +1427,7 @@ impl TransgoApp {
             );
             ui.add_space(12.0);
             paint_key_hints(ui, p, lang);
-            ui.add_space(30.0);
+            ui.add_space(pad);
         });
     }
 
@@ -1413,6 +1436,7 @@ impl TransgoApp {
         ui: &mut egui::Ui,
         t: &Translation,
         copy_text: &mut Option<String>,
+        inner_target_h: f32,
     ) {
         let p = self.palette;
         let lang = self.lang;
@@ -1455,9 +1479,13 @@ impl TransgoApp {
         });
         ui.add_space(4.0);
         let scale = self.config.font_scale() as f32 / 100.0;
+        let target_before_meta = (inner_target_h - RESULT_CARD_META_RESERVE).max(96.0);
+        let used_before_scroll = ui.min_rect().height();
+        let scroll_max =
+            (target_before_meta - used_before_scroll - 8.0).max(RESULT_CARD_SCROLL_MIN_HEIGHT);
         ScrollArea::vertical()
             .auto_shrink([false, true])
-            .max_height(320.0)
+            .max_height(scroll_max)
             .show(ui, |ui| {
                 ui.add(
                     egui::Label::new(RichText::new(&t.text).size(17.0 * scale).color(p.text))
@@ -1465,11 +1493,10 @@ impl TransgoApp {
                 );
             });
         ui.add_space(8.0);
-        // 短译文保持与翻译前空状态接近的紧凑高度，长译文在卡片内部滚动；
-        // 避免译文出现后卡片突然撑满窗口。
+        // 卡片高度由“译文卡片高度”设置统一控制：短译文保留底部留白，长译文在卡片内滚动。
         let used_h = ui.min_rect().height();
-        if used_h < RESULT_CARD_MIN_INNER_HEIGHT {
-            ui.add_space(RESULT_CARD_MIN_INNER_HEIGHT - used_h);
+        if used_h < target_before_meta {
+            ui.add_space(target_before_meta - used_h);
         }
         ui.separator();
         ui.horizontal_wrapped(|ui| {

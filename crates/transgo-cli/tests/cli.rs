@@ -245,6 +245,11 @@ fn config_lifecycle_and_secret_masking() {
     ));
     assert_ok(&run_cli(
         &cfg,
+        &["config", "set", "ui.result_card_height", "360"],
+        None,
+    ));
+    assert_ok(&run_cli(
+        &cfg,
         &["config", "set", "engines.openai.template", "openai"],
         None,
     ));
@@ -288,6 +293,7 @@ fn config_lifecycle_and_secret_masking() {
     assert!(list.contains("general.default_lang = \"zh\""), "{list}");
     assert!(list.contains("window.zoom = 1.25"), "{list}");
     assert!(list.contains("window.remember_size = false"), "{list}");
+    assert!(list.contains("ui.result_card_height = 360"), "{list}");
     assert!(
         list.contains("engines.openai.template = \"openai\""),
         "{list}"
@@ -309,6 +315,12 @@ fn config_lifecycle_and_secret_masking() {
     // 非法值拒绝保存
     let out = run_cli(&cfg, &["config", "set", "window.zoom", "2.0"], None);
     assert_eq!(out.status.code(), Some(2));
+    let out = run_cli(
+        &cfg,
+        &["config", "set", "ui.result_card_height", "100"],
+        None,
+    );
+    assert_eq!(out.status.code(), Some(2));
 
     // 清除参数 / 引擎
     assert_ok(&run_cli(
@@ -323,6 +335,13 @@ fn config_lifecycle_and_secret_masking() {
     );
     assert_eq!(out.status.code(), Some(2));
     assert_ok(&run_cli(&cfg, &["config", "unset", "engines.openai"], None));
+    assert_ok(&run_cli(
+        &cfg,
+        &["config", "unset", "ui.result_card_height"],
+        None,
+    ));
+    let out = run_cli(&cfg, &["config", "get", "ui.result_card_height"], None);
+    assert_eq!(out.status.code(), Some(2));
     let out = run_cli(&cfg, &["config", "get", "engines.openai"], None);
     assert_eq!(out.status.code(), Some(2));
 
