@@ -10,6 +10,8 @@ members = [
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.95"
+authors = ["Zephyr.M."]
+license = "MIT"
 repository = "https://github.com/gozhuimeng/transgo"
 
 [workspace.dependencies]
