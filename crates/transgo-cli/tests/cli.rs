@@ -548,11 +548,26 @@ fn gui_missing_binary_reports_error() {
         use std::os::unix::fs::PermissionsExt;
         std::fs::set_permissions(&exe_copy, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
-    let out = Command::new(&exe_copy)
-        .arg("gui")
-        .env("TRANSGO_CONFIG", &cfg)
-        .output()
-        .unwrap();
+    // 极少数文件系统/负载下，刚复制出的可执行文件首次 exec 可能短暂失败；带说明重试以排除测试环境抖动。
+    let mut attempts = 0;
+    let out = loop {
+        match Command::new(&exe_copy)
+            .arg("gui")
+            .env("TRANSGO_CONFIG", &cfg)
+            .output()
+        {
+            Ok(out) => break out,
+            Err(err) if attempts < 4 => {
+                attempts += 1;
+                std::thread::sleep(std::time::Duration::from_millis(50));
+                eprintln!("spawn copied transgo failed (attempt {attempts}): {err}");
+            }
+            Err(err) => panic!(
+                "failed to spawn copied transgo at {}: {err}",
+                exe_copy.display()
+            ),
+        }
+    };
     assert_eq!(out.status.code(), Some(2));
     let err = String::from_utf8_lossy(&out.stderr);
     assert!(err.contains("GUI"), "stderr: {err}");
