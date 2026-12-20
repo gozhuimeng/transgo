@@ -96,10 +96,16 @@ impl HistoryStore {
                 let backup = path.with_extension("db.bad");
                 let _ = fs::remove_file(&backup);
                 if let Err(rename_err) = fs::rename(path, &backup) {
-                    return Err(Error::History(format!(
-                        "历史数据库损坏，备份到 {} 失败：{rename_err}",
-                        backup.display()
-                    )));
+                    return Err(Error::history(
+                        format!(
+                            "历史数据库损坏，备份到 {} 失败：{rename_err}",
+                            backup.display()
+                        ),
+                        format!(
+                            "History database is corrupted and failed to back up to {}: {rename_err}",
+                            backup.display()
+                        ),
+                    ));
                 }
                 for suffix in ["-wal", "-shm"] {
                     let side = path.with_file_name(format!(
@@ -108,24 +114,36 @@ impl HistoryStore {
                     ));
                     let _ = fs::remove_file(side);
                 }
-                let conn = open_and_init(path)
-                    .map_err(|e| Error::History(format!("重建历史数据库失败：{e}")))?;
+                let conn = open_and_init(path).map_err(|e| {
+                    Error::history(
+                        format!("重建历史数据库失败：{e}"),
+                        format!("Failed to rebuild history database: {e}"),
+                    )
+                })?;
                 Ok(Self {
                     conn: Mutex::new(conn),
                 })
             }
-            Err(err) => Err(Error::History(format!(
-                "打开历史数据库 {} 失败：{err}",
-                path.display()
-            ))),
+            Err(err) => Err(Error::history(
+                format!("打开历史数据库 {} 失败：{err}", path.display()),
+                format!("Failed to open history database {}: {err}", path.display()),
+            )),
         }
     }
 
     pub fn open_in_memory() -> Result<Self> {
-        let conn = Connection::open_in_memory()
-            .map_err(|e| Error::History(format!("打开内存历史库失败：{e}")))?;
-        conn.execute_batch(SCHEMA_SQL)
-            .map_err(|e| Error::History(format!("初始化历史数据库结构失败：{e}")))?;
+        let conn = Connection::open_in_memory().map_err(|e| {
+            Error::history(
+                format!("打开内存历史库失败：{e}"),
+                format!("Failed to open in-memory history database: {e}"),
+            )
+        })?;
+        conn.execute_batch(SCHEMA_SQL).map_err(|e| {
+            Error::history(
+                format!("初始化历史数据库结构失败：{e}"),
+                format!("Failed to initialize history database schema: {e}"),
+            )
+        })?;
         Ok(Self {
             conn: Mutex::new(conn),
         })
@@ -157,7 +175,12 @@ impl HistoryStore {
                 entry.instruction,
             ],
         )
-        .map_err(|e| Error::History(format!("写入历史记录失败：{e}")))?;
+        .map_err(|e| {
+            Error::history(
+                format!("写入历史记录失败：{e}"),
+                format!("Failed to write history entry: {e}"),
+            )
+        })?;
         let id = conn.last_insert_rowid();
         prune_with_conn(&conn, settings, now_millis())?;
         Ok(Some(id))
@@ -194,12 +217,27 @@ impl HistoryStore {
                      ORDER BY created_at DESC, id DESC
                      LIMIT ?2",
                 )
-                .map_err(|e| Error::History(format!("查询历史记录失败：{e}")))?;
+                .map_err(|e| {
+                    Error::history(
+                        format!("查询历史记录失败：{e}"),
+                        format!("Failed to query history: {e}"),
+                    )
+                })?;
             let rows = stmt
                 .query_map(params![q, limit as i64], map_row)
-                .map_err(|e| Error::History(format!("查询历史记录失败：{e}")))?;
+                .map_err(|e| {
+                    Error::history(
+                        format!("查询历史记录失败：{e}"),
+                        format!("Failed to query history: {e}"),
+                    )
+                })?;
             for row in rows {
-                entries.push(row.map_err(|e| Error::History(format!("读取历史记录失败：{e}")))?);
+                entries.push(row.map_err(|e| {
+                    Error::history(
+                        format!("读取历史记录失败：{e}"),
+                        format!("Failed to read history entry: {e}"),
+                    )
+                })?);
             }
         } else {
             let mut stmt = conn
@@ -209,12 +247,27 @@ impl HistoryStore {
                      ORDER BY created_at DESC, id DESC
                      LIMIT ?1",
                 )
-                .map_err(|e| Error::History(format!("查询历史记录失败：{e}")))?;
+                .map_err(|e| {
+                    Error::history(
+                        format!("查询历史记录失败：{e}"),
+                        format!("Failed to query history: {e}"),
+                    )
+                })?;
             let rows = stmt
                 .query_map(params![limit as i64], map_row)
-                .map_err(|e| Error::History(format!("查询历史记录失败：{e}")))?;
+                .map_err(|e| {
+                    Error::history(
+                        format!("查询历史记录失败：{e}"),
+                        format!("Failed to query history: {e}"),
+                    )
+                })?;
             for row in rows {
-                entries.push(row.map_err(|e| Error::History(format!("读取历史记录失败：{e}")))?);
+                entries.push(row.map_err(|e| {
+                    Error::history(
+                        format!("读取历史记录失败：{e}"),
+                        format!("Failed to read history entry: {e}"),
+                    )
+                })?);
             }
         }
         Ok(entries)
@@ -224,16 +277,24 @@ impl HistoryStore {
         let conn = self.lock()?;
         let count: i64 = conn
             .query_row("SELECT COUNT(*) FROM history", [], |row| row.get(0))
-            .map_err(|e| Error::History(format!("统计历史记录失败：{e}")))?;
+            .map_err(|e| {
+                Error::history(
+                    format!("统计历史记录失败：{e}"),
+                    format!("Failed to count history entries: {e}"),
+                )
+            })?;
         Ok(count.max(0) as u32)
     }
 
     /// 清空全部历史，返回删除条数。
     pub fn clear(&self) -> Result<usize> {
         let conn = self.lock()?;
-        let deleted = conn
-            .execute("DELETE FROM history", [])
-            .map_err(|e| Error::History(format!("清空历史记录失败：{e}")))?;
+        let deleted = conn.execute("DELETE FROM history", []).map_err(|e| {
+            Error::history(
+                format!("清空历史记录失败：{e}"),
+                format!("Failed to clear history: {e}"),
+            )
+        })?;
         Ok(deleted)
     }
 
@@ -246,7 +307,7 @@ impl HistoryStore {
     fn lock(&self) -> Result<std::sync::MutexGuard<'_, Connection>> {
         self.conn
             .lock()
-            .map_err(|_| Error::History("历史数据库锁被污染".to_string()))
+            .map_err(|_| Error::history("历史数据库锁被污染", "History database lock is poisoned"))
     }
 }
 
@@ -260,7 +321,12 @@ fn prune_with_conn(conn: &Connection, settings: &HistorySettings, now_ms: i64) -
     let cutoff = now_ms - i64::from(settings.retention_days) * 86_400_000;
     let mut deleted = conn
         .execute("DELETE FROM history WHERE created_at < ?1", params![cutoff])
-        .map_err(|e| Error::History(format!("清理过期历史失败：{e}")))?;
+        .map_err(|e| {
+            Error::history(
+                format!("清理过期历史失败：{e}"),
+                format!("Failed to prune expired history: {e}"),
+            )
+        })?;
     let deleted_over_limit = conn
         .execute(
             "DELETE FROM history WHERE id IN (
@@ -268,7 +334,12 @@ fn prune_with_conn(conn: &Connection, settings: &HistorySettings, now_ms: i64) -
              )",
             params![i64::from(settings.max_entries)],
         )
-        .map_err(|e| Error::History(format!("清理超量历史失败：{e}")))?;
+        .map_err(|e| {
+            Error::history(
+                format!("清理超量历史失败：{e}"),
+                format!("Failed to prune excess history: {e}"),
+            )
+        })?;
     deleted += deleted_over_limit;
     Ok(deleted)
 }

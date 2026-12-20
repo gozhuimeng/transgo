@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成 transgo 发布辅助文件：字体包、逐文件校验、SHA256SUMS、双变体更新清单与中文 Release Notes。
+"""生成 transgo 发布辅助文件：字体包、逐文件校验、SHA256SUMS、双变体更新清单与中英双语 Release Notes（中文在前，后附英文译文）。
 
 用法：
   python3 scripts/generate_release_assets.py --dist-dir dist/release --version 0.1.0 [--allow-missing]
@@ -123,12 +123,11 @@ def main() -> int:
     sums_lines = [f"{present[n]['sha256']}  {n}" for n in sorted(present)]
     (dist / "SHA256SUMS.txt").write_text("\n".join(sums_lines) + ("\n" if sums_lines else ""), encoding="utf-8")
 
-    # 中文 Release Notes
+    # Release Notes：先中文，再附完整英文译文
     def fmt_size(size: int) -> str:
         return f"{size / 1_048_576:.2f} MB"
 
-    rows = []
-    labels = {
+    labels_zh = {
         "windows-x64-standard-setup.exe": "Windows 安装包（标准版）",
         "windows-x64-standard-portable.zip": "Windows 便携 zip（标准版）",
         "windows-x64-embedded-font-setup.exe": "Windows 安装包（内嵌字体版）",
@@ -136,14 +135,28 @@ def main() -> int:
         "linux-x64-standard.tar.gz": "Linux x64 发行包（标准版）",
         "linux-x64-embedded-font.tar.gz": "Linux x64 发行包（内嵌字体版）",
     }
-    for name in sorted(present):
-        info = present[name]
-        suffix = name.replace(f"transgo-v{version}-", "")
-        label = labels.get(suffix, "可选字体包（Noto Sans SC 子集，OFL）")
-        rows.append(f"| {label} | `{name}` | {fmt_size(int(info['size']))} |")
-    asset_table = "\n".join(rows)
+    labels_en = {
+        "windows-x64-standard-setup.exe": "Windows installer (Standard)",
+        "windows-x64-standard-portable.zip": "Windows portable zip (Standard)",
+        "windows-x64-embedded-font-setup.exe": "Windows installer (Embedded Font)",
+        "windows-x64-embedded-font-portable.zip": "Windows portable zip (Embedded Font)",
+        "linux-x64-standard.tar.gz": "Linux x64 package (Standard)",
+        "linux-x64-embedded-font.tar.gz": "Linux x64 package (Embedded Font)",
+    }
 
-    notes = f"""# transgo v{version}
+    def make_asset_table(labels: dict[str, str], fallback: str) -> str:
+        rows = []
+        for name in sorted(present):
+            info = present[name]
+            suffix = name.replace(f"transgo-v{version}-", "")
+            label = labels.get(suffix, fallback)
+            rows.append(f"| {label} | `{name}` | {fmt_size(int(info['size']))} |")
+        return "\n".join(rows)
+
+    asset_table_zh = make_asset_table(labels_zh, "可选字体包（Noto Sans SC 子集，OFL）")
+    asset_table_en = make_asset_table(labels_en, "Optional font pack (Noto Sans SC subset, OFL)")
+
+    notes_zh = f"""# transgo v{version}
 
 > 轻量、快速的跨平台翻译工具（Windows x64 / Linux x64）。GUI 优先，保留管道友好的 CLI；配置、API Key 与历史记录仅保存在本机。
 
@@ -151,7 +164,7 @@ def main() -> int:
 
 | 说明 | 文件 | 大小 |
 |---|---|---:|
-{asset_table}
+{asset_table_zh}
 
 - 校验文件：`SHA256SUMS.txt` 与各产物同名 `.sha256` 文件。
 - 更新清单（供应用内手动检查更新）：`update-manifest.json`（标准版）、`update-manifest-embedded-font.json`（内嵌字体版）。
@@ -160,7 +173,7 @@ def main() -> int:
 
 ### Windows 10/11 x64
 
-- **安装版**：运行 `transgo-v{version}-windows-x64-*-setup.exe`，按用户安装到 `%LOCALAPPDATA%\\Programs\\transgo`（无需管理员权限），自动创建开始菜单快捷方式与卸载项，并可在安装完成页启动。
+- **安装版**：运行 `transgo-v{version}-windows-x64-*-setup.exe`，按用户安装到 `%LOCALAPPDATA%\\Programs\\transgo`（无需管理员权限），自动创建开始菜单快捷方式与卸载项，并可在安装完成页启动。安装向导支持简体中文 / English：默认跟随系统语言，并在开始时显示语言选择。
 - **便携版**：解压 `*-portable.zip` 后直接运行 `transgo-gui.exe`；配置与历史记录仍保存在 `%APPDATA%\\transgo\\`，解压替换目录即可保留设置。
 - **命令行**：使用前请将安装目录（或便携版解压目录）添加到用户 `PATH` 环境变量，然后运行 `transgo "你好"`。
 - **托盘与快捷键**：关闭窗口默认最小化到托盘；`Ctrl+Alt+T` 唤出/收起，`Ctrl+Alt+V` 唤出并粘贴（可在设置中修改或清空）。托盘菜单可退出、切换开机自启。
@@ -194,6 +207,60 @@ def main() -> int:
 - API Key 保存在本地 `config.toml`（Unix 权限自动收紧为 600），界面不回显已保存 Key，请勿分享或提交配置文件。
 - 历史记录保存在本地 SQLite，可在设置中关闭、清空或按天数/条数清理。
 """
+
+    notes_en = f"""# transgo v{version}
+
+> Lightweight, fast cross-platform translation tool for Windows x64 / Linux x64. GUI first with a pipe-friendly CLI; configuration, API keys and history stay on your machine.
+
+## Release Assets
+
+| Description | File | Size |
+|---|---|---:|
+{asset_table_en}
+
+- Checksums: `SHA256SUMS.txt` and a matching `.sha256` file for every asset.
+- Update manifests (for the in-app manual update check): `update-manifest.json` (Standard) and `update-manifest-embedded-font.json` (Embedded Font).
+
+## Installation and Usage
+
+### Windows 10/11 x64
+
+- **Installer**: run `transgo-v{version}-windows-x64-*-setup.exe`. It installs per user into `%LOCALAPPDATA%\\Programs\\transgo` (no administrator rights required), creates Start Menu shortcuts and an uninstall entry, and offers to launch transgo on the finish page. The installer wizard supports Simplified Chinese / English: it follows the system language by default and shows a language chooser at startup.
+- **Portable**: extract `*-portable.zip` and run `transgo-gui.exe`. Configuration and history remain in `%APPDATA%\\transgo\\`, so extracting a new version over the folder keeps your settings.
+- **CLI**: add the install directory (or the portable extraction directory) to your user `PATH` environment variable, then run `transgo "Hello"` in a new terminal.
+- **Tray and hotkeys**: closing the window minimizes it to the tray by default. `Ctrl+Alt+T` shows/hides the window; `Ctrl+Alt+V` shows it and pastes the clipboard (both can be changed or cleared in Settings). The tray menu can quit the app and toggle launch at startup.
+- **Autostart**: enabled by default and managed through the `transgo` value under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run`; turning the setting off or uninstalling removes it.
+
+### Linux x64
+
+- Extract the matching `tar.gz` and keep `transgo` and `transgo-gui` in the same directory on your `PATH` (or run `./transgo` directly).
+- Linux builds start on demand, have no resident tray and do not listen for global keys. Example desktop bindings (Hyprland):
+  - `bind = SUPER, T, exec, transgo gui --clip`
+  - `bind = SUPER, V, exec, transgo gui`
+  - On X11 desktops, bind the same commands in your desktop keyboard settings.
+- Configuration lives at `${{XDG_CONFIG_HOME:-~/.config}}/transgo/config.toml` (`TRANSGO_CONFIG` can override the path); history lives at `${{XDG_DATA_HOME:-~/.local/share}}/transgo/history.db`.
+
+### Font Variants
+
+- **Standard**: no embedded Chinese font. At startup only fixed candidate paths are tried (Microsoft YaHei/SimHei/SimSun on Windows; Noto Sans CJK/WenQuanYi on Linux) with no full system font scan. If no font is found, choose a custom font file in Settings → Appearance & Fonts or use the separately published `transgo-v{version}-font-pack-noto-sans-sc.zip`.
+- **Embedded Font**: bundles a compact Noto Sans CJK SC subset (GB2312 common Hanzi plus punctuation/Latin/kana, OFL licensed) so Chinese works out of the box. The archive includes `OFL.txt`; keep that license file when redistributing.
+
+## Upgrading
+
+- **Windows installer**: run the new installer over the existing installation; settings and history are preserved.
+- **Windows portable**: quit the old version, then extract the new zip over the existing folder; settings and history are preserved.
+- **Linux**: extract and replace `transgo` and `transgo-gui` in the existing folder.
+
+transgo never downloads or installs updates automatically. Use Settings → About → Check for updates to check manually, and download only from the assets on this release page.
+
+## Privacy and Security
+
+- No account system, cloud sync or telemetry; no background network requests other than the manual update check.
+- API keys are stored in the local `config.toml` (Unix permissions are tightened to 600). Saved keys are never shown in the UI; do not share or commit your config file.
+- History is stored in a local SQLite database and can be disabled, cleared, or pruned by age/count in Settings.
+"""
+
+    notes = notes_zh + "\n---\n\n" + notes_en
     (dist / "RELEASE_NOTES.md").write_text(notes, encoding="utf-8")
 
     print(f"generated manifests, checksums, font pack and RELEASE_NOTES.md in {dist}")

@@ -35,14 +35,16 @@ impl EvalValue {
     pub fn as_int(&self) -> Result<i64> {
         match self {
             EvalValue::Int(n) => Ok(*n),
-            EvalValue::Str(s) => s
-                .trim()
-                .parse::<i64>()
-                .map_err(|_| Error::Template(format!("无法将 {s:?} 转为整数"))),
-            other => Err(Error::Template(format!(
-                "期望整数，得到 {}",
-                other.to_string_value()
-            ))),
+            EvalValue::Str(s) => s.trim().parse::<i64>().map_err(|_| {
+                Error::template(
+                    format!("无法将 {s:?} 转为整数"),
+                    format!("Cannot convert {s:?} to an integer"),
+                )
+            }),
+            other => Err(Error::template(
+                format!("期望整数，得到 {}", other.to_string_value()),
+                format!("Expected an integer, got {}", other.to_string_value()),
+            )),
         }
     }
 
@@ -136,11 +138,17 @@ impl TemplateString {
                     j += 1;
                 }
                 let Some(end_idx) = end else {
-                    return Err(Error::Template("模板占位符未闭合（缺少 }}）".to_string()));
+                    return Err(Error::template(
+                        "模板占位符未闭合（缺少 }}）",
+                        "Unclosed template placeholder (missing }})",
+                    ));
                 };
                 let expr_text: String = chars[start..end_idx].iter().collect();
                 if expr_text.trim().is_empty() {
-                    return Err(Error::Template("模板占位符内容为空".to_string()));
+                    return Err(Error::template(
+                        "模板占位符内容为空",
+                        "Template placeholder is empty",
+                    ));
                 }
                 let expr = parse_expr(&expr_text)?;
                 parts.push(TemplatePart::Expr(expr));
@@ -248,9 +256,10 @@ impl<'a> Parser<'a> {
                     "upper" => Modifier::Upper,
                     "lower" => Modifier::Lower,
                     other => {
-                        return Err(Error::Template(format!(
-                            "不支持的修饰符 :{other}（支持 :upper / :lower）"
-                        )))
+                        return Err(Error::template(
+                            format!("不支持的修饰符 :{other}（支持 :upper / :lower）"),
+                            format!("Unsupported modifier :{other} (supported: :upper / :lower)"),
+                        ))
                     }
                 };
                 expr = Expr::Modify {
@@ -267,7 +276,7 @@ impl<'a> Parser<'a> {
     fn parse_primary(&mut self) -> Result<Expr> {
         self.skip_ws();
         let Some(c) = self.peek() else {
-            return Err(Error::Template("表达式不完整".to_string()));
+            return Err(Error::template("表达式不完整", "Incomplete expression"));
         };
         if c == '"' {
             return self.parse_string_literal();
@@ -295,12 +304,18 @@ impl<'a> Parser<'a> {
                             }
                             Some(')') => break,
                             Some(other) => {
-                                return Err(Error::Template(format!(
-                                    "函数参数之间期望 ',' 或 ')'，得到 {other:?}"
-                                )))
+                                return Err(Error::template(
+                                    format!("函数参数之间期望 ',' 或 ')'，得到 {other:?}"),
+                                    format!(
+                                    "Expected ',' or ')' between function arguments, got {other:?}"
+                                ),
+                                ))
                             }
                             None => {
-                                return Err(Error::Template("函数调用缺少右括号 )".to_string()))
+                                return Err(Error::template(
+                                    "函数调用缺少右括号 )",
+                                    "Missing closing parenthesis ')' in function call",
+                                ))
                             }
                         }
                     }
@@ -313,7 +328,10 @@ impl<'a> Parser<'a> {
                 _ => Expr::Ident(ident),
             });
         }
-        Err(Error::Template(format!("表达式出现意外字符 {c:?}")))
+        Err(Error::template(
+            format!("表达式出现意外字符 {c:?}"),
+            format!("Unexpected character in expression: {c:?}"),
+        ))
     }
 
     fn parse_ident(&mut self) -> Result<String> {
@@ -328,10 +346,13 @@ impl<'a> Parser<'a> {
             }
         }
         if s.is_empty() {
-            return Err(Error::Template("期望标识符".to_string()));
+            return Err(Error::template("期望标识符", "Expected an identifier"));
         }
         if s.chars().next().map(|c| c.is_ascii_digit()).unwrap_or(true) {
-            return Err(Error::Template(format!("非法标识符 {s:?}")));
+            return Err(Error::template(
+                format!("非法标识符 {s:?}"),
+                format!("Invalid identifier {s:?}"),
+            ));
         }
         Ok(s)
     }
@@ -344,7 +365,10 @@ impl<'a> Parser<'a> {
             match c {
                 '\\' => {
                     let Some(esc) = self.next() else {
-                        return Err(Error::Template("字符串字面量转义不完整".to_string()));
+                        return Err(Error::template(
+                            "字符串字面量转义不完整",
+                            "Incomplete escape sequence in string literal",
+                        ));
                     };
                     match esc {
                         '\\' => out.push('\\'),
@@ -353,7 +377,10 @@ impl<'a> Parser<'a> {
                         'r' => out.push('\r'),
                         't' => out.push('\t'),
                         other => {
-                            return Err(Error::Template(format!("不支持的转义序列 \\{other}")))
+                            return Err(Error::template(
+                                format!("不支持的转义序列 \\{other}"),
+                                format!("Unsupported escape sequence \\{other}"),
+                            ))
                         }
                     }
                 }
@@ -365,7 +392,10 @@ impl<'a> Parser<'a> {
             }
         }
         if !closed {
-            return Err(Error::Template("字符串字面量未闭合".to_string()));
+            return Err(Error::template(
+                "字符串字面量未闭合",
+                "Unclosed string literal",
+            ));
         }
         Ok(Expr::Str(out))
     }
@@ -385,12 +415,15 @@ impl<'a> Parser<'a> {
             }
         }
         if digits == 0 {
-            return Err(Error::Template("非法数字字面量".to_string()));
+            return Err(Error::template("非法数字字面量", "Invalid numeric literal"));
         }
         let text: String = self.chars[start..self.pos].iter().collect();
-        let n = text
-            .parse::<i64>()
-            .map_err(|_| Error::Template(format!("整数超出范围：{text}")))?;
+        let n = text.parse::<i64>().map_err(|_| {
+            Error::template(
+                format!("整数超出范围：{text}"),
+                format!("Integer out of range: {text}"),
+            )
+        })?;
         Ok(Expr::Int(n))
     }
 }
@@ -401,7 +434,10 @@ fn parse_expr(input: &str) -> Result<Expr> {
     parser.skip_ws();
     if parser.peek().is_some() {
         let rest: String = parser.chars[parser.pos..].iter().collect();
-        return Err(Error::Template(format!("表达式末尾有多余内容：{rest:?}")));
+        return Err(Error::template(
+            format!("表达式末尾有多余内容：{rest:?}"),
+            format!("Unexpected trailing content in expression: {rest:?}"),
+        ));
     }
     Ok(expr)
 }
@@ -415,7 +451,10 @@ fn validate_expr(expr: &Expr, env: &HashSet<String>) -> Result<()> {
             if env.contains(name) {
                 Ok(())
             } else {
-                Err(Error::Template(format!("未知变量：{name}")))
+                Err(Error::template(
+                    format!("未知变量：{name}"),
+                    format!("Unknown variable: {name}"),
+                ))
             }
         }
         Expr::Call { name, args } => {
@@ -436,10 +475,15 @@ fn validate_function(name: &str, arg_count: usize) -> Result<()> {
         "concat" => (1, None),
         "hmac_sha1" | "hmac_sha256" | "random_int" => (2, Some(2)),
         "timestamp" | "timestamp_ms" | "iso8601" | "uuid" => (0, Some(0)),
-        other => return Err(Error::Template(format!("不支持的函数：{other}"))),
+        other => {
+            return Err(Error::template(
+                format!("不支持的函数：{other}"),
+                format!("Unsupported function: {other}"),
+            ))
+        }
     };
     if arg_count < expected.0 || matches!(expected.1, Some(max) if arg_count > max) {
-        return Err(Error::Template(match expected.1 {
+        let zh = match expected.1 {
             Some(max) if max == expected.0 => {
                 format!("函数 {name} 需要 {max} 个参数，实际 {arg_count} 个")
             }
@@ -451,7 +495,21 @@ fn validate_function(name: &str, arg_count: usize) -> Result<()> {
                 "函数 {name} 至少需要 {} 个参数，实际 {arg_count} 个",
                 expected.0
             ),
-        }));
+        };
+        let en = match expected.1 {
+            Some(max) if max == expected.0 => {
+                format!("Function {name} expects {max} argument(s), got {arg_count}")
+            }
+            Some(max) => format!(
+                "Function {name} expects {}-{} arguments, got {arg_count}",
+                expected.0, max
+            ),
+            None => format!(
+                "Function {name} expects at least {} argument(s), got {arg_count}",
+                expected.0
+            ),
+        };
+        return Err(Error::template(zh, en));
     }
     Ok(())
 }
@@ -461,10 +519,12 @@ fn eval_expr(expr: &Expr, vars: &indexmap::IndexMap<String, EvalValue>) -> Resul
         Expr::Str(s) => Ok(EvalValue::Str(s.clone())),
         Expr::Int(n) => Ok(EvalValue::Int(*n)),
         Expr::Bool(b) => Ok(EvalValue::Bool(*b)),
-        Expr::Ident(name) => vars
-            .get(name)
-            .cloned()
-            .ok_or_else(|| Error::Template(format!("未知变量：{name}"))),
+        Expr::Ident(name) => vars.get(name).cloned().ok_or_else(|| {
+            Error::template(
+                format!("未知变量：{name}"),
+                format!("Unknown variable: {name}"),
+            )
+        }),
         Expr::Modify { expr, modifier } => {
             let value = eval_expr(expr, vars)?.to_string_value();
             Ok(EvalValue::Str(match modifier {
@@ -504,14 +564,24 @@ fn eval_function(name: &str, args: &[EvalValue]) -> Result<EvalValue> {
             to_str(&args[0]).as_bytes(),
         )))),
         "hmac_sha1" => {
-            let mut mac = Hmac::<Sha1>::new_from_slice(to_str(&args[0]).as_bytes())
-                .map_err(|e| Error::Template(format!("HMAC 初始化失败：{e}")))?;
+            let mut mac =
+                Hmac::<Sha1>::new_from_slice(to_str(&args[0]).as_bytes()).map_err(|e| {
+                    Error::template(
+                        format!("HMAC 初始化失败：{e}"),
+                        format!("Failed to initialize HMAC: {e}"),
+                    )
+                })?;
             mac.update(to_str(&args[1]).as_bytes());
             Ok(EvalValue::Str(hex::encode(mac.finalize().into_bytes())))
         }
         "hmac_sha256" => {
-            let mut mac = Hmac::<Sha256>::new_from_slice(to_str(&args[0]).as_bytes())
-                .map_err(|e| Error::Template(format!("HMAC 初始化失败：{e}")))?;
+            let mut mac =
+                Hmac::<Sha256>::new_from_slice(to_str(&args[0]).as_bytes()).map_err(|e| {
+                    Error::template(
+                        format!("HMAC 初始化失败：{e}"),
+                        format!("Failed to initialize HMAC: {e}"),
+                    )
+                })?;
             mac.update(to_str(&args[1]).as_bytes());
             Ok(EvalValue::Str(hex::encode(mac.finalize().into_bytes())))
         }
@@ -538,15 +608,19 @@ fn eval_function(name: &str, args: &[EvalValue]) -> Result<EvalValue> {
             let min = args[0].as_int()?;
             let max = args[1].as_int()?;
             if min > max {
-                return Err(Error::Template(format!(
-                    "random_int 范围非法：{min} > {max}"
-                )));
+                return Err(Error::template(
+                    format!("random_int 范围非法：{min} > {max}"),
+                    format!("Invalid random_int range: {min} > {max}"),
+                ));
             }
             let span = (max as i128 - min as i128 + 1) as u128;
             let offset = fastrand::u128(..span);
             Ok(EvalValue::Int((min as i128 + offset as i128) as i64))
         }
-        other => Err(Error::Template(format!("不支持的函数：{other}"))),
+        other => Err(Error::template(
+            format!("不支持的函数：{other}"),
+            format!("Unsupported function: {other}"),
+        )),
     }
 }
 
@@ -554,14 +628,24 @@ fn now_secs() -> Result<i64> {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
-        .map_err(|e| Error::Template(format!("系统时间异常：{e}")))
+        .map_err(|e| {
+            Error::template(
+                format!("系统时间异常：{e}"),
+                format!("System time error: {e}"),
+            )
+        })
 }
 
 fn now_millis() -> Result<i64> {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_millis() as i64)
-        .map_err(|e| Error::Template(format!("系统时间异常：{e}")))
+        .map_err(|e| {
+            Error::template(
+                format!("系统时间异常：{e}"),
+                format!("System time error: {e}"),
+            )
+        })
 }
 
 /// 将 Unix 秒格式化为 UTC RFC 3339（`YYYY-MM-DDTHH:MM:SSZ`）。

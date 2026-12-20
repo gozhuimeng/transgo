@@ -13,7 +13,7 @@ pub mod types;
 pub mod update;
 
 pub use config::Config;
-pub use error::{Error, Result};
+pub use error::{Error, ErrorLang, ErrorText, Result};
 pub use translate::Translator;
 pub use types::{Request, Translation};
 

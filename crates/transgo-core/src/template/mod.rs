@@ -58,7 +58,10 @@ pub fn resolve_template(
     if let Some(src) = builtin_source(id) {
         return ProviderTemplate::parse_str(Some(id), src);
     }
-    Err(Error::Config(format!("引用了不存在的模板：{id:?}")))
+    Err(Error::config(
+        format!("引用了不存在的模板：{id:?}"),
+        format!("Referenced template does not exist: {id:?}"),
+    ))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
@@ -171,17 +174,23 @@ pub struct ProviderTemplate {
 
 impl ProviderTemplate {
     pub fn parse_str(id_hint: Option<&str>, raw: &str) -> Result<Self> {
-        let mut template: ProviderTemplate = toml::from_str(raw)
-            .map_err(|err| Error::Template(format!("解析模板 TOML 失败：{err}")))?;
+        let mut template: ProviderTemplate = toml::from_str(raw).map_err(|err| {
+            Error::template(
+                format!("解析模板 TOML 失败：{err}"),
+                format!("Failed to parse template TOML: {err}"),
+            )
+        })?;
         template.normalize_and_validate(id_hint)?;
         Ok(template)
     }
 
     pub fn from_toml_value(id_hint: Option<&str>, value: &toml::Value) -> Result<Self> {
-        let mut template: ProviderTemplate = value
-            .clone()
-            .try_into()
-            .map_err(|err| Error::Template(format!("解析模板字段失败：{err}")))?;
+        let mut template: ProviderTemplate = value.clone().try_into().map_err(|err| {
+            Error::template(
+                format!("解析模板字段失败：{err}"),
+                format!("Failed to parse template fields: {err}"),
+            )
+        })?;
         template.normalize_and_validate(id_hint)?;
         Ok(template)
     }
@@ -192,45 +201,56 @@ impl ProviderTemplate {
 
     fn normalize_and_validate(&mut self, id_hint: Option<&str>) -> Result<()> {
         if self.schema != Some(1) {
-            return Err(Error::Template("模板 schema 必须为 1".to_string()));
+            return Err(Error::template(
+                "模板 schema 必须为 1",
+                "Template schema must be 1",
+            ));
         }
         match (&self.id, id_hint) {
-            (None, None) => return Err(Error::Template("模板缺少 id".to_string())),
+            (None, None) => return Err(Error::template("模板缺少 id", "Template is missing id")),
             (None, Some(hint)) => self.id = Some(hint.to_string()),
             (Some(id), Some(hint)) if id != hint => {
-                return Err(Error::Template(format!(
-                    "模板 id {id:?} 与外层表键 {hint:?} 不一致"
-                )))
+                return Err(Error::template(
+                    format!("模板 id {id:?} 与外层表键 {hint:?} 不一致"),
+                    format!("Template id {id:?} does not match outer table key {hint:?}"),
+                ))
             }
             _ => {}
         }
         let id = self.id.clone().unwrap_or_default();
         if !is_valid_engine_id(&id) {
-            return Err(Error::Template(format!(
-                "模板 id 非法：{id:?}（需匹配 [a-z0-9][a-z0-9_-]*）"
-            )));
+            return Err(Error::template(
+                format!("模板 id 非法：{id:?}（需匹配 [a-z0-9][a-z0-9_-]*）"),
+                format!("Invalid template id {id:?} (must match [a-z0-9][a-z0-9_-]*)"),
+            ));
         }
         if self.name.trim().is_empty() {
-            return Err(Error::Template("模板 name 不能为空".to_string()));
+            return Err(Error::template(
+                "模板 name 不能为空",
+                "Template name cannot be empty",
+            ));
         }
 
         // language_map 键规范化
         let mut normalized_map = IndexMap::new();
         for (key, value) in std::mem::take(&mut self.language_map) {
             let Some(norm_key) = lang::normalize(&key) else {
-                return Err(Error::Template(format!(
-                    "language_map 含非法语种代码：{key:?}"
-                )));
+                return Err(Error::template(
+                    format!("language_map 含非法语种代码：{key:?}"),
+                    format!("language_map contains an invalid language code: {key:?}"),
+                ));
             };
             if value.trim().is_empty() {
-                return Err(Error::Template(format!(
-                    "language_map.{norm_key} 的提供方代码不能为空"
-                )));
+                return Err(Error::template(
+                    format!("language_map.{norm_key} 的提供方代码不能为空"),
+                    format!("Provider code for language_map.{norm_key} cannot be empty"),
+                ));
             }
             if normalized_map.insert(norm_key.clone(), value).is_some() {
-                return Err(Error::Template(format!(
-                    "language_map 存在重复语种：{norm_key}"
-                )));
+                return Err(Error::template(
+                    format!("language_map 存在重复语种：{norm_key}"),
+                    format!("language_map contains a duplicate language: {norm_key}"),
+                ));
             }
         }
         self.language_map = normalized_map;
@@ -240,13 +260,15 @@ impl ProviderTemplate {
             let mut normalized = Vec::new();
             for code in allowed {
                 let Some(norm) = lang::normalize(&code) else {
-                    return Err(Error::Template(format!(
-                        "allowed_languages 含非法语种代码：{code:?}"
-                    )));
+                    return Err(Error::template(
+                        format!("allowed_languages 含非法语种代码：{code:?}"),
+                        format!("allowed_languages contains an invalid language code: {code:?}"),
+                    ));
                 };
                 if norm == "auto" {
-                    return Err(Error::Template(
-                        "allowed_languages 不能包含 auto".to_string(),
+                    return Err(Error::template(
+                        "allowed_languages 不能包含 auto",
+                        "allowed_languages cannot contain auto",
                     ));
                 }
                 if !normalized.contains(&norm) {
@@ -258,54 +280,63 @@ impl ProviderTemplate {
 
         // params
         for (name, spec) in &self.params {
-            validate_identifier(name, "参数名")?;
+            validate_identifier(name, "参数名", "parameter name")?;
             if RESERVED_VARS.contains(&name.as_str()) {
-                return Err(Error::Template(format!("参数名 {name:?} 与保留变量冲突")));
+                return Err(Error::template(
+                    format!("参数名 {name:?} 与保留变量冲突"),
+                    format!("Parameter name {name:?} conflicts with a reserved variable"),
+                ));
             }
             match spec.kind {
                 ParamKind::Select => {
                     if spec.options.is_empty() {
-                        return Err(Error::Template(format!(
-                            "参数 {name:?} 类型为 select 但缺少 options"
-                        )));
+                        return Err(Error::template(
+                            format!("参数 {name:?} 类型为 select 但缺少 options"),
+                            format!("Parameter {name:?} has type select but no options"),
+                        ));
                     }
                     if let Some(default) = &spec.default {
                         let Some(s) = default.as_str() else {
-                            return Err(Error::Template(format!(
-                                "参数 {name:?} 的 default 必须是字符串"
-                            )));
+                            return Err(Error::template(
+                                format!("参数 {name:?} 的 default 必须是字符串"),
+                                format!("Default for parameter {name:?} must be a string"),
+                            ));
                         };
                         if !spec.options.iter().any(|o| o == s) {
-                            return Err(Error::Template(format!(
-                                "参数 {name:?} 的 default {s:?} 不在 options 中"
-                            )));
+                            return Err(Error::template(
+                                format!("参数 {name:?} 的 default {s:?} 不在 options 中"),
+                                format!("Default {s:?} for parameter {name:?} is not in options"),
+                            ));
                         }
                     }
                 }
                 ParamKind::Text | ParamKind::Secret => {
                     if let Some(default) = &spec.default {
                         if !matches!(default, toml::Value::String(_)) {
-                            return Err(Error::Template(format!(
-                                "参数 {name:?} 的 default 必须是字符串"
-                            )));
+                            return Err(Error::template(
+                                format!("参数 {name:?} 的 default 必须是字符串"),
+                                format!("Default for parameter {name:?} must be a string"),
+                            ));
                         }
                     }
                 }
                 ParamKind::Bool => {
                     if let Some(default) = &spec.default {
                         if !matches!(default, toml::Value::Boolean(_)) {
-                            return Err(Error::Template(format!(
-                                "参数 {name:?} 的 default 必须是布尔值"
-                            )));
+                            return Err(Error::template(
+                                format!("参数 {name:?} 的 default 必须是布尔值"),
+                                format!("Default for parameter {name:?} must be a boolean"),
+                            ));
                         }
                     }
                 }
                 ParamKind::Number => {
                     if let Some(default) = &spec.default {
                         if !matches!(default, toml::Value::Integer(_) | toml::Value::Float(_)) {
-                            return Err(Error::Template(format!(
-                                "参数 {name:?} 的 default 必须是数字"
-                            )));
+                            return Err(Error::template(
+                                format!("参数 {name:?} 的 default 必须是数字"),
+                                format!("Default for parameter {name:?} must be a number"),
+                            ));
                         }
                     }
                 }
@@ -315,31 +346,39 @@ impl ProviderTemplate {
         // request 基础校验
         let method = self.request.method.trim().to_ascii_uppercase();
         if !matches!(method.as_str(), "GET" | "POST" | "PUT" | "PATCH" | "DELETE") {
-            return Err(Error::Template(format!(
-                "不支持的请求方法：{:?}",
-                self.request.method
-            )));
+            return Err(Error::template(
+                format!("不支持的请求方法：{:?}", self.request.method),
+                format!("Unsupported request method: {:?}", self.request.method),
+            ));
         }
         self.request.method = method;
         if self.request.url.trim().is_empty() {
-            return Err(Error::Template("request.url 不能为空".to_string()));
+            return Err(Error::template(
+                "request.url 不能为空",
+                "request.url cannot be empty",
+            ));
         }
         let body_count = usize::from(self.request.json.is_some())
             + usize::from(self.request.form.is_some())
             + usize::from(self.request.raw.is_some());
         if body_count > 1 {
-            return Err(Error::Template(
-                "request.json / request.form / request.raw 只能出现一个".to_string(),
+            return Err(Error::template(
+                "request.json / request.form / request.raw 只能出现一个",
+                "Only one of request.json / request.form / request.raw may be specified",
             ));
         }
         if self.request.content_type.is_some() && self.request.raw.is_none() {
-            return Err(Error::Template(
-                "request.content_type 只能与 request.raw 一起使用".to_string(),
+            return Err(Error::template(
+                "request.content_type 只能与 request.raw 一起使用",
+                "request.content_type can only be used with request.raw",
             ));
         }
         for (name, _) in &self.request.headers {
             if name.trim().is_empty() || name.contains(['\r', '\n', ':']) {
-                return Err(Error::Template(format!("非法请求头名称：{name:?}")));
+                return Err(Error::template(
+                    format!("非法请求头名称：{name:?}"),
+                    format!("Invalid request header name: {name:?}"),
+                ));
             }
         }
 
@@ -350,11 +389,14 @@ impl ProviderTemplate {
         }
         let mut local_env = env.clone();
         for (name, value) in &self.request.vars {
-            validate_identifier(name, "request.vars 变量名")?;
+            validate_identifier(name, "request.vars 变量名", "request.vars variable name")?;
             if local_env.contains(name) {
-                return Err(Error::Template(format!(
-                    "request.vars 变量名 {name:?} 与已有变量冲突"
-                )));
+                return Err(Error::template(
+                    format!("request.vars 变量名 {name:?} 与已有变量冲突"),
+                    format!(
+                        "request.vars variable name {name:?} conflicts with an existing variable"
+                    ),
+                ));
             }
             validate_vars_value(value, &local_env, name)?;
             local_env.insert(name.clone());
@@ -365,9 +407,10 @@ impl ProviderTemplate {
         if let Ok(parsed_url) = TemplateString::parse(&self.request.url) {
             if let Some(literal) = parsed_url.is_literal() {
                 if !(literal.starts_with("http://") || literal.starts_with("https://")) {
-                    return Err(Error::Template(format!(
-                        "request.url 必须使用 http:// 或 https://：{literal}"
-                    )));
+                    return Err(Error::template(
+                        format!("request.url 必须使用 http:// 或 https://：{literal}"),
+                        format!("request.url must use http:// or https://: {literal}"),
+                    ));
                 }
             }
         }
@@ -394,10 +437,17 @@ impl ProviderTemplate {
 
         // response
         if self.response.text.trim().is_empty() {
-            return Err(Error::Template("response.text 路径不能为空".to_string()));
+            return Err(Error::template(
+                "response.text 路径不能为空",
+                "response.text path cannot be empty",
+            ));
         }
-        validate_path(&self.response.text)
-            .map_err(|e| Error::Template(format!("response.text 路径非法：{e}")))?;
+        validate_path(&self.response.text).map_err(|e| {
+            Error::template(
+                format!("response.text 路径非法：{}", e.zh),
+                format!("Invalid response.text path: {}", e.en),
+            )
+        })?;
         for (field, path) in [
             ("response.detected", &self.response.detected),
             ("response.alternatives", &self.response.alternatives),
@@ -405,8 +455,12 @@ impl ProviderTemplate {
             ("response.error_code", &self.response.error_code),
         ] {
             if let Some(path) = path {
-                validate_path(path)
-                    .map_err(|e| Error::Template(format!("{field} 路径非法：{e}")))?;
+                validate_path(path).map_err(|e| {
+                    Error::template(
+                        format!("{field} 路径非法：{}", e.zh),
+                        format!("Invalid {field} path: {}", e.en),
+                    )
+                })?;
             }
         }
         Ok(())
@@ -458,10 +512,10 @@ impl ProviderTemplate {
     ) -> Result<EffectiveParams> {
         for name in configured.keys() {
             if !self.params.contains_key(name) {
-                return Err(Error::Config(format!(
-                    "模板 {} 未声明参数 {name:?}",
-                    self.id()
-                )));
+                return Err(Error::config(
+                    format!("模板 {} 未声明参数 {name:?}", self.id()),
+                    format!("Template {} does not declare parameter {name:?}", self.id()),
+                ));
             }
         }
         let mut values = IndexMap::new();
@@ -519,9 +573,10 @@ impl ProviderTemplate {
 
         let url = eval_template(&self.request.url, &vars, "request.url")?;
         if !(url.starts_with("http://") || url.starts_with("https://")) {
-            return Err(Error::Template(format!(
-                "请求 URL 必须使用 http:// 或 https://：{url}"
-            )));
+            return Err(Error::template(
+                format!("请求 URL 必须使用 http:// 或 https://：{url}"),
+                format!("Request URL must use http:// or https://: {url}"),
+            ));
         }
         let mut url = url;
         for (key, value) in &self.request.query {
@@ -536,7 +591,10 @@ impl ProviderTemplate {
         for (name, value) in &self.request.headers {
             let rendered = eval_template(value, &vars, &format!("request.headers.{name}"))?;
             if rendered.contains(['\r', '\n']) {
-                return Err(Error::Template(format!("请求头 {name} 渲染结果包含换行符")));
+                return Err(Error::template(
+                    format!("请求头 {name} 渲染结果包含换行符"),
+                    format!("Rendered request header {name} contains a newline"),
+                ));
             }
             headers.push((name.clone(), rendered));
         }
@@ -585,11 +643,18 @@ impl ProviderTemplate {
         }
 
         let Some(json) = parsed else {
-            return Err(Error::Remote(format!(
-                "{} 响应不是有效 JSON：{}",
-                self.name,
-                clip(&response.body, 200)
-            )));
+            return Err(Error::remote(
+                format!(
+                    "{} 响应不是有效 JSON：{}",
+                    self.name,
+                    clip(&response.body, 200)
+                ),
+                format!(
+                    "{} response is not valid JSON: {}",
+                    self.name,
+                    clip(&response.body, 200)
+                ),
+            ));
         };
 
         // 2xx 响应中也可能包含业务错误（如百度 error_code / MyMemory responseStatus）
@@ -610,10 +675,13 @@ impl ProviderTemplate {
         }
 
         let extracted = extract_path(&json, &self.response.text).ok_or_else(|| {
-            Error::Remote(format!(
-                "{} 响应中缺少字段：{}",
-                self.name, self.response.text
-            ))
+            Error::remote(
+                format!("{} 响应中缺少字段：{}", self.name, self.response.text),
+                format!(
+                    "{} response is missing field: {}",
+                    self.name, self.response.text
+                ),
+            )
         })?;
         let raw_text = match extracted {
             serde_json::Value::String(s) => s,
@@ -624,25 +692,40 @@ impl ProviderTemplate {
                         serde_json::Value::String(s) => parts.push(s),
                         serde_json::Value::Null => {}
                         _ => {
-                            return Err(Error::Remote(format!(
-                                "{} 的字段 {} 数组元素不是字符串",
-                                self.name, self.response.text
-                            )))
+                            return Err(Error::remote(
+                                format!(
+                                    "{} 的字段 {} 数组元素不是字符串",
+                                    self.name, self.response.text
+                                ),
+                                format!(
+                                    "{} field {} array elements are not strings",
+                                    self.name, self.response.text
+                                ),
+                            ))
                         }
                     }
                 }
                 parts.join("\n")
             }
             _ => {
-                return Err(Error::Remote(format!(
-                    "{} 的字段 {} 不是字符串或字符串数组",
-                    self.name, self.response.text
-                )))
+                return Err(Error::remote(
+                    format!(
+                        "{} 的字段 {} 不是字符串或字符串数组",
+                        self.name, self.response.text
+                    ),
+                    format!(
+                        "{} field {} is not a string or array of strings",
+                        self.name, self.response.text
+                    ),
+                ))
             }
         };
         let text = apply_cleanup(raw_text, &self.response.cleanup);
         if text.is_empty() {
-            return Err(Error::Remote(format!("{} 返回了空译文", self.name)));
+            return Err(Error::remote(
+                format!("{} 返回了空译文", self.name),
+                format!("{} returned an empty translation", self.name),
+            ));
         }
 
         let detected_raw = self
@@ -672,20 +755,23 @@ impl ProviderTemplate {
                             }
                             serde_json::Value::Null => {}
                             _ => {
-                                return Err(Error::Remote(format!(
-                                    "{} 的字段 {path} 不是字符串数组",
-                                    self.name
-                                )))
+                                return Err(Error::remote(
+                                    format!("{} 的字段 {path} 不是字符串数组", self.name),
+                                    format!(
+                                        "{} field {path} is not an array of strings",
+                                        self.name
+                                    ),
+                                ))
                             }
                         }
                     }
                     out
                 }
                 Some(_) => {
-                    return Err(Error::Remote(format!(
-                        "{} 的字段 {path} 不是字符串数组",
-                        self.name
-                    )))
+                    return Err(Error::remote(
+                        format!("{} 的字段 {path} 不是字符串数组", self.name),
+                        format!("{} field {path} is not an array of strings", self.name),
+                    ))
                 }
             },
             None => Vec::new(),
@@ -721,7 +807,10 @@ impl ProviderTemplate {
             .and_then(|v| scalar_to_string(&v))
             .filter(|s| !s.is_empty())
             .unwrap_or_else(|| clip(raw_body, 300));
-        Error::Remote(format!("{} 接口错误（{code}）：{message}", self.name))
+        Error::remote(
+            format!("{} 接口错误（{code}）：{message}", self.name),
+            format!("{} API error ({code}): {message}", self.name),
+        )
     }
 }
 
@@ -755,20 +844,22 @@ pub struct ProcessedResponse {
 
 // ------------------------------------------------------------------ helpers
 
-fn validate_identifier(name: &str, what: &str) -> Result<()> {
+fn validate_identifier(name: &str, what_zh: &str, what_en: &str) -> Result<()> {
     let mut chars = name.chars();
     match chars.next() {
         Some(c) if c.is_ascii_lowercase() || c == '_' => {}
         _ => {
-            return Err(Error::Template(format!(
-                "{what} {name:?} 非法（需匹配 [a-z_][a-z0-9_]*）"
-            )))
+            return Err(Error::template(
+                format!("{what_zh} {name:?} 非法（需匹配 [a-z_][a-z0-9_]*）"),
+                format!("Invalid {what_en} {name:?} (must match [a-z_][a-z0-9_]*)"),
+            ))
         }
     }
     if !chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_') {
-        return Err(Error::Template(format!(
-            "{what} {name:?} 非法（需匹配 [a-z_][a-z0-9_]*）"
-        )));
+        return Err(Error::template(
+            format!("{what_zh} {name:?} 非法（需匹配 [a-z_][a-z0-9_]*）"),
+            format!("Invalid {what_en} {name:?} (must match [a-z_][a-z0-9_]*)"),
+        ));
     }
     Ok(())
 }
@@ -777,29 +868,44 @@ fn validate_param_value(name: &str, spec: &ParamSpec, value: &toml::Value) -> Re
     match spec.kind {
         ParamKind::Text | ParamKind::Secret => match value {
             toml::Value::String(s) => Ok(EvalValue::Str(s.clone())),
-            _ => Err(Error::Config(format!("参数 {name} 必须是字符串"))),
+            _ => Err(Error::config(
+                format!("参数 {name} 必须是字符串"),
+                format!("Parameter {name} must be a string"),
+            )),
         },
         ParamKind::Select => match value {
             toml::Value::String(s) => {
                 if spec.options.iter().any(|o| o == s) {
                     Ok(EvalValue::Str(s.clone()))
                 } else {
-                    Err(Error::Config(format!(
-                        "参数 {name} 的值 {s:?} 不在可选值 {:?} 中",
-                        spec.options
-                    )))
+                    Err(Error::config(
+                        format!("参数 {name} 的值 {s:?} 不在可选值 {:?} 中", spec.options),
+                        format!(
+                            "Value {s:?} for parameter {name} is not among options {:?}",
+                            spec.options
+                        ),
+                    ))
                 }
             }
-            _ => Err(Error::Config(format!("参数 {name} 必须是字符串"))),
+            _ => Err(Error::config(
+                format!("参数 {name} 必须是字符串"),
+                format!("Parameter {name} must be a string"),
+            )),
         },
         ParamKind::Bool => match value {
             toml::Value::Boolean(b) => Ok(EvalValue::Bool(*b)),
-            _ => Err(Error::Config(format!("参数 {name} 必须是布尔值"))),
+            _ => Err(Error::config(
+                format!("参数 {name} 必须是布尔值"),
+                format!("Parameter {name} must be a boolean"),
+            )),
         },
         ParamKind::Number => match value {
             toml::Value::Integer(n) => Ok(EvalValue::Int(*n)),
             toml::Value::Float(f) => Ok(EvalValue::Float(*f)),
-            _ => Err(Error::Config(format!("参数 {name} 必须是数字"))),
+            _ => Err(Error::config(
+                format!("参数 {name} 必须是数字"),
+                format!("Parameter {name} must be a number"),
+            )),
         },
     }
 }
@@ -813,11 +919,8 @@ fn zero_value(kind: ParamKind) -> EvalValue {
 }
 
 fn validate_template_field(raw: &str, env: &HashSet<String>, field: &str) -> Result<()> {
-    let parsed = TemplateString::parse(raw)
-        .map_err(|e| Error::Template(format!("{field}: {}", strip_error_prefix(&e))))?;
-    parsed
-        .validate(env)
-        .map_err(|e| Error::Template(format!("{field}: {}", strip_error_prefix(&e))))?;
+    let parsed = TemplateString::parse(raw).map_err(|e| prefix_error(field, &e))?;
+    parsed.validate(env).map_err(|e| prefix_error(field, &e))?;
     Ok(())
 }
 
@@ -826,9 +929,10 @@ fn validate_vars_value(value: &toml::Value, env: &HashSet<String>, field: &str) 
         toml::Value::String(s) => validate_template_field(s, env, field),
         toml::Value::Integer(_) | toml::Value::Boolean(_) => Ok(()),
         toml::Value::Float(_) => Ok(()),
-        _ => Err(Error::Template(format!(
-            "{field} 只支持字符串/整数/布尔/浮点值"
-        ))),
+        _ => Err(Error::template(
+            format!("{field} 只支持字符串/整数/布尔/浮点值"),
+            format!("{field} only supports string/integer/boolean/float values"),
+        )),
     }
 }
 
@@ -848,26 +952,36 @@ fn validate_json_value(value: &toml::Value, env: &HashSet<String>, field: &str) 
             }
             Ok(())
         }
-        toml::Value::Datetime(_) => Err(Error::Template(format!("{field} 不支持 TOML 日期时间值"))),
+        toml::Value::Datetime(_) => Err(Error::template(
+            format!("{field} 不支持 TOML 日期时间值"),
+            format!("{field} does not support TOML datetime values"),
+        )),
     }
 }
 
-fn strip_error_prefix(err: &Error) -> String {
+fn strip_error_prefix(err: &Error) -> (String, String) {
     match err {
-        Error::Template(msg) | Error::Config(msg) => msg.clone(),
-        other => other.to_string(),
+        Error::Template(msg) | Error::Config(msg) => (msg.zh.clone(), msg.en.clone()),
+        other => (
+            other.to_string(),
+            other.localized(crate::error::ErrorLang::En),
+        ),
     }
+}
+
+fn prefix_error(prefix: &str, err: &Error) -> Error {
+    let (zh, en) = strip_error_prefix(err);
+    Error::template(format!("{prefix}: {zh}"), format!("{prefix}: {en}"))
 }
 
 fn eval_template(raw: &str, vars: &IndexMap<String, EvalValue>, field: &str) -> Result<String> {
     if !raw.contains("{{") {
         return Ok(raw.to_string());
     }
-    let parsed = TemplateString::parse(raw)
-        .map_err(|e| Error::Template(format!("{field}: {}", strip_error_prefix(&e))))?;
+    let parsed = TemplateString::parse(raw).map_err(|e| prefix_error(field, &e))?;
     parsed
         .eval_string(vars)
-        .map_err(|e| Error::Template(format!("{field}: {}", strip_error_prefix(&e))))
+        .map_err(|e| prefix_error(field, &e))
 }
 
 fn eval_vars_value(
@@ -877,19 +991,19 @@ fn eval_vars_value(
 ) -> Result<EvalValue> {
     match value {
         toml::Value::String(raw) => {
-            let parsed = TemplateString::parse(raw).map_err(|e| {
-                Error::Template(format!("request.vars.{field}: {}", strip_error_prefix(&e)))
-            })?;
-            parsed.eval_typed(vars).map_err(|e| {
-                Error::Template(format!("request.vars.{field}: {}", strip_error_prefix(&e)))
-            })
+            let prefix = format!("request.vars.{field}");
+            let parsed = TemplateString::parse(raw).map_err(|e| prefix_error(&prefix, &e))?;
+            parsed
+                .eval_typed(vars)
+                .map_err(|e| prefix_error(&prefix, &e))
         }
         toml::Value::Integer(n) => Ok(EvalValue::Int(*n)),
         toml::Value::Float(f) => Ok(EvalValue::Float(*f)),
         toml::Value::Boolean(b) => Ok(EvalValue::Bool(*b)),
-        _ => Err(Error::Template(format!(
-            "request.vars.{field} 只支持标量值"
-        ))),
+        _ => Err(Error::template(
+            format!("request.vars.{field} 只支持标量值"),
+            format!("request.vars.{field} only supports scalar values"),
+        )),
     }
 }
 
@@ -900,17 +1014,21 @@ fn eval_json_value(
 ) -> Result<serde_json::Value> {
     match value {
         toml::Value::String(raw) => {
-            let parsed = TemplateString::parse(raw)
-                .map_err(|e| Error::Template(format!("{field}: {}", strip_error_prefix(&e))))?;
+            let parsed = TemplateString::parse(raw).map_err(|e| prefix_error(field, &e))?;
             let evaluated = parsed
                 .eval_typed(vars)
-                .map_err(|e| Error::Template(format!("{field}: {}", strip_error_prefix(&e))))?;
+                .map_err(|e| prefix_error(field, &e))?;
             Ok(evaluated.to_json_value())
         }
         toml::Value::Integer(n) => Ok(serde_json::Value::from(*n)),
         toml::Value::Float(f) => serde_json::Number::from_f64(*f)
             .map(serde_json::Value::Number)
-            .ok_or_else(|| Error::Template(format!("{field} 含非法浮点数"))),
+            .ok_or_else(|| {
+                Error::template(
+                    format!("{field} 含非法浮点数"),
+                    format!("{field} contains an invalid floating-point number"),
+                )
+            }),
         toml::Value::Boolean(b) => Ok(serde_json::Value::from(*b)),
         toml::Value::Array(items) => {
             let mut out = Vec::with_capacity(items.len());
@@ -929,7 +1047,10 @@ fn eval_json_value(
             }
             Ok(serde_json::Value::Object(map))
         }
-        toml::Value::Datetime(_) => Err(Error::Template(format!("{field} 不支持 TOML 日期时间值"))),
+        toml::Value::Datetime(_) => Err(Error::template(
+            format!("{field} 不支持 TOML 日期时间值"),
+            format!("{field} does not support TOML datetime values"),
+        )),
     }
 }
 
@@ -970,19 +1091,23 @@ enum PathSegment {
     Wildcard,
 }
 
-fn validate_path(path: &str) -> std::result::Result<(), String> {
+fn validate_path(path: &str) -> std::result::Result<(), crate::error::ErrorText> {
     parse_path(path).map(|_| ())
 }
 
-fn parse_path(path: &str) -> std::result::Result<Vec<PathSegment>, String> {
+fn parse_path(path: &str) -> std::result::Result<Vec<PathSegment>, crate::error::ErrorText> {
+    use crate::error::ErrorText;
     let trimmed = path.trim();
     if trimmed.is_empty() {
-        return Err("路径为空".to_string());
+        return Err(ErrorText::new("路径为空", "Path is empty"));
     }
     let mut segments = Vec::new();
     for part in trimmed.split('.') {
         if part.is_empty() {
-            return Err("路径包含空的段".to_string());
+            return Err(ErrorText::new(
+                "路径包含空的段",
+                "Path contains an empty segment",
+            ));
         }
         // 解析 name[0][2] / name[] / 0 等
         let bytes = part.as_bytes();
@@ -993,9 +1118,12 @@ fn parse_path(path: &str) -> std::result::Result<Vec<PathSegment>, String> {
                 let key = &part[key_start..idx];
                 if !key.is_empty() {
                     if key.chars().all(|c| c.is_ascii_digit()) {
-                        let n = key
-                            .parse::<usize>()
-                            .map_err(|_| format!("非法数组下标 {key}"))?;
+                        let n = key.parse::<usize>().map_err(|_| {
+                            ErrorText::new(
+                                format!("非法数组下标 {key}"),
+                                format!("Invalid array index {key}"),
+                            )
+                        })?;
                         segments.push(PathSegment::Index(n));
                     } else {
                         segments.push(PathSegment::Key(key.to_string()));
@@ -1003,17 +1131,23 @@ fn parse_path(path: &str) -> std::result::Result<Vec<PathSegment>, String> {
                 }
                 let close = part[idx + 1..]
                     .find(']')
-                    .ok_or_else(|| "缺少 ]".to_string())?;
+                    .ok_or_else(|| ErrorText::new("缺少 ]", "Missing closing ]"))?;
                 let inside = &part[idx + 1..idx + 1 + close];
                 if inside.is_empty() {
                     segments.push(PathSegment::Wildcard);
                 } else if inside.chars().all(|c| c.is_ascii_digit()) {
-                    let n = inside
-                        .parse::<usize>()
-                        .map_err(|_| format!("非法数组下标 {inside}"))?;
+                    let n = inside.parse::<usize>().map_err(|_| {
+                        ErrorText::new(
+                            format!("非法数组下标 {inside}"),
+                            format!("Invalid array index {inside}"),
+                        )
+                    })?;
                     segments.push(PathSegment::Index(n));
                 } else {
-                    return Err(format!("非法下标 [{inside}]"));
+                    return Err(ErrorText::new(
+                        format!("非法下标 [{inside}]"),
+                        format!("Invalid subscript [{inside}]"),
+                    ));
                 }
                 idx = idx + 1 + close + 1;
                 key_start = idx;
@@ -1024,9 +1158,12 @@ fn parse_path(path: &str) -> std::result::Result<Vec<PathSegment>, String> {
         let tail = &part[key_start..];
         if !tail.is_empty() {
             if tail.chars().all(|c| c.is_ascii_digit()) {
-                let n = tail
-                    .parse::<usize>()
-                    .map_err(|_| format!("非法数组下标 {tail}"))?;
+                let n = tail.parse::<usize>().map_err(|_| {
+                    ErrorText::new(
+                        format!("非法数组下标 {tail}"),
+                        format!("Invalid array index {tail}"),
+                    )
+                })?;
                 segments.push(PathSegment::Index(n));
             } else {
                 segments.push(PathSegment::Key(tail.to_string()));
@@ -1034,7 +1171,10 @@ fn parse_path(path: &str) -> std::result::Result<Vec<PathSegment>, String> {
         }
         // 如果 part 只有 "[]" 之类导致没有 key
         if segments.is_empty() {
-            return Err(format!("非法路径段 {part:?}"));
+            return Err(ErrorText::new(
+                format!("非法路径段 {part:?}"),
+                format!("Invalid path segment {part:?}"),
+            ));
         }
     }
     Ok(segments)

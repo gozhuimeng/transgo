@@ -45,7 +45,7 @@
 
 | 发布物 | 说明 |
 |---|---|
-| Windows 安装版 | NSIS 安装包（按用户安装到 `%LOCALAPPDATA%\Programs\transgo`，无需管理员权限）；含开始菜单快捷方式、卸载项、可配置开机自启；PATH 由用户按文档手动添加 |
+| Windows 安装版 | NSIS 安装包（按用户安装到 `%LOCALAPPDATA%\Programs\transgo`，无需管理员权限）；安装向导支持简体中文/English 语言选择（默认跟随系统语言）；含开始菜单快捷方式、卸载项、可配置开机自启；PATH 由用户按文档手动添加 |
 | Windows 便携版 | zip 压缩包，解压即用；配置与历史记录默认随用户数据目录保存 |
 | Linux 独立发行包 | tar.gz，内含 `transgo`（CLI）与 `transgo-gui`（GUI）两个独立可执行文件；不依赖 GTK/WebKit 等系统 GUI 框架；链接方式确定为 **glibc 动态**（仅依赖 `libc`/`libm`/`libgcc_s`），不额外发布 musl 静态包 |
 
@@ -280,7 +280,7 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 ### 9.3 发布
 
 - [ ] Windows 安装包、Windows 便携 zip、Linux 独立发行包均产出两个字体变体与校验文件。
-- [ ] CI 在 Linux 与 Windows 跑通测试与 clippy/fmt；发布流程生成更新清单与中文 Release Notes。
+- [ ] CI 在 Linux 与 Windows 跑通测试与 clippy/fmt；发布流程生成更新清单与中英双语 Release Notes。
 
 ---
 
@@ -293,7 +293,7 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 5. 托盘图标使用运行时绘制的 16×16 单色线条气泡图标；可执行文件与安装包的品牌图标资源尚未制作（界面内仍不使用旧版「译」字 Logo）。内嵌字体子集与可选字体包（Noto Sans SC，OFL 1.1）已生成并随发布物附许可文本。
 6. 内置模板真实接口验收（需用户提供可用 Key）：重点校准 `baidu` 表单请求与错误码、`baidu-llm` 的 `reference`/salt 行为；百度大模型是否增加 Bearer API Key 模式待确认；OpenAI 兼容本地免 Key 服务是否需要支持待确认。
 7. CLI 是否把翻译结果写入历史记录尚未接入（当前 CLI 不写历史，历史库由 core 提供供 GUI/后续接入）；是否仅在 GUI 记录或 CLI 也记录待确认。
-8. 英文模式下核心库错误详情仍为中文（CLI 自有文案与帮助已双语）；统一核心错误文案/错误码的国际化待后续处理。
+8. 核心库错误已实现中英文双语文本并提供按界面语言输出的本地化接口；CLI/GUI 帮助、文案与核心错误详情均随 `ui.lang` 切换。
 9. Windows 原生 CLI 实机验证（本次仅在 Linux 上构建运行；Windows 交叉编译与实机体验待补）。
 
 ---

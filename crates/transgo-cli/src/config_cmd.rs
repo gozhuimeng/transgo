@@ -52,16 +52,16 @@ pub fn run(command: ConfigCommand, lang: CliLang) -> Result<()> {
 fn run_init(force: bool, lang: CliLang) -> Result<()> {
     let path = config::config_path()?;
     if path.exists() && !force {
-        return Err(Error::Config(match lang {
-            CliLang::Zh => format!(
+        return Err(Error::config(
+            format!(
                 "配置文件已存在：{}（如需覆盖请使用 --force）",
                 path.display()
             ),
-            CliLang::En => format!(
+            format!(
                 "Config file already exists: {} (use --force to overwrite)",
                 path.display()
             ),
-        }));
+        ));
     }
     write_new_file(&path, config_template(lang).as_bytes())?;
     println!(
@@ -96,8 +96,12 @@ fn run_list(lang: CliLang) -> Result<()> {
 
 fn run_get(key: &str, _lang: CliLang) -> Result<()> {
     let cfg = Config::load()?;
-    let value = get_config_value(&cfg, key)?
-        .ok_or_else(|| Error::Config(format!("配置项不存在：{key}")))?;
+    let value = get_config_value(&cfg, key)?.ok_or_else(|| {
+        Error::config(
+            format!("配置项不存在：{key}"),
+            format!("Config entry does not exist: {key}"),
+        )
+    })?;
     if is_secret_path(&cfg, key) {
         println!("\"***\"");
     } else {
@@ -117,7 +121,10 @@ fn run_unset(key: &str, _lang: CliLang) -> Result<()> {
     let mut cfg = Config::load()?;
     let removed = unset_config_value(&mut cfg, key)?;
     if !removed {
-        return Err(Error::Config(format!("配置项不存在：{key}")));
+        return Err(Error::config(
+            format!("配置项不存在：{key}"),
+            format!("Config entry does not exist: {key}"),
+        ));
     }
     cfg.save()?;
     Ok(())
@@ -137,21 +144,27 @@ fn run_edit(lang: CliLang) -> Result<()> {
     });
     let mut parts = editor.split_whitespace();
     let Some(program) = parts.next() else {
-        return Err(Error::Config("EDITOR 为空".to_string()));
+        return Err(Error::config("EDITOR 为空", "EDITOR is empty"));
     };
     let status = Command::new(program)
         .args(parts)
         .arg(&path)
         .status()
-        .map_err(|e| Error::Io(format!("启动编辑器 {program} 失败：{e}")))?;
+        .map_err(|e| {
+            Error::io(
+                format!("启动编辑器 {program} 失败：{e}"),
+                format!("Failed to launch editor {program}: {e}"),
+            )
+        })?;
     if !status.success() {
-        return Err(Error::Io(format!(
-            "编辑器退出状态异常：{}",
-            status
-                .code()
-                .map(|c| c.to_string())
-                .unwrap_or_else(|| "signal".into())
-        )));
+        let code = status
+            .code()
+            .map(|c| c.to_string())
+            .unwrap_or_else(|| "signal".into());
+        return Err(Error::io(
+            format!("编辑器退出状态异常：{code}"),
+            format!("Editor exited with an abnormal status: {code}"),
+        ));
     }
     // 编辑后校验，但绝不覆盖用户的文件
     Config::load_from(&path)?;
@@ -186,7 +199,12 @@ fn write_new_file(path: &Path, content: &[u8]) -> Result<()> {
 // ------------------------------------------------------------ 配置项访问
 
 fn config_to_value(cfg: &Config) -> Result<toml::Value> {
-    toml::Value::try_from(cfg).map_err(|e| Error::Config(format!("序列化配置失败：{e}")))
+    toml::Value::try_from(cfg).map_err(|e| {
+        Error::config(
+            format!("序列化配置失败：{e}"),
+            format!("Failed to serialize config: {e}"),
+        )
+    })
 }
 
 fn flatten_config(cfg: &Config, out: &mut Vec<(String, toml::Value)>) {
@@ -226,7 +244,10 @@ fn get_config_value(cfg: &Config, key: &str) -> Result<Option<toml::Value>> {
     let mut current = &root;
     for segment in key.split('.') {
         if segment.is_empty() {
-            return Err(Error::Config(format!("配置路径非法：{key}")));
+            return Err(Error::config(
+                format!("配置路径非法：{key}"),
+                format!("Invalid config path: {key}"),
+            ));
         }
         let Some(next) = current.get(segment) else {
             return Ok(None);
@@ -300,31 +321,38 @@ fn parse_bool(key: &str, value: &str) -> Result<bool> {
     match value.trim().to_ascii_lowercase().as_str() {
         "true" => Ok(true),
         "false" => Ok(false),
-        _ => Err(Error::Config(format!(
-            "配置项 {key} 需要布尔值 true / false，当前为 {value:?}"
-        ))),
+        _ => Err(Error::config(
+            format!("配置项 {key} 需要布尔值 true / false，当前为 {value:?}"),
+            format!("Config entry {key} requires a boolean true / false, got {value:?}"),
+        )),
     }
 }
 
 fn parse_u32(key: &str, value: &str) -> Result<u32> {
-    value
-        .trim()
-        .parse::<u32>()
-        .map_err(|_| Error::Config(format!("配置项 {key} 需要非负整数，当前为 {value:?}")))
+    value.trim().parse::<u32>().map_err(|_| {
+        Error::config(
+            format!("配置项 {key} 需要非负整数，当前为 {value:?}"),
+            format!("Config entry {key} requires a non-negative integer, got {value:?}"),
+        )
+    })
 }
 
 fn parse_u64(key: &str, value: &str) -> Result<u64> {
-    value
-        .trim()
-        .parse::<u64>()
-        .map_err(|_| Error::Config(format!("配置项 {key} 需要非负整数，当前为 {value:?}")))
+    value.trim().parse::<u64>().map_err(|_| {
+        Error::config(
+            format!("配置项 {key} 需要非负整数，当前为 {value:?}"),
+            format!("Config entry {key} requires a non-negative integer, got {value:?}"),
+        )
+    })
 }
 
 fn parse_f64(key: &str, value: &str) -> Result<f64> {
-    value
-        .trim()
-        .parse::<f64>()
-        .map_err(|_| Error::Config(format!("配置项 {key} 需要数字，当前为 {value:?}")))
+    value.trim().parse::<f64>().map_err(|_| {
+        Error::config(
+            format!("配置项 {key} 需要数字，当前为 {value:?}"),
+            format!("Config entry {key} requires a number, got {value:?}"),
+        )
+    })
 }
 
 fn parse_engine_param(
@@ -334,25 +362,32 @@ fn parse_engine_param(
     raw: &str,
 ) -> Result<toml::Value> {
     let Some(engine) = cfg.engines.get(engine_id) else {
-        return Err(Error::Config(format!(
-            "引擎不存在：{engine_id}（请先设置 engines.{engine_id}.template）"
-        )));
+        return Err(Error::config(
+            format!("引擎不存在：{engine_id}（请先设置 engines.{engine_id}.template）"),
+            format!("Engine does not exist: {engine_id} (set engines.{engine_id}.template first)"),
+        ));
     };
     let template = resolve_template(&engine.template, &cfg.templates)?;
     let Some(spec) = template.params.get(param) else {
-        return Err(Error::Config(format!(
-            "模板 {} 未声明参数 {param}",
-            template.id()
-        )));
+        return Err(Error::config(
+            format!("模板 {} 未声明参数 {param}", template.id()),
+            format!(
+                "Template {} does not declare parameter {param}",
+                template.id()
+            ),
+        ));
     };
     let value = match spec.kind {
         ParamKind::Text | ParamKind::Secret => toml::Value::String(raw.to_string()),
         ParamKind::Select => {
             if !spec.options.iter().any(|o| o == raw) {
-                return Err(Error::Config(format!(
-                    "参数 {param} 可选值为 {:?}，当前为 {raw:?}",
-                    spec.options
-                )));
+                return Err(Error::config(
+                    format!("参数 {param} 可选值为 {:?}，当前为 {raw:?}", spec.options),
+                    format!(
+                        "Parameter {param} options are {:?}, got {raw:?}",
+                        spec.options
+                    ),
+                ));
             }
             toml::Value::String(raw.to_string())
         }
@@ -363,9 +398,10 @@ fn parse_engine_param(
             } else if let Ok(f) = raw.trim().parse::<f64>() {
                 toml::Value::Float(f)
             } else {
-                return Err(Error::Config(format!(
-                    "参数 {param} 需要数字，当前为 {raw:?}"
-                )));
+                return Err(Error::config(
+                    format!("参数 {param} 需要数字，当前为 {raw:?}"),
+                    format!("Parameter {param} requires a number, got {raw:?}"),
+                ));
             }
         }
     };
@@ -375,7 +411,10 @@ fn parse_engine_param(
 fn set_config_value(cfg: &mut Config, key: &str, value: &str) -> Result<()> {
     let segments: Vec<&str> = key.split('.').collect();
     if segments.iter().any(|s| s.is_empty()) {
-        return Err(Error::Config(format!("配置路径非法：{key}")));
+        return Err(Error::config(
+            format!("配置路径非法：{key}"),
+            format!("Invalid config path: {key}"),
+        ));
     }
     match segments.as_slice() {
         ["general", "default_engine"] => {
@@ -396,7 +435,10 @@ fn set_config_value(cfg: &mut Config, key: &str, value: &str) -> Result<()> {
                 .and_then(|table: toml::Table| table.get("v").cloned())
                 .and_then(|v| v.try_into().ok())
                 .ok_or_else(|| {
-                    Error::Config(format!("字体来源非法：{value:?}（auto/custom/embedded）"))
+                    Error::config(
+                        format!("字体来源非法：{value:?}（auto/custom/embedded）"),
+                        format!("Invalid font source: {value:?} (auto/custom/embedded)"),
+                    )
                 })?;
             cfg.ui.font.source = Some(source);
         }
@@ -425,16 +467,20 @@ fn set_config_value(cfg: &mut Config, key: &str, value: &str) -> Result<()> {
         ["history", "retention_days"] => cfg.history.retention_days = Some(parse_u32(key, value)?),
         ["engines", id, "template"] => {
             if value.trim().is_empty() {
-                return Err(Error::Config("引擎 template 不能为空".to_string()));
+                return Err(Error::config(
+                    "引擎 template 不能为空",
+                    "Engine template cannot be empty",
+                ));
             }
             let engine = cfg.engines.entry((*id).to_string()).or_default();
             engine.template = value.to_string();
         }
         ["engines", id, "name"] => {
             let engine = cfg.engines.get_mut(*id).ok_or_else(|| {
-                Error::Config(format!(
-                    "引擎不存在：{id}（请先设置 engines.{id}.template）"
-                ))
+                Error::config(
+                    format!("引擎不存在：{id}（请先设置 engines.{id}.template）"),
+                    format!("Engine does not exist: {id} (set engines.{id}.template first)"),
+                )
             })?;
             engine.name = if value.is_empty() {
                 None
@@ -451,11 +497,17 @@ fn set_config_value(cfg: &mut Config, key: &str, value: &str) -> Result<()> {
                 .insert((*param).to_string(), parsed);
         }
         ["templates", ..] => {
-            return Err(Error::Config(
-                "自定义模板是复合 TOML 结构，请使用 config edit 或 GUI 设置页编辑".to_string(),
+            return Err(Error::config(
+                "自定义模板是复合 TOML 结构，请使用 config edit 或 GUI 设置页编辑",
+                "Custom templates are nested TOML tables; use config edit or the GUI Settings page",
             ));
         }
-        _ => return Err(Error::Config(format!("未知或不支持写入的配置项：{key}"))),
+        _ => {
+            return Err(Error::config(
+                format!("未知或不支持写入的配置项：{key}"),
+                format!("Unknown or unsupported config entry to set: {key}"),
+            ))
+        }
     }
     cfg.validate()?;
     Ok(())
@@ -464,7 +516,10 @@ fn set_config_value(cfg: &mut Config, key: &str, value: &str) -> Result<()> {
 fn unset_config_value(cfg: &mut Config, key: &str) -> Result<bool> {
     let segments: Vec<&str> = key.split('.').collect();
     if segments.iter().any(|s| s.is_empty()) {
-        return Err(Error::Config(format!("配置路径非法：{key}")));
+        return Err(Error::config(
+            format!("配置路径非法：{key}"),
+            format!("Invalid config path: {key}"),
+        ));
     }
     let removed = match segments.as_slice() {
         ["general", "default_engine"] => cfg.general.default_engine.take().is_some(),
@@ -517,11 +572,17 @@ fn unset_config_value(cfg: &mut Config, key: &str) -> Result<bool> {
             .unwrap_or(false),
         ["templates", id] => cfg.templates.shift_remove(*id).is_some(),
         ["templates", ..] => {
-            return Err(Error::Config(
-                "请使用 config edit 或在 GUI 中编辑自定义模板".to_string(),
+            return Err(Error::config(
+                "请使用 config edit 或在 GUI 中编辑自定义模板",
+                "Use config edit or the GUI to edit custom templates",
             ));
         }
-        _ => return Err(Error::Config(format!("未知或不支持清除的配置项：{key}"))),
+        _ => {
+            return Err(Error::config(
+                format!("未知或不支持清除的配置项：{key}"),
+                format!("Unknown or unsupported config entry to unset: {key}"),
+            ))
+        }
     };
     if removed {
         cfg.validate()?;

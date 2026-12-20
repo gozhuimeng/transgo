@@ -88,11 +88,18 @@ impl ProviderEngine {
         timeout: Duration,
     ) -> Result<ProcessedResponse> {
         if !self.is_configured() {
-            return Err(Error::Config(format!(
-                "引擎 {} 未配置，缺少必填参数：{}",
-                self.id,
-                self.missing_required().join(", ")
-            )));
+            return Err(Error::config(
+                format!(
+                    "引擎 {} 未配置，缺少必填参数：{}",
+                    self.id,
+                    self.missing_required().join(", ")
+                ),
+                format!(
+                    "Engine {} is not configured; missing required parameters: {}",
+                    self.id,
+                    self.missing_required().join(", ")
+                ),
+            ));
         }
         let request = self.template.build_request(&self.params, input)?;
         let response = self.transport.send(&request, timeout)?;
@@ -155,44 +162,77 @@ impl EngineRegistry {
         to: &str,
     ) -> Result<&ProviderEngine> {
         if let Some(id) = requested_engine {
-            let engine = self
-                .get(id)
-                .ok_or_else(|| Error::Config(format!("未知引擎：{id}")))?;
+            let engine = self.get(id).ok_or_else(|| {
+                Error::config(format!("未知引擎：{id}"), format!("Unknown engine: {id}"))
+            })?;
             if !engine.is_configured() {
-                return Err(Error::Config(format!(
-                    "引擎 {} 未配置，缺少必填参数：{}",
-                    id,
-                    engine.missing_required().join(", ")
-                )));
+                return Err(Error::config(
+                    format!(
+                        "引擎 {} 未配置，缺少必填参数：{}",
+                        id,
+                        engine.missing_required().join(", ")
+                    ),
+                    format!(
+                        "Engine {} is not configured; missing required parameters: {}",
+                        id,
+                        engine.missing_required().join(", ")
+                    ),
+                ));
             }
             if !engine.supports(from, to) {
-                return Err(Error::Unsupported(format!(
-                    "引擎 {} 不支持该语向（{} → {}）",
-                    id,
-                    from.unwrap_or("auto"),
-                    to
-                )));
+                return Err(Error::unsupported(
+                    format!(
+                        "引擎 {} 不支持该语向（{} → {}）",
+                        id,
+                        from.unwrap_or("auto"),
+                        to
+                    ),
+                    format!(
+                        "Engine {} does not support language pair ({} → {})",
+                        id,
+                        from.unwrap_or("auto"),
+                        to
+                    ),
+                ));
             }
             return Ok(engine);
         }
         if let Some(id) = default_engine {
-            let engine = self
-                .get(id)
-                .ok_or_else(|| Error::Config(format!("默认引擎不存在：{id}")))?;
+            let engine = self.get(id).ok_or_else(|| {
+                Error::config(
+                    format!("默认引擎不存在：{id}"),
+                    format!("Default engine does not exist: {id}"),
+                )
+            })?;
             if !engine.is_configured() {
-                return Err(Error::Config(format!(
-                    "默认引擎 {} 未配置，缺少必填参数：{}",
-                    id,
-                    engine.missing_required().join(", ")
-                )));
+                return Err(Error::config(
+                    format!(
+                        "默认引擎 {} 未配置，缺少必填参数：{}",
+                        id,
+                        engine.missing_required().join(", ")
+                    ),
+                    format!(
+                        "Default engine {} is not configured; missing required parameters: {}",
+                        id,
+                        engine.missing_required().join(", ")
+                    ),
+                ));
             }
             if !engine.supports(from, to) {
-                return Err(Error::Unsupported(format!(
-                    "默认引擎 {} 不支持该语向（{} → {}）",
-                    id,
-                    from.unwrap_or("auto"),
-                    to
-                )));
+                return Err(Error::unsupported(
+                    format!(
+                        "默认引擎 {} 不支持该语向（{} → {}）",
+                        id,
+                        from.unwrap_or("auto"),
+                        to
+                    ),
+                    format!(
+                        "Default engine {} does not support language pair ({} → {})",
+                        id,
+                        from.unwrap_or("auto"),
+                        to
+                    ),
+                ));
             }
             return Ok(engine);
         }
@@ -208,16 +248,30 @@ impl EngineRegistry {
             if engine.is_configured() {
                 return Ok(engine);
             }
-            return Err(Error::Config(format!(
-                "引擎 {} 未配置，缺少必填参数：{}",
-                engine.id,
-                engine.missing_required().join(", ")
-            )));
+            return Err(Error::config(
+                format!(
+                    "引擎 {} 未配置，缺少必填参数：{}",
+                    engine.id,
+                    engine.missing_required().join(", ")
+                ),
+                format!(
+                    "Engine {} is not configured; missing required parameters: {}",
+                    engine.id,
+                    engine.missing_required().join(", ")
+                ),
+            ));
         }
-        Err(Error::Unsupported(format!(
-            "没有可用的引擎支持语向（{} → {}）",
-            from.unwrap_or("auto"),
-            to
-        )))
+        Err(Error::unsupported(
+            format!(
+                "没有可用的引擎支持语向（{} → {}）",
+                from.unwrap_or("auto"),
+                to
+            ),
+            format!(
+                "No available engine supports language pair ({} → {})",
+                from.unwrap_or("auto"),
+                to
+            ),
+        ))
     }
 }

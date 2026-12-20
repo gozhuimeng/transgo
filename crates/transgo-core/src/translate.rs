@@ -57,11 +57,15 @@ impl Translator {
     ) -> Result<Translation> {
         let text = request.text.as_str();
         if text.trim().is_empty() {
-            return Err(Error::Config("待翻译文本为空".to_string()));
+            return Err(Error::config(
+                "待翻译文本为空",
+                "Text to translate is empty",
+            ));
         }
 
-        let from = normalize_optional_lang(request.from.as_deref(), "源语种")?;
-        let requested_to = normalize_optional_lang(request.to.as_deref(), "目标语种")?;
+        let from = normalize_optional_lang(request.from.as_deref(), "源语种", "source language")?;
+        let requested_to =
+            normalize_optional_lang(request.to.as_deref(), "目标语种", "target language")?;
         let target =
             requested_to.unwrap_or_else(|| detect::auto_target(text, &self.config.default_lang()));
         let instruction = request
@@ -139,7 +143,11 @@ impl Translator {
 }
 
 /// `None` / 空串 / `"auto"` → `None`；其余必须为合法语种代码。
-fn normalize_optional_lang(raw: Option<&str>, field: &str) -> Result<Option<String>> {
+fn normalize_optional_lang(
+    raw: Option<&str>,
+    field_zh: &str,
+    field_en: &str,
+) -> Result<Option<String>> {
     let Some(raw) = raw else {
         return Ok(None);
     };
@@ -147,8 +155,12 @@ fn normalize_optional_lang(raw: Option<&str>, field: &str) -> Result<Option<Stri
     if trimmed.is_empty() || trimmed.eq_ignore_ascii_case("auto") {
         return Ok(None);
     }
-    let normalized = lang::normalize(trimmed)
-        .ok_or_else(|| Error::Config(format!("{field}代码非法：{raw:?}")))?;
+    let normalized = lang::normalize(trimmed).ok_or_else(|| {
+        Error::config(
+            format!("{field_zh}代码非法：{raw:?}"),
+            format!("Invalid {field_en} code: {raw:?}"),
+        )
+    })?;
     if normalized == "auto" {
         Ok(None)
     } else {
@@ -162,19 +174,24 @@ mod tests {
 
     #[test]
     fn normalize_optional_lang_cases() {
-        assert_eq!(normalize_optional_lang(None, "目标语种").unwrap(), None);
         assert_eq!(
-            normalize_optional_lang(Some("auto"), "目标语种").unwrap(),
+            normalize_optional_lang(None, "目标语种", "target language").unwrap(),
             None
         );
         assert_eq!(
-            normalize_optional_lang(Some("  "), "目标语种").unwrap(),
+            normalize_optional_lang(Some("auto"), "目标语种", "target language").unwrap(),
             None
         );
         assert_eq!(
-            normalize_optional_lang(Some("zh-CN"), "目标语种").unwrap(),
+            normalize_optional_lang(Some("  "), "目标语种", "target language").unwrap(),
+            None
+        );
+        assert_eq!(
+            normalize_optional_lang(Some("zh-CN"), "目标语种", "target language").unwrap(),
             Some("zh".to_string())
         );
-        assert!(normalize_optional_lang(Some("not-a-lang!"), "目标语种").is_err());
+        assert!(
+            normalize_optional_lang(Some("not-a-lang!"), "目标语种", "target language").is_err()
+        );
     }
 }

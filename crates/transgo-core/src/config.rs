@@ -25,14 +25,23 @@ pub fn config_path() -> Result<PathBuf> {
             return Ok(PathBuf::from(value));
         }
     }
-    let base =
-        dirs::config_dir().ok_or_else(|| Error::Config("无法确定平台配置目录".to_string()))?;
+    let base = dirs::config_dir().ok_or_else(|| {
+        Error::config(
+            "无法确定平台配置目录",
+            "Unable to determine the platform config directory",
+        )
+    })?;
     Ok(base.join(APP_DIR_NAME).join(CONFIG_FILE_NAME))
 }
 
 /// 应用数据目录（历史数据库、字体包等）。
 pub fn data_dir() -> Result<PathBuf> {
-    let base = dirs::data_dir().ok_or_else(|| Error::Config("无法确定平台数据目录".to_string()))?;
+    let base = dirs::data_dir().ok_or_else(|| {
+        Error::config(
+            "无法确定平台数据目录",
+            "Unable to determine the platform data directory",
+        )
+    })?;
     Ok(base.join(APP_DIR_NAME))
 }
 
@@ -412,14 +421,17 @@ impl Config {
             Ok(raw) => raw,
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => return Ok(Self::default()),
             Err(err) => {
-                return Err(Error::Config(format!(
-                    "读取配置 {} 失败：{err}",
-                    path.display()
-                )))
+                return Err(Error::config(
+                    format!("读取配置 {} 失败：{err}", path.display()),
+                    format!("Failed to read config {}: {err}", path.display()),
+                ))
             }
         };
         let config = Self::from_toml_str(&raw).map_err(|err| match err {
-            Error::Config(msg) => Error::Config(format!("配置文件 {}：{msg}", path.display())),
+            Error::Config(msg) => Error::config(
+                format!("配置文件 {}：{}", path.display(), msg.zh),
+                format!("Config file {}: {}", path.display(), msg.en),
+            ),
             other => other,
         })?;
         config.validate()?;
@@ -430,16 +442,24 @@ impl Config {
         if raw.trim().is_empty() {
             return Ok(Self::default());
         }
-        let config: Config =
-            toml::from_str(raw).map_err(|err| Error::Config(format!("解析 TOML 失败：{err}")))?;
+        let config: Config = toml::from_str(raw).map_err(|err| {
+            Error::config(
+                format!("解析 TOML 失败：{err}"),
+                format!("Failed to parse TOML: {err}"),
+            )
+        })?;
         config.validate()?;
         Ok(config)
     }
 
     pub fn to_toml_string(&self) -> Result<String> {
         self.validate()?;
-        toml::to_string_pretty(self)
-            .map_err(|err| Error::Config(format!("序列化 TOML 失败：{err}")))
+        toml::to_string_pretty(self).map_err(|err| {
+            Error::config(
+                format!("序列化 TOML 失败：{err}"),
+                format!("Failed to serialize TOML: {err}"),
+            )
+        })
     }
 
     /// 校验全部字段取值范围与枚举值。
@@ -447,25 +467,30 @@ impl Config {
         // general
         if let Some(target) = &self.general.target_lang {
             if lang::normalize(target).is_none() {
-                return Err(Error::Config(format!(
-                    "general.target_lang 取值非法：{target:?}"
-                )));
+                return Err(Error::config(
+                    format!("general.target_lang 取值非法：{target:?}"),
+                    format!("Invalid value for general.target_lang: {target:?}"),
+                ));
             }
         }
         if let Some(default_lang) = &self.general.default_lang {
             match lang::normalize(default_lang).as_deref() {
                 Some("zh") | Some("en") => {}
                 _ => {
-                    return Err(Error::Config(format!(
-                        "general.default_lang 只支持 zh 或 en，当前为 {default_lang:?}"
-                    )))
+                    return Err(Error::config(
+                        format!("general.default_lang 只支持 zh 或 en，当前为 {default_lang:?}"),
+                        format!(
+                            "general.default_lang only supports zh or en, got {default_lang:?}"
+                        ),
+                    ))
                 }
             }
         }
         if let Some(timeout) = self.general.timeout_secs {
             if !(1..=120).contains(&timeout) {
-                return Err(Error::Config(
-                    "general.timeout_secs 必须在 1–120 秒之间".to_string(),
+                return Err(Error::config(
+                    "general.timeout_secs 必须在 1–120 秒之间",
+                    "general.timeout_secs must be between 1 and 120 seconds",
                 ));
             }
         }
@@ -473,22 +498,25 @@ impl Config {
         // ui
         if let Some(value) = &self.ui.lang {
             if !matches!(value.as_str(), "zh" | "en" | "system") {
-                return Err(Error::Config(format!(
-                    "ui.lang 只支持 zh / en / system，当前为 {value:?}"
-                )));
+                return Err(Error::config(
+                    format!("ui.lang 只支持 zh / en / system，当前为 {value:?}"),
+                    format!("ui.lang only supports zh / en / system, got {value:?}"),
+                ));
             }
         }
         if let Some(value) = &self.ui.theme {
             if !matches!(value.as_str(), "light" | "dark" | "system") {
-                return Err(Error::Config(format!(
-                    "ui.theme 只支持 light / dark / system，当前为 {value:?}"
-                )));
+                return Err(Error::config(
+                    format!("ui.theme 只支持 light / dark / system，当前为 {value:?}"),
+                    format!("ui.theme only supports light / dark / system, got {value:?}"),
+                ));
             }
         }
         if let Some(scale) = self.ui.font.scale {
             if !(80..=150).contains(&scale) {
-                return Err(Error::Config(
-                    "ui.font.scale 必须在 80–150 之间".to_string(),
+                return Err(Error::config(
+                    "ui.font.scale 必须在 80–150 之间",
+                    "ui.font.scale must be between 80 and 150",
                 ));
             }
         }
@@ -496,24 +524,27 @@ impl Config {
         // window
         if let Some(width) = self.window.width {
             if !(340..=900).contains(&width) {
-                return Err(Error::Config(
-                    "window.width 必须在 340–900 之间".to_string(),
+                return Err(Error::config(
+                    "window.width 必须在 340–900 之间",
+                    "window.width must be between 340 and 900",
                 ));
             }
         }
         if let Some(height) = self.window.height {
             if !(480..=1000).contains(&height) {
-                return Err(Error::Config(
-                    "window.height 必须在 480–1000 之间".to_string(),
+                return Err(Error::config(
+                    "window.height 必须在 480–1000 之间",
+                    "window.height must be between 480 and 1000",
                 ));
             }
         }
         if let Some(zoom) = self.window.zoom {
             let allowed = [0.9, 1.0, 1.1, 1.25, 1.5];
             if !allowed.iter().any(|z| (z - zoom).abs() < 1e-9) {
-                return Err(Error::Config(format!(
-                    "window.zoom 只支持 0.9 / 1.0 / 1.1 / 1.25 / 1.5，当前为 {zoom}"
-                )));
+                return Err(Error::config(
+                    format!("window.zoom 只支持 0.9 / 1.0 / 1.1 / 1.25 / 1.5，当前为 {zoom}"),
+                    format!("window.zoom only supports 0.9 / 1.0 / 1.1 / 1.25 / 1.5, got {zoom}"),
+                ));
             }
         }
 
@@ -524,8 +555,11 @@ impl Config {
         ] {
             if let Some(value) = value {
                 if !value.is_empty() {
-                    validate_hotkey_combination(value).map_err(|msg| {
-                        Error::Config(format!("{field} 格式非法：{msg}（当前 {value:?}）"))
+                    validate_hotkey_combination_text(value).map_err(|msg| {
+                        Error::config(
+                            format!("{field} 格式非法：{}（当前 {value:?}）", msg.zh),
+                            format!("Invalid {field}: {} (current {value:?})", msg.en),
+                        )
                     })?;
                 }
             }
@@ -534,13 +568,17 @@ impl Config {
         // history
         if let Some(max_entries) = self.history.max_entries {
             if max_entries < 10 {
-                return Err(Error::Config("history.max_entries 不能小于 10".to_string()));
+                return Err(Error::config(
+                    "history.max_entries 不能小于 10",
+                    "history.max_entries cannot be less than 10",
+                ));
             }
         }
         if let Some(days) = self.history.retention_days {
             if days < 1 {
-                return Err(Error::Config(
-                    "history.retention_days 不能小于 1".to_string(),
+                return Err(Error::config(
+                    "history.retention_days 不能小于 1",
+                    "history.retention_days cannot be less than 1",
                 ));
             }
         }
@@ -548,27 +586,36 @@ impl Config {
         // engines / templates
         for (id, engine) in &self.engines {
             if !is_valid_engine_id(id) {
-                return Err(Error::Config(format!(
-                    "引擎 id 非法：{id:?}（需匹配 [a-z0-9][a-z0-9_-]*）"
-                )));
+                return Err(Error::config(
+                    format!("引擎 id 非法：{id:?}（需匹配 [a-z0-9][a-z0-9_-]*）"),
+                    format!("Invalid engine id {id:?} (must match [a-z0-9][a-z0-9_-]*)"),
+                ));
             }
             if engine.template.trim().is_empty() {
-                return Err(Error::Config(format!("引擎 {id:?} 缺少 template 字段")));
+                return Err(Error::config(
+                    format!("引擎 {id:?} 缺少 template 字段"),
+                    format!("Engine {id:?} is missing the template field"),
+                ));
             }
             if matches!(engine.name.as_deref(), Some(name) if name.trim().is_empty()) {
-                return Err(Error::Config(format!("引擎 {id:?} 的 name 不能为空字符串")));
+                return Err(Error::config(
+                    format!("引擎 {id:?} 的 name 不能为空字符串"),
+                    format!("Engine {id:?} name cannot be empty"),
+                ));
             }
         }
         for (id, value) in &self.templates {
             if !is_valid_engine_id(id) {
-                return Err(Error::Config(format!(
-                    "模板 id 非法：{id:?}（需匹配 [a-z0-9][a-z0-9_-]*）"
-                )));
+                return Err(Error::config(
+                    format!("模板 id 非法：{id:?}（需匹配 [a-z0-9][a-z0-9_-]*）"),
+                    format!("Invalid template id {id:?} (must match [a-z0-9][a-z0-9_-]*)"),
+                ));
             }
             if !value.is_table() {
-                return Err(Error::Config(format!(
-                    "模板 {id:?} 必须是 TOML 表（[templates.{id}]）"
-                )));
+                return Err(Error::config(
+                    format!("模板 {id:?} 必须是 TOML 表（[templates.{id}]）"),
+                    format!("Template {id:?} must be a TOML table ([templates.{id}])"),
+                ));
             }
         }
         Ok(())
@@ -601,10 +648,13 @@ impl Config {
             let _ = fs::remove_file(path);
             if let Err(second) = fs::rename(&tmp, path) {
                 let _ = fs::remove_file(&tmp);
-                return Err(Error::Io(format!(
-                    "写入配置 {} 失败：{first} / {second}",
-                    path.display()
-                )));
+                return Err(Error::io(
+                    format!("写入配置 {} 失败：{first} / {second}", path.display()),
+                    format!(
+                        "Failed to write config {}: {first} / {second}",
+                        path.display()
+                    ),
+                ));
             }
         }
         #[cfg(unix)]
@@ -651,11 +701,22 @@ pub fn is_valid_engine_id(id: &str) -> bool {
     chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
 }
 
-/// 校验一组快捷键字符串（如 `Ctrl+Alt+T`）。
+/// 校验一组快捷键字符串（如 `Ctrl+Alt+T`）；返回中文错误文本以兼容既有调用。
 pub fn validate_hotkey_combination(value: &str) -> std::result::Result<(), String> {
+    validate_hotkey_combination_text(value).map_err(|msg| msg.zh)
+}
+
+/// 校验一组快捷键字符串并返回双语错误文本。
+pub fn validate_hotkey_combination_text(
+    value: &str,
+) -> std::result::Result<(), crate::error::ErrorText> {
+    use crate::error::ErrorText;
     let parts: Vec<&str> = value.split('+').map(str::trim).collect();
     if parts.is_empty() || parts.iter().any(|p| p.is_empty()) {
-        return Err("组合键不能包含空段".to_string());
+        return Err(ErrorText::new(
+            "组合键不能包含空段",
+            "Hotkey cannot contain an empty part",
+        ));
     }
     let mut modifier_count = 0;
     let mut key_count = 0;
@@ -668,19 +729,28 @@ pub fn validate_hotkey_combination(value: &str) -> std::result::Result<(), Strin
             _ => {
                 key_count += 1;
                 if key_count > 1 {
-                    return Err("只能包含一个主键".to_string());
+                    return Err(ErrorText::new(
+                        "只能包含一个主键",
+                        "Hotkey can contain only one main key",
+                    ));
                 }
                 if !is_valid_hotkey_key(&lower) {
-                    return Err(format!("无法识别的主键 {part:?}"));
+                    return Err(ErrorText::new(
+                        format!("无法识别的主键 {part:?}"),
+                        format!("Unrecognized main key {part:?}"),
+                    ));
                 }
             }
         }
     }
     if modifier_count == 0 {
-        return Err("至少需要一个修饰键（Ctrl/Alt/Shift/Meta）".to_string());
+        return Err(ErrorText::new(
+            "至少需要一个修饰键（Ctrl/Alt/Shift/Meta）",
+            "At least one modifier (Ctrl/Alt/Shift/Meta) is required",
+        ));
     }
     if key_count != 1 {
-        return Err("缺少主键".to_string());
+        return Err(ErrorText::new("缺少主键", "Missing main key"));
     }
     Ok(())
 }
@@ -962,5 +1032,27 @@ base_url = "https://api.openai.com/v1"
         assert!(validate_hotkey_combination("Ctrl+A+B").is_err());
         assert!(validate_hotkey_combination("F5").is_err());
         assert!(validate_hotkey_combination("Ctrl+??").is_err());
+    }
+}
+
+#[cfg(test)]
+mod localization_tests {
+    use super::*;
+    use crate::error::ErrorLang;
+
+    #[test]
+    fn config_validation_errors_have_english_messages() {
+        let err = Config::from_toml_str("[window]\nwidth = 10\n").unwrap_err();
+        let en = err.localized(ErrorLang::En);
+        assert!(
+            en.contains("window.width must be between 340 and 900"),
+            "{en}"
+        );
+        let zh = err.localized(ErrorLang::Zh);
+        assert!(zh.contains("window.width 必须在 340–900 之间"), "{zh}");
+
+        let hotkey = validate_hotkey_combination_text("Ctrl+A+B").unwrap_err();
+        assert_eq!(hotkey.zh, "只能包含一个主键");
+        assert_eq!(hotkey.en, "Hotkey can contain only one main key");
     }
 }

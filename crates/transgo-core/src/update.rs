@@ -94,7 +94,12 @@ pub enum UpdateOutcome {
 
 /// 解析更新清单 JSON。
 pub fn parse_manifest(raw: &str) -> Result<UpdateManifest> {
-    serde_json::from_str(raw).map_err(|err| Error::Remote(format!("更新清单格式错误：{err}")))
+    serde_json::from_str(raw).map_err(|err| {
+        Error::remote(
+            format!("更新清单格式错误：{err}"),
+            format!("Invalid update manifest format: {err}"),
+        )
+    })
 }
 
 /// 按语义化版本比较；允许前导 `v`。
@@ -110,8 +115,12 @@ fn parse_version(raw: &str) -> Result<Version> {
         .strip_prefix('v')
         .or_else(|| trimmed.strip_prefix('V'))
         .unwrap_or(trimmed);
-    Version::parse(cleaned)
-        .map_err(|err| Error::Remote(format!("版本号格式非法：{raw:?}（{err}）")))
+    Version::parse(cleaned).map_err(|err| {
+        Error::remote(
+            format!("版本号格式非法：{raw:?}（{err}）"),
+            format!("Invalid version format: {raw:?} ({err})"),
+        )
+    })
 }
 
 /// 根据清单判断是否有更新，并选出平台与包类型对应的下载项。
@@ -129,24 +138,35 @@ pub fn resolve_update(
             latest_version: latest_version.to_string(),
         });
     }
-    let assets = manifest
-        .platforms
-        .get(platform_key)
-        .ok_or_else(|| Error::Remote(format!("更新清单缺少当前平台：{platform_key}")))?;
+    let assets = manifest.platforms.get(platform_key).ok_or_else(|| {
+        Error::remote(
+            format!("更新清单缺少当前平台：{platform_key}"),
+            format!("Update manifest is missing the current platform: {platform_key}"),
+        )
+    })?;
     let asset = assets.for_package(package_type).cloned().ok_or_else(|| {
-        Error::Remote(format!(
-            "更新清单缺少当前包类型（{}）的下载项",
-            package_type.asset_key()
-        ))
+        Error::remote(
+            format!(
+                "更新清单缺少当前包类型（{}）的下载项",
+                package_type.asset_key()
+            ),
+            format!(
+                "Update manifest is missing a download for the current package type ({})",
+                package_type.asset_key()
+            ),
+        )
     })?;
     if !(asset.url.starts_with("http://") || asset.url.starts_with("https://")) {
-        return Err(Error::Remote(format!(
-            "更新清单下载地址非法：{}",
-            asset.url
-        )));
+        return Err(Error::remote(
+            format!("更新清单下载地址非法：{}", asset.url),
+            format!("Invalid download URL in update manifest: {}", asset.url),
+        ));
     }
     if asset.sha256.trim().is_empty() {
-        return Err(Error::Remote("更新清单缺少 SHA-256".to_string()));
+        return Err(Error::remote(
+            "更新清单缺少 SHA-256",
+            "Update manifest is missing SHA-256",
+        ));
     }
     Ok(UpdateOutcome::Available(UpdateAvailable {
         current_version: current.to_string(),
@@ -169,10 +189,10 @@ pub fn check_for_update(
     let request = HttpRequest::get(manifest_url);
     let response = transport.send(&request, timeout)?;
     if !(200..=299).contains(&response.status) {
-        return Err(Error::Remote(format!(
-            "检查更新失败：HTTP {}",
-            response.status
-        )));
+        return Err(Error::remote(
+            format!("检查更新失败：HTTP {}", response.status),
+            format!("Update check failed: HTTP {}", response.status),
+        ));
     }
     let manifest = parse_manifest(&response.body)?;
     resolve_update(&manifest, current_version, platform_key, package_type)

@@ -56,7 +56,7 @@
 | `ui.font.path` | string | 省略 | `source = "custom"` 时的字体文件路径，支持 `~` 展开；缺失或不可读时回退 `auto` 并提示；可选 `selected_font` 的展示名由文件名生成。`source` 不是 `custom` 时不写入 |
 | `ui.font.scale` | integer | `100` | 百分比，范围 80–150 |
 
-说明：不扫描全量系统字体。`auto` 仅在固定候选路径中查找常用中文字体；`custom` 只读取 `path` 指向的单文件；`embedded` 使用构建时内嵌的精简字体子集。
+说明：不扫描全量系统字体。`auto` 仅在固定候选路径中查找常用中文字体；`custom` 只读取 `path` 指向的单文件；`embedded` 使用构建时内嵌的精简字体子集。若选中 `.ttc` 字体集合，加载器会读取字体名称表优先选择简体中文字面（如 Noto Sans CJK SC、Microsoft YaHei、SimSun 等），无明确匹配时回退到第 0 个 face。
 
 ### 3.3 `[window]`
 

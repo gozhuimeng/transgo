@@ -130,7 +130,7 @@ fn main() -> ExitCode {
     match run(cli, lang) {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
-            eprintln!("transgo: {err}");
+            eprintln!("transgo: {}", err.localized(lang.core_error_lang()));
             ExitCode::from(err.exit_code())
         }
     }
@@ -187,7 +187,7 @@ fn restore_sigpipe() {}
 // ------------------------------------------------------------------ translate
 
 fn run_translate(args: TranslateArgs, lang: CliLang) -> Result<()> {
-    let text = collect_text(&args.text, lang)?;
+    let text = collect_text(&args.text)?;
     let config = Config::load()?;
     let translator = Translator::new(config)?;
     let request = Request {
@@ -209,8 +209,12 @@ fn run_translate(args: TranslateArgs, lang: CliLang) -> Result<()> {
             "to": translation.to,
             "elapsed_ms": elapsed_ms,
         });
-        let text = serde_json::to_string(&value)
-            .map_err(|e| Error::Io(format!("序列化 JSON 失败：{e}")))?;
+        let text = serde_json::to_string(&value).map_err(|e| {
+            Error::io(
+                format!("序列化 JSON 失败：{e}"),
+                format!("Failed to serialize JSON: {e}"),
+            )
+        })?;
         println!("{text}");
     } else {
         println!("{}", translation.text);
@@ -248,34 +252,28 @@ fn run_translate(args: TranslateArgs, lang: CliLang) -> Result<()> {
     Ok(())
 }
 
-fn collect_text(args: &[String], lang: CliLang) -> Result<String> {
+fn collect_text(args: &[String]) -> Result<String> {
     let read_stdin = args.is_empty() || (args.len() == 1 && args[0] == "-");
     if read_stdin {
         let stdin = std::io::stdin();
         if stdin.is_terminal() {
-            return Err(Error::Config(
-                tr(
-                    lang,
-                    "未提供待翻译文本（请传参数或通过 stdin 输入）",
-                    "No text to translate (pass text or pipe via stdin)",
-                )
-                .to_string(),
+            return Err(Error::config(
+                "未提供待翻译文本（请传参数或通过 stdin 输入）",
+                "No text to translate (pass text or pipe via stdin)",
             ));
         }
         let mut buffer = String::new();
-        stdin
-            .lock()
-            .read_to_string(&mut buffer)
-            .map_err(|e| Error::Io(format!("读取 stdin 失败：{e}")))?;
+        stdin.lock().read_to_string(&mut buffer).map_err(|e| {
+            Error::io(
+                format!("读取 stdin 失败：{e}"),
+                format!("Failed to read stdin: {e}"),
+            )
+        })?;
         let trimmed = buffer.trim_end_matches(['\r', '\n']);
         if trimmed.trim().is_empty() {
-            return Err(Error::Config(
-                tr(
-                    lang,
-                    "stdin 没有可翻译的文本",
-                    "No translatable text on stdin",
-                )
-                .to_string(),
+            return Err(Error::config(
+                "stdin 没有可翻译的文本",
+                "No translatable text on stdin",
             ));
         }
         Ok(trimmed.to_string())
@@ -312,16 +310,18 @@ fn run_engines(args: EnginesArgs, lang: CliLang) -> Result<()> {
                 Err(err) => {
                     failures += 1;
                     let status = tr(lang, "失败", "FAILED");
-                    println!("{id} ({name}): {status}: {err}");
+                    println!(
+                        "{id} ({name}): {status}: {}",
+                        err.localized(lang.core_error_lang())
+                    );
                 }
             }
         }
         if failures > 0 {
-            return Err(Error::Remote(if lang == CliLang::Zh {
-                format!("{failures} 个引擎测试失败")
-            } else {
-                format!("{failures} engine test(s) failed")
-            }));
+            return Err(Error::remote(
+                format!("{failures} 个引擎测试失败"),
+                format!("{failures} engine test(s) failed"),
+            ));
         }
         return Ok(());
     }
@@ -422,8 +422,12 @@ fn run_lang(args: LangArgs, lang: CliLang) -> Result<()> {
         let template = if let Some(engine) = config.engines.get(engine_id) {
             resolve_template(&engine.template, &config.templates)?
         } else {
-            resolve_template(engine_id, &config.templates)
-                .map_err(|_| Error::Config(format!("未知引擎或模板：{engine_id}")))?
+            resolve_template(engine_id, &config.templates).map_err(|_| {
+                Error::config(
+                    format!("未知引擎或模板：{engine_id}"),
+                    format!("Unknown engine or template: {engine_id}"),
+                )
+            })?
         };
         template.allowed_languages.clone()
     } else {
@@ -467,39 +471,35 @@ fn gui_binary_name() -> &'static str {
     }
 }
 
-fn launch_gui(clip: bool, lang: CliLang) -> Result<()> {
+fn launch_gui(clip: bool, _lang: CliLang) -> Result<()> {
     let current = std::env::current_exe().map_err(|e| {
-        Error::Io(format!(
-            "{} {e}",
-            tr(
-                lang,
-                "无法定位当前程序路径：",
-                "Cannot locate current executable:"
-            )
-        ))
+        Error::io(
+            format!("无法定位当前程序路径：{e}"),
+            format!("Cannot locate current executable: {e}"),
+        )
     })?;
     let gui = current.with_file_name(gui_binary_name());
     if !gui.exists() {
-        return Err(Error::Config(format!(
-            "{} {}（{}）",
-            tr(lang, "未找到 GUI 可执行文件：", "GUI executable not found:"),
-            gui.display(),
-            tr(
-                lang,
-                "开发环境请先构建 transgo-gui",
-                "build transgo-gui first in dev"
+        return Err(Error::config(
+            format!(
+                "未找到 GUI 可执行文件：{}（开发环境请先构建 transgo-gui）",
+                gui.display()
             ),
-        )));
+            format!(
+                "GUI executable not found: {} (build transgo-gui first in dev)",
+                gui.display()
+            ),
+        ));
     }
     let mut command = ProcessCommand::new(&gui);
     if clip {
         command.arg("--clip");
     }
     command.spawn().map(|_| ()).map_err(|e| {
-        Error::Io(format!(
-            "{}：{e}",
-            tr(lang, "启动 GUI 失败", "Failed to launch GUI")
-        ))
+        Error::io(
+            format!("启动 GUI 失败：{e}"),
+            format!("Failed to launch GUI: {e}"),
+        )
     })
 }
 
@@ -509,7 +509,11 @@ fn run_completions(shell: clap_complete::Shell, lang: CliLang) -> Result<()> {
     let mut command = localize_command(<Cli as CommandFactory>::command(), lang);
     let mut out = std::io::stdout().lock();
     clap_complete::generate(shell, &mut command, "transgo", &mut out);
-    out.flush()
-        .map_err(|e| Error::Io(format!("写入补全脚本失败：{e}")))?;
+    out.flush().map_err(|e| {
+        Error::io(
+            format!("写入补全脚本失败：{e}"),
+            format!("Failed to write completion script: {e}"),
+        )
+    })?;
     Ok(())
 }

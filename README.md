@@ -22,7 +22,7 @@
 
 ### Windows 10/11 x64
 
-- **安装版**：运行 `transgo-v0.1.0-windows-x64-*-setup.exe`，按用户安装到 `%LOCALAPPDATA%\Programs\transgo`（无需管理员权限），自动创建开始菜单快捷方式与卸载项；安装完成页可直接启动。
+- **安装版**：运行 `transgo-v0.1.0-windows-x64-*-setup.exe`，按用户安装到 `%LOCALAPPDATA%\Programs\transgo`（无需管理员权限），自动创建开始菜单快捷方式与卸载项；安装完成页可直接启动。安装向导支持简体中文 / English 语言选择，默认跟随系统语言。
 - **便携版**：解压 `transgo-v0.1.0-windows-x64-*-portable.zip` 后直接运行 `transgo-gui.exe`。配置与历史记录仍保存在 `%APPDATA%\transgo\`，升级时退出旧版本后解压替换目录即可保留。
 - **命令行与 PATH**：直接双击 `transgo.exe` 不便于输入参数。使用命令行前，请将安装目录（默认 `%LOCALAPPDATA%\Programs\transgo`）或便携版解压目录添加到 Windows 的 `PATH` 环境变量（设置 → 系统 → 关于 → 高级系统设置 → 环境变量 → 用户变量 `Path` → 编辑 → 新建），然后在新终端中运行：
 
@@ -143,12 +143,12 @@ scripts/package-linux.sh
 
 # Windows 发布包（需在 Windows 上安装 NSIS；PowerShell）
 pwsh -File scripts/package-windows.ps1
-# 生成校验文件、双变体更新清单、字体包与中文 Release Notes
+# 生成校验文件、双变体更新清单、字体包与中英双语 Release Notes
 python3 scripts/generate_release_assets.py --dist-dir dist/release --version 0.1.0
 ```
 
 - CI（`.github/workflows/ci.yml`）：Linux 与 Windows 上跑格式化检查、clippy、workspace 测试与内嵌字体特性检查。
-- 发布流程（`.github/workflows/release.yml`）：推送 `v*` 标签后构建双字体变体、Windows NSIS 安装包与便携 zip、Linux 发行包、字体包、校验文件、更新清单与中文 Release Notes，并创建 GitHub Release。
+- 发布流程（`.github/workflows/release.yml`）：推送 `v*` 标签后构建双字体变体、Windows NSIS 安装包与便携 zip、Linux 发行包、字体包、校验文件、更新清单与中英双语 Release Notes，并创建 GitHub Release。
 - 内嵌字体子集来源与许可说明见 `crates/transgo-gui/assets/`。
 
 ## 文档

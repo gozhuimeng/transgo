@@ -69,7 +69,7 @@ PY
 
 ## 4. 遗留观察与待验证项
 
-1. **TTC 字体索引**：当前测试直接使用 `NotoSansCJK-Regular.ttc` 的 face 0；生产版本需选择简体中文字面对应的 `FontData.index`，或优先使用单 face 字体/精简子集，并目视确认汉字字形与标点正常。
+1. **TTC 字体索引**：M1 测试直接使用 `NotoSansCJK-Regular.ttc` 的 face 0；后续 GUI 实现已按字体名称表优先选择简体中文字面（如 Noto Sans CJK SC 索引 2），并保留单 face 字体/精简子集方案。
 2. **WSLg 局限性**：本环境通过 WSLg 呈现窗口（测试时会在 Windows 桌面弹出窗口）；原生 Linux Wayland/X11 与 Windows 原生 GUI 启动、输入法、窗口合成延迟需另行验证。
 3. **Windows 能力尚未实现/验证**：托盘、全局快捷键、单实例、开机自启、安装包等留待后续在 Windows 环境验证。
 4. **`second_ui` 近似性**：测量的是应用层重绘往返，不包含 GPU/合成器最终上屏延迟；后续可加入真实上屏测量手段或人工体感验证。

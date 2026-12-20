@@ -72,7 +72,7 @@
 
 ### TTC 字体字形或字符集不符合预期
 
-当前读取字体集合（`.ttc`）时使用首个 face（索引 0）。如遇简体字形细节不一致，建议使用单 face 的 `.otf`/`.ttf` 文件（例如字体包内的 Noto Sans SC 子集）或完整 Noto Sans SC OTF。
+读取字体集合（`.ttc`）时会解析字体名称表，优先选择简体中文字面（如 Noto Sans CJK SC 索引 2、Microsoft YaHei、SimSun 等）；仅在无法识别名称时回退 face 0。若自定义 TTC 仍出现字形不符合预期的情况，建议使用单 face 的 `.otf`/`.ttf` 文件（例如字体包内的 Noto Sans SC 子集）或完整 Noto Sans SC OTF。
 
 ### 界面显示不全/太窄
 
@@ -168,7 +168,6 @@ GUI 历史记录保存在用户数据目录的 `history.db`（Windows `%APPDATA%
 
 ### 已知功能边界
 
-- CLI 帮助正文已中英双语，但来自 `transgo-core` 的错误详情目前为中文，英文界面下可能混入中文。
 - CLI 不写入历史记录；`config set` 不支持复杂 `[templates.<id>]` 表（请用 `config edit`/GUI）。
 - 英文界面下的核心错误文案统一、Windows 原生实机交互（托盘/快捷键/输入法）与真实 Provider Key 验收仍在后续完善。
 

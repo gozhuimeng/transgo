@@ -2203,6 +2203,8 @@ impl TransgoApp {
     }
 
     fn load_editor_builtin(&mut self) {
+        let lang = self.lang;
+        let error_lang = lang.core_error_lang();
         let Some(ed) = self.editor.as_mut() else {
             return;
         };
@@ -2212,13 +2214,17 @@ impl TransgoApp {
             ed.builtin_choice = id.clone();
         }
         let Some(src) = builtin_source(&id) else {
-            ed.template_error = Some(format!("未知内置模板：{id}"));
+            ed.template_error = Some(if lang == Lang::Zh {
+                format!("未知内置模板：{id}")
+            } else {
+                format!("Unknown built-in template: {id}")
+            });
             return;
         };
         let tpl = match ProviderTemplate::parse_str(Some(&id), src) {
             Ok(t) => t,
             Err(e) => {
-                ed.template_error = Some(e.to_string());
+                ed.template_error = Some(e.localized(error_lang));
                 return;
             }
         };
@@ -2229,19 +2235,15 @@ impl TransgoApp {
     }
 
     fn parse_editor_custom(&mut self, keep_existing: bool) {
+        let lang = self.lang;
+        let error_lang = lang.core_error_lang();
         let Some(ed) = self.editor.as_mut() else {
             return;
         };
         let trimmed = ed.template_toml.trim();
         if trimmed.is_empty() {
-            ed.template_error = Some(
-                tr(
-                    self.lang,
-                    "模板 TOML 不能为空",
-                    "Template TOML cannot be empty",
-                )
-                .to_string(),
-            );
+            ed.template_error =
+                Some(tr(lang, "模板 TOML 不能为空", "Template TOML cannot be empty").to_string());
             ed.template_id = None;
             ed.param_specs.clear();
             return;
@@ -2261,7 +2263,7 @@ impl TransgoApp {
             _ => {
                 ed.template_error = Some(
                     tr(
-                        self.lang,
+                        lang,
                         "模板 TOML 需要包含非空 id 字段",
                         "Template TOML must contain a non-empty id field",
                     )
@@ -2280,7 +2282,7 @@ impl TransgoApp {
                 refresh_editor_params(ed, &tpl, keep_existing);
             }
             Err(e) => {
-                ed.template_error = Some(e.to_string());
+                ed.template_error = Some(e.localized(error_lang));
                 ed.template_id = None;
                 ed.param_specs.clear();
             }
@@ -2292,6 +2294,7 @@ impl TransgoApp {
             return Err("no editor".to_string());
         };
         let mut base = self.config.clone();
+        let error_lang = self.lang.core_error_lang();
         let engine_id = ed.engine_id.trim().to_string();
         if !config::is_valid_engine_id(&engine_id) {
             return Err(if self.lang == Lang::Zh {
@@ -2319,8 +2322,8 @@ impl TransgoApp {
                 })?
                 .to_string();
             let value = toml::Value::Table(table);
-            let tpl =
-                ProviderTemplate::from_toml_value(Some(&id), &value).map_err(|e| e.to_string())?;
+            let tpl = ProviderTemplate::from_toml_value(Some(&id), &value)
+                .map_err(|e| e.localized(error_lang))?;
             base.templates.insert(id.clone(), value);
             template_id = id;
             template = tpl;
@@ -2329,8 +2332,15 @@ impl TransgoApp {
             if !builtin_ids().contains(&id.as_str()) {
                 id = "openai".to_string();
             }
-            let src = builtin_source(&id).ok_or_else(|| format!("未知内置模板：{id}"))?;
-            template = ProviderTemplate::parse_str(Some(&id), src).map_err(|e| e.to_string())?;
+            let src = builtin_source(&id).ok_or_else(|| {
+                if self.lang == Lang::Zh {
+                    format!("未知内置模板：{id}")
+                } else {
+                    format!("Unknown built-in template: {id}")
+                }
+            })?;
+            template =
+                ProviderTemplate::parse_str(Some(&id), src).map_err(|e| e.localized(error_lang))?;
             template_id = id;
         }
 
@@ -2360,7 +2370,11 @@ impl TransgoApp {
                 ParamKind::Text | ParamKind::Secret => toml::Value::String(raw.clone()),
                 ParamKind::Select => {
                     if !spec.options.iter().any(|o| o == &raw) {
-                        return Err(format!("参数 {name} 取值非法"));
+                        return Err(if self.lang == Lang::Zh {
+                            format!("参数 {name} 取值非法")
+                        } else {
+                            format!("Invalid value for parameter {name}")
+                        });
                     }
                     toml::Value::String(raw.clone())
                 }
@@ -2374,7 +2388,11 @@ impl TransgoApp {
                     } else if let Ok(f) = raw.trim().parse::<f64>() {
                         toml::Value::Float(f)
                     } else {
-                        return Err(format!("参数 {name} 需要数字"));
+                        return Err(if self.lang == Lang::Zh {
+                            format!("参数 {name} 需要数字")
+                        } else {
+                            format!("Parameter {name} requires a number")
+                        });
                     }
                 }
             };
@@ -2407,7 +2425,7 @@ impl TransgoApp {
                 base.templates.shift_remove(&old);
             }
         }
-        base.validate().map_err(|e| e.to_string())?;
+        base.validate().map_err(|e| e.localized(error_lang))?;
         Ok((base, engine_id))
     }
 
@@ -2438,11 +2456,12 @@ impl TransgoApp {
                     ed.test_result = None;
                 }
                 let tx = self.tx.clone();
+                let error_lang = self.lang.core_error_lang();
                 thread::spawn(move || {
                     let request = Request::new("hello").with_to("zh").with_engine(engine_id);
                     let result = Translator::new(cfg)
                         .and_then(|t| t.translate(&request))
-                        .map_err(|e| e.to_string());
+                        .map_err(|e| e.localized(error_lang));
                     let _ = tx.send(TaskEvent::EditorTest { result });
                 });
             }

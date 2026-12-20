@@ -37,8 +37,14 @@ ShowUninstDetails show
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
-!insertmacro MUI_LANGUAGE "SimpChinese"
+
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "SimpChinese"
+
+Function .onInit
+  ; Show the language chooser; NSIS preselects the system language when available.
+  !insertmacro MUI_LANGDLL_DISPLAY
+FunctionEnd
 
 Section "transgo" SecMain
   SetOutPath "$INSTDIR"

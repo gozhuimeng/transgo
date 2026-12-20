@@ -87,9 +87,10 @@ impl HttpTransport for UreqTransport {
         match result {
             Ok(response) => read_response(response.status(), response),
             Err(ureq::Error::Status(status, response)) => read_response(status, response),
-            Err(ureq::Error::Transport(err)) => {
-                Err(Error::Network(format!("请求 {} 失败：{err}", request.url)))
-            }
+            Err(ureq::Error::Transport(err)) => Err(Error::network(
+                format!("请求 {} 失败：{err}", request.url),
+                format!("Request to {} failed: {err}", request.url),
+            )),
         }
     }
 }
@@ -97,11 +98,17 @@ impl HttpTransport for UreqTransport {
 fn read_response(status: u16, response: ureq::Response) -> Result<HttpResponse> {
     let mut buf = Vec::new();
     let mut reader = response.into_reader().take((MAX_RESPONSE_BYTES + 1) as u64);
-    reader
-        .read_to_end(&mut buf)
-        .map_err(|e| Error::Network(format!("读取响应失败：{e}")))?;
+    reader.read_to_end(&mut buf).map_err(|e| {
+        Error::network(
+            format!("读取响应失败：{e}"),
+            format!("Failed to read response: {e}"),
+        )
+    })?;
     if buf.len() > MAX_RESPONSE_BYTES {
-        return Err(Error::Network("响应体过大（超过 2 MiB 上限）".to_string()));
+        return Err(Error::network(
+            "响应体过大（超过 2 MiB 上限）",
+            "Response body is too large (over 2 MiB limit)",
+        ));
     }
     Ok(HttpResponse {
         status,

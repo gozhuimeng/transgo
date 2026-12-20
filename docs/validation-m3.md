@@ -49,7 +49,7 @@
 
 ## 3. 实现决策与已知差异
 
-1. **核心错误文案英文模式**：CLI 自有帮助、参数说明与文案已双语；但来自 `transgo-core` 的错误详情仍为中文，英文界面下会混入中文错误。统一核心错误国际化留待后续。
+1. **核心错误文案英文模式**：CLI 自有帮助、参数说明与文案已双语；M3 时来自 `transgo-core` 的错误详情仍为中文，后续已补齐核心库双语错误与 CLI/GUI 本地化输出。
 2. **clap 自动生成的帮助框架文字**（`Usage/Commands/Options/Print help` 等）仍为英文默认；`about`/参数 help 已本地化。
 3. **CLI 不写历史记录**：`translate` 命令目前不写入 SQLite 历史；历史库由 core 提供，供后续接入（是否只 GUI 记录或 CLI 也记录待确认）。
 4. **`config set` 不支持复合模板**：`templates.<id>` 的表结构需通过 `config edit` 或后续 GUI 编辑；`config unset templates.<id>` 可删除。`unset engines.<id>.template` 会删除整个引擎实例以避免留下无效引擎。

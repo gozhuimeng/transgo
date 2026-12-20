@@ -565,5 +565,25 @@ fn config_english_help_and_error_smoke() {
     std::fs::write(&cfg, "[ui]\nlang = \"en\"\n").unwrap();
     let out = run_cli(&cfg, &["config", "get", "missing.key"], None);
     assert_eq!(out.status.code(), Some(2));
-    assert!(stderr(&out).contains("transgo:"));
+    assert!(
+        stderr(&out).contains("transgo: Config error: Config entry does not exist: missing.key"),
+        "stderr: {}",
+        stderr(&out)
+    );
+
+    let out = run_cli(&cfg, &["config", "set", "history.max_entries", "2"], None);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(
+        stderr(&out).contains("history.max_entries cannot be less than 10"),
+        "stderr: {}",
+        stderr(&out)
+    );
+
+    let out = run_cli(&cfg, &["lang", "-e", "no-such-engine"], None);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(
+        stderr(&out).contains("Unknown engine or template: no-such-engine"),
+        "stderr: {}",
+        stderr(&out)
+    );
 }

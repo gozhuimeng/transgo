@@ -79,7 +79,7 @@ jobs:
           test -f dist/release/RELEASE_NOTES.md
           python3 -m json.tool dist/release/update-manifest.json >/dev/null
           python3 -m json.tool dist/release/update-manifest-embedded-font.json >/dev/null
-          sha256sum -c dist/release/SHA256SUMS.txt --ignore-missing 2>/dev/null || true
+          (cd dist/release && sha256sum -c SHA256SUMS.txt)
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}

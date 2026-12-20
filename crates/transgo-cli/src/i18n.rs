@@ -2,6 +2,7 @@
 
 use clap::Command;
 use transgo_core::config::Config;
+use transgo_core::error::ErrorLang;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CliLang {
@@ -16,6 +17,15 @@ impl CliLang {
             "zh" => CliLang::Zh,
             "system" => system_lang(),
             _ => CliLang::Zh,
+        }
+    }
+}
+
+impl CliLang {
+    pub fn core_error_lang(self) -> ErrorLang {
+        match self {
+            CliLang::Zh => ErrorLang::Zh,
+            CliLang::En => ErrorLang::En,
         }
     }
 }

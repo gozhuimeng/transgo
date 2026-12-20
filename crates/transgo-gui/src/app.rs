@@ -390,9 +390,12 @@ pub fn load_cjk_font(ctx: &egui::Context, config: &Config) -> (String, Option<St
     };
     if let Some((bytes, label)) = loaded {
         let mut fonts = FontDefinitions::default();
+        let face_index = ttc_simplified_face_index(&bytes);
+        let mut font_data = FontData::from_owned(bytes);
+        font_data.index = face_index;
         fonts
             .font_data
-            .insert("cjk".to_string(), Arc::new(FontData::from_owned(bytes)));
+            .insert("cjk".to_string(), Arc::new(font_data));
         for family in [FontFamily::Proportional, FontFamily::Monospace] {
             fonts
                 .families
@@ -412,6 +415,171 @@ pub fn load_cjk_font(ctx: &egui::Context, config: &Config) -> (String, Option<St
         }
         ("none".to_string(), notice)
     }
+}
+
+fn be_u16(bytes: &[u8], offset: usize) -> Option<u16> {
+    let end = offset.checked_add(2)?;
+    let slice = bytes.get(offset..end)?;
+    Some(u16::from_be_bytes([slice[0], slice[1]]))
+}
+
+fn be_u32(bytes: &[u8], offset: usize) -> Option<u32> {
+    let end = offset.checked_add(4)?;
+    let slice = bytes.get(offset..end)?;
+    Some(u32::from_be_bytes([slice[0], slice[1], slice[2], slice[3]]))
+}
+
+/// 读取 TTC 集合中各 face 的 `name` 表，返回简体中文字面优先级；不支持的格式返回 0。
+fn ttc_face_score(bytes: &[u8], face_offset: usize) -> i32 {
+    let Some(num_tables) = be_u16(bytes, face_offset + 4) else {
+        return 0;
+    };
+    let mut name_table: Option<(usize, usize)> = None;
+    for table_index in 0..usize::from(num_tables) {
+        let Some(record) = face_offset
+            .checked_add(12)
+            .and_then(|base| base.checked_add(table_index * 16))
+        else {
+            break;
+        };
+        let Some(tag) = bytes.get(record..record + 4) else {
+            break;
+        };
+        if tag == b"name" {
+            let Some(offset) = be_u32(bytes, record + 8) else {
+                break;
+            };
+            let Some(length) = be_u32(bytes, record + 12) else {
+                break;
+            };
+            name_table = Some((offset as usize, length as usize));
+            break;
+        }
+    }
+    let Some((name_offset, name_length)) = name_table else {
+        return 0;
+    };
+    let Some(name_end) = name_offset.checked_add(name_length) else {
+        return 0;
+    };
+    let Some(table) = bytes.get(name_offset..name_end) else {
+        return 0;
+    };
+    let Some(count) = be_u16(table, 2) else {
+        return 0;
+    };
+    let Some(string_offset) = be_u16(table, 4).map(usize::from) else {
+        return 0;
+    };
+    let mut names: Vec<String> = Vec::new();
+    for i in 0..usize::from(count) {
+        let Some(record) = 6usize.checked_add(i * 12) else {
+            break;
+        };
+        let Some(_) = table.get(record..record + 12) else {
+            break;
+        };
+        let Some(platform_id) = be_u16(table, record) else {
+            break;
+        };
+        let Some(name_id) = be_u16(table, record + 6) else {
+            break;
+        };
+        if !matches!(name_id, 1 | 4 | 6 | 16) {
+            continue;
+        }
+        let Some(length) = be_u16(table, record + 8).map(usize::from) else {
+            continue;
+        };
+        let Some(offset) = be_u16(table, record + 10).map(usize::from) else {
+            continue;
+        };
+        let Some(start) = string_offset.checked_add(offset) else {
+            continue;
+        };
+        let Some(raw) = table.get(start..start.saturating_add(length)) else {
+            continue;
+        };
+        let decoded = match platform_id {
+            0 | 3 => {
+                let units: Vec<u16> = raw
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|chunk| u16::from_be_bytes(*chunk))
+                    .collect();
+                String::from_utf16_lossy(&units)
+            }
+            1 => raw.iter().map(|&b| char::from(b)).collect(),
+            _ => continue,
+        };
+        names.push(decoded.to_lowercase());
+    }
+    let combined = names.join(" | ");
+    let mut score = 0;
+    if combined.contains("mono") {
+        score -= 6;
+    }
+    let simplified_markers = [
+        " sc",
+        "sc ",
+        "sc|",
+        "sc |",
+        "-sc",
+        "simplified",
+        "yahei",
+        "simsun",
+        "simhei",
+        "微软雅黑",
+        "宋体",
+        "黑体",
+        "pingfang sc",
+        "source han sans sc",
+        "noto sans cjk sc",
+    ];
+    if simplified_markers
+        .iter()
+        .any(|marker| combined.contains(marker))
+        || combined.ends_with("sc")
+        || combined.contains(" sc ")
+    {
+        score += 8;
+    }
+    score
+}
+
+/// 从 TTC 字体集合中选择简体中文字面索引；找不到明确匹配时回退 face 0。
+fn ttc_simplified_face_index(bytes: &[u8]) -> u32 {
+    if bytes.len() < 12 || &bytes[0..4] != b"ttcf" {
+        return 0;
+    }
+    let Some(num_fonts) = be_u32(bytes, 8) else {
+        return 0;
+    };
+    let count = (num_fonts as usize).min(64);
+    let mut best_index = 0u32;
+    let mut best_score = 0i32;
+    for index in 0..count {
+        let Some(offset_pos) = 12usize.checked_add(index * 4) else {
+            break;
+        };
+        let Some(face_offset) = be_u32(bytes, offset_pos).map(|v| v as usize) else {
+            break;
+        };
+        if face_offset
+            .checked_add(12)
+            .map(|end| end > bytes.len())
+            .unwrap_or(true)
+        {
+            continue;
+        }
+        let score = ttc_face_score(bytes, face_offset);
+        if score > best_score {
+            best_score = score;
+            best_index = index as u32;
+        }
+    }
+    best_index
 }
 
 fn font_candidates() -> Vec<PathBuf> {
@@ -466,11 +634,11 @@ fn engine_summary(
         .unwrap_or_else(|| template_id.to_string())
 }
 
-pub fn build_engine_rows(config: &Config) -> (Vec<EngineRow>, Option<String>) {
+pub fn build_engine_rows(config: &Config) -> (Vec<EngineRow>, Option<transgo_core::error::Error>) {
     let transport = Arc::new(UreqTransport);
     let registry = match EngineRegistry::from_config(config, transport) {
         Ok(r) => r,
-        Err(e) => return (Vec::new(), Some(e.to_string())),
+        Err(e) => return (Vec::new(), Some(e)),
     };
     let mut rows = Vec::new();
     let mut used_templates: Vec<String> = Vec::new();
@@ -577,6 +745,7 @@ impl TransgoApp {
         let (font_status, font_notice) = load_cjk_font(&cc.egui_ctx, &config);
         platform.set_context(cc.egui_ctx.clone());
         let (rows, engine_error) = build_engine_rows(&config);
+        let engine_error = engine_error.map(|e| e.localized(lang.core_error_lang()));
         let engine_id = default_engine_id(&config, &rows);
         let compare_engines: Vec<String> = rows
             .iter()
@@ -699,7 +868,7 @@ impl TransgoApp {
         match self.config.save() {
             Ok(()) => true,
             Err(e) => {
-                self.toast(e.to_string());
+                self.toast(e.localized(self.lang.core_error_lang()));
                 false
             }
         }
@@ -708,7 +877,7 @@ impl TransgoApp {
     pub fn refresh_engines(&mut self) {
         let (rows, err) = build_engine_rows(&self.config);
         self.engines = rows;
-        self.engine_error = err;
+        self.engine_error = err.map(|e| e.localized(self.lang.core_error_lang()));
         if !self
             .engines
             .iter()
@@ -823,6 +992,7 @@ impl TransgoApp {
         self.copied_at = None;
         let config = self.config.clone();
         let tx = self.tx.clone();
+        let error_lang = self.lang.core_error_lang();
         let engine_id = self.engine_id.clone();
         let to = self.target_lang.clone();
         let request = Request {
@@ -839,7 +1009,7 @@ impl TransgoApp {
         thread::spawn(move || {
             let result = Translator::new(config)
                 .and_then(|t| t.translate(&request))
-                .map_err(|e| e.to_string());
+                .map_err(|e| e.localized(error_lang));
             let _ = tx.send(TaskEvent::Single { seq, result });
         });
     }
@@ -877,6 +1047,7 @@ impl TransgoApp {
         self.compare_instruction = self.instruction.trim().to_string();
         let config = self.config.clone();
         let tx = self.tx.clone();
+        let error_lang = self.lang.core_error_lang();
         for engine_id in selected {
             let request = Request {
                 text: text.clone(),
@@ -890,7 +1061,7 @@ impl TransgoApp {
             thread::spawn(move || {
                 let result = Translator::new(config)
                     .and_then(|t| t.translate(&request))
-                    .map_err(|e| e.to_string());
+                    .map_err(|e| e.localized(error_lang));
                 let _ = tx.send(TaskEvent::Compare {
                     seq,
                     engine_id,
@@ -928,10 +1099,11 @@ impl TransgoApp {
         };
         let config = self.config.clone();
         let tx = self.tx.clone();
+        let error_lang = self.lang.core_error_lang();
         thread::spawn(move || {
             let result = Translator::new(config)
                 .and_then(|t| t.translate(&request))
-                .map_err(|e| e.to_string());
+                .map_err(|e| e.localized(error_lang));
             let _ = tx.send(TaskEvent::Compare {
                 seq,
                 engine_id,
@@ -947,13 +1119,14 @@ impl TransgoApp {
         self.testing_engine = Some(engine_id.clone());
         let config = self.config.clone();
         let tx = self.tx.clone();
+        let error_lang = self.lang.core_error_lang();
         thread::spawn(move || {
             let request = Request::new("hello")
                 .with_to("zh")
                 .with_engine(engine_id.clone());
             let result = Translator::new(config)
                 .and_then(|t| t.translate(&request))
-                .map_err(|e| e.to_string());
+                .map_err(|e| e.localized(error_lang));
             let _ = tx.send(TaskEvent::EngineTest { engine_id, result });
         });
     }
@@ -964,6 +1137,7 @@ impl TransgoApp {
         }
         self.update_state = UpdateUiState::Checking;
         let tx = self.tx.clone();
+        let error_lang = self.lang.core_error_lang();
         thread::spawn(move || {
             let result = check_for_update(
                 manifest_url(),
@@ -973,7 +1147,7 @@ impl TransgoApp {
                 &UreqTransport,
                 Duration::from_secs(10),
             )
-            .map_err(|e| e.to_string());
+            .map_err(|e| e.localized(error_lang));
             let _ = tx.send(TaskEvent::Update { result });
         });
     }
@@ -1488,6 +1662,77 @@ mod tests {
         let (group, time) = history_group_and_time(now, Lang::Zh);
         assert_eq!(group, "今天");
         assert_eq!(time.len(), 5);
+    }
+
+    fn synthetic_ttc(families: &[&str]) -> Vec<u8> {
+        let face_size = 28usize; // sfnt header + 1 table record
+        let header_size = 12 + families.len() * 4;
+        let names_start = header_size + families.len() * face_size;
+        let mut name_tables: Vec<Vec<u8>> = Vec::new();
+        let mut offsets: Vec<usize> = Vec::new();
+        let mut cursor = names_start;
+        for family in families {
+            let utf16: Vec<u16> = family.encode_utf16().collect();
+            let mut name = Vec::new();
+            name.extend_from_slice(&0u16.to_be_bytes());
+            name.extend_from_slice(&1u16.to_be_bytes());
+            name.extend_from_slice(&18u16.to_be_bytes());
+            name.extend_from_slice(&3u16.to_be_bytes());
+            name.extend_from_slice(&1u16.to_be_bytes());
+            name.extend_from_slice(&0x0409u16.to_be_bytes());
+            name.extend_from_slice(&1u16.to_be_bytes());
+            name.extend_from_slice(&((utf16.len() * 2) as u16).to_be_bytes());
+            name.extend_from_slice(&0u16.to_be_bytes());
+            for unit in utf16 {
+                name.extend_from_slice(&unit.to_be_bytes());
+            }
+            offsets.push(cursor);
+            cursor += name.len();
+            name_tables.push(name);
+        }
+        let mut out = Vec::new();
+        out.extend_from_slice(b"ttcf");
+        out.extend_from_slice(&0x0001_0000u32.to_be_bytes());
+        out.extend_from_slice(&(families.len() as u32).to_be_bytes());
+        for i in 0..families.len() {
+            out.extend_from_slice(&((header_size + i * face_size) as u32).to_be_bytes());
+        }
+        for (i, name) in name_tables.iter().enumerate() {
+            out.extend_from_slice(&0x0001_0000u32.to_be_bytes());
+            out.extend_from_slice(&1u16.to_be_bytes());
+            out.extend_from_slice(&[0u8; 6]);
+            out.extend_from_slice(b"name");
+            out.extend_from_slice(&0u32.to_be_bytes());
+            out.extend_from_slice(&(offsets[i] as u32).to_be_bytes());
+            out.extend_from_slice(&(name.len() as u32).to_be_bytes());
+            let _ = name;
+        }
+        for name in name_tables {
+            out.extend_from_slice(&name);
+        }
+        out
+    }
+
+    #[test]
+    fn ttc_face_prefers_simplified_chinese_family() {
+        let ttc = synthetic_ttc(&["Noto Sans CJK JP", "Noto Sans CJK SC", "Noto Sans CJK KR"]);
+        assert_eq!(ttc_simplified_face_index(&ttc), 1);
+        let no_sc = synthetic_ttc(&["Noto Sans CJK JP", "Noto Sans CJK KR"]);
+        assert_eq!(ttc_simplified_face_index(&no_sc), 0);
+        // OTF/TTF 单字体直接返回 face 0
+        assert_eq!(ttc_simplified_face_index(b"OTTO"), 0);
+    }
+
+    #[test]
+    fn system_noto_ttc_prefers_sc_face_if_present() {
+        let path = "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc";
+        if let Ok(bytes) = std::fs::read(path) {
+            assert_eq!(
+                ttc_simplified_face_index(&bytes),
+                2,
+                "Noto Sans CJK SC 应为索引 2"
+            );
+        }
     }
 
     #[test]

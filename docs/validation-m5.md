@@ -13,12 +13,12 @@
 | `crates/transgo-gui/assets/embedded-font.otf` | 从系统 Noto Sans CJK SC（TTC face 索引 2）用 `pyftsubset` 子集化的字体（约 3.74MB）：ASCII/Latin-1、常用标点符号与箭头、GB2312 全部汉字（6763）、平假名/片假名、项目界面与文档出现字符（含 `한국어` 所需谚文）及韩文字母区。`--features embedded-font` 时编译进 GUI；同时作为可选字体包来源。 |
 | `crates/transgo-gui/assets/OFL.txt` | Noto Sans CJK SC 版权声明与 SIL Open Font License 1.1 完整文本。内嵌字体版压缩包与可选字体包 zip 内均附带。 |
 | `crates/transgo-gui/assets/README.md` | 字体子集来源、字符范围、生成命令与许可说明。 |
-| `packaging/windows/installer.nsi` | NSIS 安装脚本（Unicode，MUI2）：按用户安装到 `%LOCALAPPDATA%\Programs\transgo`，无需管理员权限；复制 `transgo.exe` / `transgo-gui.exe` / `README.txt`；创建开始菜单快捷方式与卸载项；写入 HKCU 卸载信息与安装变体；卸载时删除安装文件、快捷方式、卸载项及 HKCU Run 下的 `transgo` 自启动值。 |
+| `packaging/windows/installer.nsi` | NSIS 安装脚本（Unicode，MUI2；含英语/简体中文语言选择对话框 `MUI_LANGDLL_DISPLAY`）：按用户安装到 `%LOCALAPPDATA%\Programs\transgo`，无需管理员权限；复制 `transgo.exe` / `transgo-gui.exe` / `README.txt`；创建开始菜单快捷方式与卸载项；写入 HKCU 卸载信息与安装变体；卸载时删除安装文件、快捷方式、卸载项及 HKCU Run 下的 `transgo` 自启动值。 |
 | `packaging/windows/README.txt` | 便携版/安装目录说明：GUI/CLI 用法、Windows 用户 PATH 添加步骤、默认快捷键、数据位置、两个字体变体说明。 |
 | `packaging/linux/README.txt` | Linux 发行包说明：CLI/GUI 用法、Wayland/X11 桌面绑定示例（Hyprland + X11 通用说明）、数据位置、字体变体。 |
 | `scripts/package-linux.sh` | 构建并打包 `transgo-v<版本>-linux-x64-standard.tar.gz` 与 `...-embedded-font.tar.gz`；内嵌字体版附 `OFL.txt`。 |
 | `scripts/package-windows.ps1` | Windows 上构建 CLI 与两个 GUI 变体；用 `Compress-Archive` 生成两个便携 zip；调用 `makensis` 生成两个安装包；缺少 NSIS 时给出安装提示。 |
-| `scripts/generate_release_assets.py` | 生成字体包 zip（压缩前约 3.7MB / zip 约 2.75MB）、逐资产 `.sha256`、`SHA256SUMS.txt`、`update-manifest.json`（标准版）、`update-manifest-embedded-font.json`（内嵌字体版）、中文 `RELEASE_NOTES.md`。 |
+| `scripts/generate_release_assets.py` | 生成字体包 zip（压缩前约 3.7MB / zip 约 2.75MB）、逐资产 `.sha256`、`SHA256SUMS.txt`、`update-manifest.json`（标准版）、`update-manifest-embedded-font.json`（内嵌字体版），以及先中文后附英文译文的双语 `RELEASE_NOTES.md`。 |
 | `.github/workflows/ci.yml` | Linux / Windows 两个 job：`cargo fmt --check`、`cargo clippy --all-targets -D warnings`、`cargo test --workspace`、`cargo check --features embedded-font`。Linux job 安装 `libxkbcommon-dev`/`libwayland-dev`/`libx11-dev`/`libgl1-mesa-dev`。 |
 | `.github/workflows/release.yml` | 推送 `v*` 标签触发：Linux 打包（先跑测试）、Windows 打包（安装 NSIS、跑测试）、发布 job 汇总资产、生成校验/清单/Release Notes、用 `gh release create` 创建 GitHub Release。 |
 
@@ -60,7 +60,7 @@
 4. 发布辅助脚本 `scripts/generate_release_assets.py` 用真实 Linux 发行包 + 占位 Windows 资产在临时目录执行通过：
    - 生成两份更新清单，字段符合 `transgo-core` 的 `UpdateManifest`/`PlatformAssets` 结构（版本、发布时间、notes_url、windows-x64 的 installer/portable、linux-x64 的 binary、url/size/sha256）；
    - 生成了 `SHA256SUMS.txt` 与逐文件 `.sha256`，`sha256sum -c` 全部校验通过；
-   - 生成了字体包 zip（内容为 `NotoSansSC-Regular-Subset.otf` + `OFL.txt`）与中文 `RELEASE_NOTES.md`。
+   - 生成了字体包 zip（内容为 `NotoSansSC-Regular-Subset.otf` + `OFL.txt`）与双语 `RELEASE_NOTES.md`（中文正文 + 完整英文译文）。
 5. 已新增/更新文档：根 `README.md`、`docs/cli.md`、`docs/troubleshooting.md`、`docs/spec.md`（Linux 发行包形态、NSIS 安装方式、双变体更新清单、待确认项更新）、`docs/validation-m4.md`、`docs/validation-m5.md`。
 
 ---
@@ -80,9 +80,9 @@
 1. **Windows 实机未验证**：NSIS 安装/卸载、开始菜单快捷方式、PATH 手动步骤、便携版运行、托盘菜单、全局快捷键、关闭到托盘、开机自启注册表、命名管道转发与自绘托盘图标均仅通过交叉编译/链接；需在 Windows 10/11 x64 实机验收。本地 Linux 环境无 `makensis`，`installer.nsi` 未实际编译。
 2. **GitHub Actions 未远端运行**：`ci.yml` / `release.yml` 语法与步骤为静态编写；Release job 依赖 Windows runner 上 `choco install nsis` 与 `makensis` 路径探测，首次实际触发时需确认。
 3. **更新检查在线链路未验证**：本地验证了清单结构与生成脚本；`https://github.com/gozhuimeng/transgo/releases/latest/download/update-manifest*.json` 需在首次创建 Release 且上传清单后才可用，未推送标签前在线检查会失败（符合预期）。
-4. **真实 Provider API Key**：OpenAI 兼容 / 百度通用 / 百度大模型仍仅用本地 mock 集成测试验证请求形状；MyMemory 免注册调用依赖真实网络环境，本次未反复发起外网请求。核心错误英文国际化、CLI 不写历史等 M2/M3 已知差异继续保留。
+4. **真实 Provider API Key**：OpenAI 兼容 / 百度通用 / 百度大模型仍仅用本地 mock 集成测试验证请求形状；MyMemory 免注册调用依赖真实网络环境，本次未反复发起外网请求。CLI 不写历史等 M2/M3 已知差异继续保留；核心错误英文国际化已在后续修复中补齐（见 `docs/cli.md` 与 `docs/validation-m4.md` 备注）。
 5. **GUI 冷启动基准**：M5 未批量重跑完整 GUI 首帧基准（避免 WSLg 连续弹窗）；M4 完成 debug 冒烟与单实例转发验证，M1 框架基准满足预算。建议在原生 Windows 与 Linux 桌面用统一方法复核发布包。
-6. **字体子集范围**：内嵌字体覆盖 GB2312 常用汉字、拉丁、标点、假名与界面所需字符；极少数生僻字/繁体/其他语种字符缺失，可切换自定义字体。字体文件虽为 CFF 轮廓但沿用 `.otf` 名称；已通过 egui 无窗口排版测试。
+6. **字体子集范围**：内嵌字体覆盖 GB2312 常用汉字、拉丁、标点、假名与界面所需字符；极少数生僻字/繁体/其他语种字符缺失，可切换自定义字体。字体文件虽为 CFF 轮廓但沿用 `.otf` 名称；已通过 egui 无窗口排版测试。后续已修复系统 TTC 字体集合的简中 face 选择（按名称表优先 SC 字面）。
 7. **应用图标**：托盘图标为运行时 CreateIcon 绘制；exe/安装包品牌图标资源尚未制作。
 8. **Linux 剪贴板与输入法**：`transgo gui --clip` 首次实例的剪贴板读取未在真实 Wayland 会话中重复验证；原生 X11/Wayland 中文输入法兼容性仍需目标环境抽测。
 9. **版本与标签**：版本保持 `0.1.0`，未创建 Git 标签、未推送远端；需用户确认后再打标签并触发 Release 工作流。

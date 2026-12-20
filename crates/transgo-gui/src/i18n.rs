@@ -1,6 +1,7 @@
 //! GUI 中英文案切换。
 
 use transgo_core::config::Config;
+use transgo_core::error::ErrorLang;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Lang {
@@ -9,6 +10,13 @@ pub enum Lang {
 }
 
 impl Lang {
+    pub fn core_error_lang(self) -> ErrorLang {
+        match self {
+            Lang::Zh => ErrorLang::Zh,
+            Lang::En => ErrorLang::En,
+        }
+    }
+
     pub fn from_config(config: &Config) -> Self {
         match config.ui.lang.as_deref().unwrap_or("zh") {
             "en" => Lang::En,
