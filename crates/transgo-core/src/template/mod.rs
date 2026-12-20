@@ -1077,7 +1077,8 @@ fn scalar_to_string(value: &serde_json::Value) -> Option<String> {
     match value {
         serde_json::Value::String(s) => Some(s.clone()),
         serde_json::Value::Number(n) => Some(n.to_string()),
-        serde_json::Value::Bool(b) => Some(b.to_string()),
+        // JSON 布尔值不是有效语种/错误码/文本字段；直接忽略，避免把 false 当成字符串。
+        serde_json::Value::Bool(_) => None,
         _ => None,
     }
 }

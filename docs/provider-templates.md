@@ -236,7 +236,7 @@ detected = "translations[0].detected_source_language"
 - **`mymemory`**
   - 无必填参数（首版不支持配置邮箱 `de` 参数）；GET `https://api.mymemory.translated.net/get`，查询参数 `q` 与 `langpair={{source_code}}|{{target_code}}`。
   - 语言映射：`auto=Autodetect`、`zh=zh-CN`、`zh-TW=zh-TW`、`en=en-GB`；其余透传。
-  - 响应：`text = "responseData.translatedText"`、`alternatives = "matches[].translation"`、`detected = "matches[0].source"`、`error_code = "responseStatus"`、`success_codes = ["200"]`、`error_message = "responseDetails"`、`cleanup = ["unescape_html"]`。
+  - 响应：`text = "responseData.translatedText"`、`alternatives = "matches[].translation"`、`detected = "responseData.detectedLanguage"`、`error_code = "responseStatus"`、`success_codes = ["200"]`、`error_message = "responseDetails"`、`cleanup = ["unescape_html"]`。
   - 主译文严格取 `responseData.translatedText`，不依赖 `matches[]` 排序；未配置任何引擎时仍可作为默认可用引擎直接翻译。
 
 ---

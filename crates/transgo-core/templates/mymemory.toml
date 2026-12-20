@@ -19,7 +19,7 @@ query = { q = "{{text}}", langpair = "{{source_code}}|{{target_code}}" }
 [response]
 text = "responseData.translatedText"
 alternatives = "matches[].translation"
-detected = "matches[0].source"
+detected = "responseData.detectedLanguage"
 error_code = "responseStatus"
 success_codes = ["200"]
 error_message = "responseDetails"

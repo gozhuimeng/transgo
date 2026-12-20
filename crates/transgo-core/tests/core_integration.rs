@@ -142,10 +142,10 @@ fn openai_instruction_is_injected() {
 fn mymemory_auto_available_and_parses_html_alternatives() {
     let mock = Arc::new(MockTransport::new(|_| {
         Ok(ok_json(serde_json::json!({
-            "responseData": {"translatedText": "Tom &amp; Jerry"},
+            "responseData": {"translatedText": "Tom &amp; Jerry", "detectedLanguage": "en-GB"},
             "responseStatus": 200,
             "matches": [
-                {"translation": "Tom &amp; Jerry", "source": "en-GB"},
+                {"translation": "Tom &amp; Jerry", "source": false},
                 {"translation": "Tom &amp; Jerry"},
                 {"translation": "Tom and Jerry"},
                 {"translation": ""}
