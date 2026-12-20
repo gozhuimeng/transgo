@@ -1,4 +1,5 @@
 //! transgo GUI 入口：参数解析、配置加载、字体与平台句柄初始化。
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod app;
 mod i18n;
