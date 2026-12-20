@@ -216,7 +216,6 @@ pub struct TransgoApp {
     pub source_text: String,
     pub instruction: String,
     pub instruction_open: bool,
-    pub clip_badge: bool,
     pub status: TranslateStatus,
     pub seq: u64,
     pub pending_single: Option<PendingSingle>,
@@ -791,7 +790,6 @@ impl TransgoApp {
             source_text: String::new(),
             instruction: String::new(),
             instruction_open: false,
-            clip_badge: false,
             status: TranslateStatus::Idle,
             seq: 0,
             pending_single: None,
@@ -1216,7 +1214,6 @@ impl TransgoApp {
             AppMessage::Translate(text) => {
                 self.show_window(ctx);
                 self.source_text = text;
-                self.clip_badge = true;
                 self.compare_mode = false;
                 self.settings_open = false;
                 self.history_open = false;
@@ -1226,7 +1223,6 @@ impl TransgoApp {
                 self.show_window(ctx);
                 if let Some(text) = clipboard_get() {
                     self.source_text = text;
-                    self.clip_badge = true;
                     self.compare_mode = compare;
                     self.settings_open = false;
                     self.history_open = false;
@@ -1280,7 +1276,6 @@ impl TransgoApp {
                     self.window_focused = true;
                     if let Some(text) = clipboard_get() {
                         self.source_text = text;
-                        self.clip_badge = true;
                         self.compare_mode = false;
                         self.settings_open = false;
                         self.history_open = false;
@@ -1293,8 +1288,15 @@ impl TransgoApp {
                 self.window_focused = true;
                 if let Some(text) = clipboard_get() {
                     self.source_text = text;
-                    self.clip_badge = true;
-                    self.toast(tr(self.lang, "已从剪贴板粘贴", "Pasted from clipboard"));
+                    self.compare_mode = false;
+                    self.settings_open = false;
+                    self.history_open = false;
+                    self.start_translate();
+                    self.toast(tr(
+                        self.lang,
+                        "已从剪贴板粘贴并翻译",
+                        "Pasted from clipboard and translating",
+                    ));
                 } else {
                     self.toast(tr(self.lang, "剪贴板为空", "Clipboard is empty"));
                 }
@@ -1433,7 +1435,9 @@ impl TransgoApp {
                     }
                     let which = match field {
                         HotkeyField::Summon => tr(self.lang, "唤出窗口", "Summon"),
-                        HotkeyField::Paste => tr(self.lang, "唤出并粘贴", "Summon and paste"),
+                        HotkeyField::Paste => {
+                            tr(self.lang, "唤出并粘贴并翻译", "Summon, paste and translate")
+                        }
                     };
                     self.toast(format!(
                         "{which} {} ",

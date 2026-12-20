@@ -958,39 +958,10 @@ impl TransgoApp {
                     }
                 });
             });
-            if self.clip_badge {
-                let w = ui.available_width();
-                ui.allocate_ui_with_layout(
-                    egui::vec2(w, 22.0),
-                    Layout::right_to_left(Align::Center),
-                    |ui| {
-                        ui.set_width(w);
-                        Frame::new()
-                            .fill(p.accent_soft)
-                            .corner_radius(6.0)
-                            .inner_margin(Margin::symmetric(6, 3))
-                            .show(ui, |ui| {
-                                ui.horizontal(|ui| {
-                                    let (r, _) = ui.allocate_exact_size(
-                                        egui::vec2(11.0, 11.0),
-                                        Sense::hover(),
-                                    );
-                                    paint_icon(ui.painter(), r, Icon::Clipboard, p.accent, 1.4);
-                                    ui.label(
-                                        RichText::new(tr(lang, "已从剪贴板填入", "From clipboard"))
-                                            .size(10.5)
-                                            .color(p.accent),
-                                    );
-                                });
-                            });
-                    },
-                );
-            }
-
             let text_edit_frame = Frame::new()
                 .fill(p.card)
                 .inner_margin(Margin::symmetric(0, 4));
-            let resp = ui.add(
+            ui.add(
                 TextEdit::multiline(&mut self.source_text)
                     .id(source_id)
                     .hint_text(tr(
@@ -1002,9 +973,6 @@ impl TransgoApp {
                     .desired_width(f32::INFINITY)
                     .frame(text_edit_frame),
             );
-            if resp.changed() {
-                self.clip_badge = false;
-            }
             if source_focused && enter_pressed {
                 if self.source_text.ends_with('\n') {
                     self.source_text.pop();
@@ -1097,7 +1065,6 @@ impl TransgoApp {
         if paste_clicked {
             if let Some(text) = clipboard_get() {
                 self.source_text = text;
-                self.clip_badge = true;
                 self.toast(tr(lang, "已从剪贴板粘贴", "Pasted from clipboard"));
             } else {
                 self.toast(tr(lang, "剪贴板为空", "Clipboard is empty"));
@@ -1105,7 +1072,6 @@ impl TransgoApp {
         }
         if clear_clicked {
             self.source_text.clear();
-            self.clip_badge = false;
             self.status = TranslateStatus::Idle;
             self.pending_single = None;
             self.compare_items.clear();
@@ -1818,7 +1784,6 @@ impl TransgoApp {
         if let Some(idx) = open_entry {
             if let Some(entry) = entries.get(idx).cloned() {
                 self.source_text = entry.source_text;
-                self.clip_badge = false;
                 self.compare_mode = false;
                 self.settings_open = false;
                 self.history_open = false;

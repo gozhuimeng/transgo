@@ -999,11 +999,15 @@ impl TransgoApp {
                 ),
                 (
                     HotkeyField::Paste,
-                    tr(lang, "唤出并粘贴（可选）", "Summon and paste (optional)"),
                     tr(
                         lang,
-                        "打开窗口并把剪贴板内容粘贴到输入框；不设置则不启用",
-                        "Opens the window and pastes clipboard text into the input; disabled when unset",
+                        "唤出、粘贴并翻译（可选）",
+                        "Summon, paste and translate (optional)",
+                    ),
+                    tr(
+                        lang,
+                        "打开窗口并把剪贴板内容填入输入框后立即翻译；不设置则不启用",
+                        "Opens the window, pastes clipboard text into the input and starts translating immediately; disabled when unset",
                     ),
                     hk.paste.clone(),
                 ),
