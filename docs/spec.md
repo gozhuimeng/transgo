@@ -290,7 +290,7 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 2. Linux 独立发行包链接方式已确定为 glibc 动态（依赖 `libc`/`libm`/`libgcc_s`）；原生 Wayland/X11 与输入法兼容性仍需更多桌面环境实测（参见 `docs/validation-m4.md`、`docs/validation-m5.md`）。
 3. Windows 安装器已确定为 NSIS（按用户安装到 `%LOCALAPPDATA%\Programs\transgo`）；PATH 不自动写入，由 README/安装目录说明引导用户手动添加。Windows 原生实机交互仍需验收。
 4. 更新清单与下载页托管地址已确定为 GitHub Releases（latest/download 与 releases/tag），按标准版/内嵌字体版拆分为两份清单；脚本随发布流程生成。正式对外发布前仍可调整仓库/发布策略。
-5. 托盘图标使用运行时绘制的 16×16 单色线条气泡图标；可执行文件与安装包的品牌图标资源尚未制作（界面内仍不使用旧版「译」字 Logo）。内嵌字体子集与可选字体包（Noto Sans SC，OFL 1.1）已生成并随发布物附许可文本。
+5. 托盘图标使用运行时绘制的 16×16 单色线条气泡图标；可执行文件（`transgo-gui.exe`/`transgo.exe`）与 NSIS 安装器/卸载器已嵌入多尺寸品牌图标 `transgo.ico`（蓝底白色对话气泡与双向箭头，不使用旧版「译」字 Logo）。内嵌字体子集与可选字体包（Noto Sans SC，OFL 1.1）已生成并随发布物附许可文本。
 6. 内置模板真实接口验收（需用户提供可用 Key）：重点校准 `baidu` 表单请求与错误码、`baidu-llm` 的 `reference`/salt 行为；百度大模型是否增加 Bearer API Key 模式待确认；OpenAI 兼容本地免 Key 服务是否需要支持待确认。
 7. CLI 是否把翻译结果写入历史记录尚未接入（当前 CLI 不写历史，历史库由 core 提供供 GUI/后续接入）；是否仅在 GUI 记录或 CLI 也记录待确认。
 8. 核心库错误已实现中英文双语文本并提供按界面语言输出的本地化接口；CLI/GUI 帮助、文案与核心错误详情均随 `ui.lang` 切换。

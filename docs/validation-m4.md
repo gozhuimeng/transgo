@@ -38,7 +38,7 @@
 3. **主题/语言/字体实时生效范围**：主题、界面语言、字体来源与字号、缩放、窗口尺寸、置顶与引擎/历史设置在 GUI 内保存后即时生效；CLI 帮助与文案在下次执行命令时读取配置。
 4. **字体 TTC**：后续已补齐：加载器解析 TTC `name` 表并按字体族名优先选择简体中文字面（如 Noto Sans CJK SC 索引 2、Microsoft YaHei/SimSun 等），找不到明确匹配时回退 face 0；`FontData.index` 使用所选索引。当前 Linux 冒烟环境未单独验证缺字体提示路径。
 5. **核心错误文案**：后续已补齐：核心库错误保存中英双语文本并提供 `Error::localized(lang)`；CLI 与 GUI 按界面语言输出错误前缀与详情，新增英文错误测试。
-6. **Windows 托盘/任务栏图标**：托盘图标为程序运行时用 CreateIcon 绘制的 16×16 单色线条图标；可执行文件/安装包图标与快捷方式图标留待 M5 打包阶段处理。
+6. **Windows 托盘/任务栏图标**：托盘图标为程序运行时用 CreateIcon 绘制的 16×16 单色线条图标；后续已补齐可执行文件与 NSIS 安装器/卸载器的多尺寸品牌图标 `assets/transgo.ico`（由 `transgo-icon.svg` 生成并嵌入资源）。
 7. **更新清单**：清单地址为 GitHub Release latest/download 路径；M5 已按标准版/内嵌字体版拆分为两份清单并提供生成脚本，在线检查需在首次创建 Release 后验证；`focus_existing = false` 当前保存配置但单实例机制下仍聚焦已有窗口。
 8. **包类型判断**：安装版/便携版通过路径启发式区分，尚未接入安装器写入的显式标记；M5 打包时确认是否需要在安装后写入标记或调整判断。
 9. **Linux 剪贴板**：依赖 `arboard` 的 Wayland data-control / X11 读取；首次冒烟未触发 `--clip` 读取，需在真实 Wayland 会话继续抽测 `transgo gui --clip` 与中文输入法兼容性。

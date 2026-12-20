@@ -83,6 +83,6 @@
 4. **真实 Provider API Key**：OpenAI 兼容 / 百度通用 / 百度大模型仍仅用本地 mock 集成测试验证请求形状；MyMemory 免注册调用依赖真实网络环境，本次未反复发起外网请求。CLI 不写历史等 M2/M3 已知差异继续保留；核心错误英文国际化已在后续修复中补齐（见 `docs/cli.md` 与 `docs/validation-m4.md` 备注）。
 5. **GUI 冷启动基准**：M5 未批量重跑完整 GUI 首帧基准（避免 WSLg 连续弹窗）；M4 完成 debug 冒烟与单实例转发验证，M1 框架基准满足预算。建议在原生 Windows 与 Linux 桌面用统一方法复核发布包。
 6. **字体子集范围**：内嵌字体覆盖 GB2312 常用汉字、拉丁、标点、假名与界面所需字符；极少数生僻字/繁体/其他语种字符缺失，可切换自定义字体。字体文件虽为 CFF 轮廓但沿用 `.otf` 名称；已通过 egui 无窗口排版测试。后续已修复系统 TTC 字体集合的简中 face 选择（按名称表优先 SC 字面）。
-7. **应用图标**：托盘图标为运行时 CreateIcon 绘制；exe/安装包品牌图标资源尚未制作。
+7. **应用图标**：托盘图标为运行时 CreateIcon 绘制；后续已制作并接入 `transgo.ico`（16/24/32/48/64/128/256，源文件 `transgo-icon.svg`）到 `transgo-gui.exe`/`transgo.exe` 资源及 NSIS 安装器/卸载器（`MUI_ICON`/`MUI_UNICON`）。Windows 交叉编译 release 构建成功，`objdump -h` 确认 exe 含 `.rsrc` 资源段；NSIS 实机安装/卸载图标仍待 Windows 实机验证。
 8. **Linux 剪贴板与输入法**：`transgo gui --clip` 首次实例的剪贴板读取未在真实 Wayland 会话中重复验证；原生 X11/Wayland 中文输入法兼容性仍需目标环境抽测。
 9. **版本与标签**：版本保持 `0.1.0`，未创建 Git 标签、未推送远端；需用户确认后再打标签并触发 Release 工作流。

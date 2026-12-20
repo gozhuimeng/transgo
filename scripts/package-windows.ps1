@@ -80,7 +80,8 @@ function Pack-Variant {
     $setupPath = Join-Path $OutDir $setupName
     if (Test-Path $setupPath) { Remove-Item -Force $setupPath }
     $nsi = Join-Path $Root "packaging\windows\installer.nsi"
-    & $NsisPath "/DAPP_VERSION=$Version" "/DAPP_VARIANT=$Variant" "/DVARIANT_LABEL=$VariantLabel" "/DSOURCE_DIR=$stage" "/DOUTFILE=$setupPath" $nsi
+    $icon = Join-Path $Root "crates\transgo-gui\assets\transgo.ico"
+    & $NsisPath "/DAPP_VERSION=$Version" "/DAPP_VARIANT=$Variant" "/DVARIANT_LABEL=$VariantLabel" "/DSOURCE_DIR=$stage" "/DOUTFILE=$setupPath" "/DICON_FILE=$icon" $nsi
     if ($LASTEXITCODE -ne 0) { throw "makensis failed for $Variant" }
     if (-not (Test-Path $setupPath)) { throw "Missing $setupPath after makensis" }
     Write-Host "packaged $setupName ($VariantLabel)"

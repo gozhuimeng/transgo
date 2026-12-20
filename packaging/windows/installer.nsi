@@ -19,6 +19,9 @@ Unicode true
 !ifndef OUTFILE
   !define OUTFILE "transgo-setup.exe"
 !endif
+!ifndef ICON_FILE
+  !define ICON_FILE "crates\transgo-gui\assets\transgo.ico"
+!endif
 
 Name "transgo v${APP_VERSION} (${VARIANT_LABEL})"
 OutFile "${OUTFILE}"
@@ -30,6 +33,8 @@ ShowInstDetails show
 ShowUninstDetails show
 
 !define MUI_ABORTWARNING
+!define MUI_ICON "${ICON_FILE}"
+!define MUI_UNICON "${ICON_FILE}"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\transgo-gui.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Launch transgo"
 !insertmacro MUI_PAGE_DIRECTORY

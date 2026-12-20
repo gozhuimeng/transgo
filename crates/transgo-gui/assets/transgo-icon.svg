@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="24" y1="16" x2="232" y2="240" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#5E8BFF"/>
+      <stop offset="0.52" stop-color="#3F6FF2"/>
+      <stop offset="1" stop-color="#2A55D4"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="56" fill="url(#bg)"/>
+  <rect x="17.5" y="17.5" width="221" height="221" rx="54.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="3"/>
+  <path fill="#FFFFFF" d="M78 62h100c19.3 0 35 15.7 35 35v50c0 19.3-15.7 35-35 35h-44l-31 27c-4.6 4-11.5 0.7-11.5-5.4V182H78c-19.3 0-35-15.7-35-35V97c0-19.3 15.7-35 35-35z"/>
+  <g fill="none" stroke="#2F5BDF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 微调版本 2：保持原 A1 间距 50；V 形两臂在已延长 20% 基础上再延长 15%（总长 ×1.38，dx=24.84, dy=17.94，夹角不变） -->
+    <path d="M90 102h74"/>
+    <path d="M139.16 84.06l24.84 17.94-24.84 17.94"/>
+    <path d="M166 152H92"/>
+    <path d="M116.84 134.06l-24.84 17.94 24.84 17.94"/>
+  </g>
+</svg>

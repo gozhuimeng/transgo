@@ -16,3 +16,9 @@ pyftsubset /usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc \
 
 - 许可：SIL Open Font License 1.1，完整文本与版权声明见同目录 `OFL.txt`。重新分发字体包时必须同时附带 `OFL.txt`。
 - 标准版不内嵌字体，只读取用户指定的自定义字体文件或固定候选路径；启动路径禁止全量系统字体扫描。
+
+## 应用图标
+
+- `transgo-icon.svg`：应用图标矢量源文件（蓝色渐变圆角方块 + 白色对话气泡与双向箭头 V 形，不使用旧版「译」字或字母头像）。
+- `transgo.ico`：由 `transgo-icon.svg` 生成的 Windows 多尺寸图标（16/24/32/48/64/128/256，PNG 压缩条目），通过 `build.rs`（`embed-resource`）嵌入 `transgo-gui.exe` 与 `transgo.exe`，并作为 NSIS 安装器/卸载器图标 `MUI_ICON`/`MUI_UNICON`。
+- 生成方式：对 SVG 用 `rsvg-convert` 渲染各目标尺寸 PNG，再用 Pillow `Image.save(..., format="ICO", sizes=[...])` 合并为 `transgo.ico`。托盘图标仍由 Windows 平台模块在运行时用 `CreateIcon` 绘制 16×16 单色线条图标，按深浅任务栏反色。
