@@ -246,7 +246,7 @@ fn run_translate(args: TranslateArgs, lang: CliLang) -> Result<()> {
             tr(lang, "引擎", "Engine"),
             engine_label,
             direction,
-            translation.elapsed_ms
+            translation.elapsed_ms / 1000.0
         );
     }
     Ok(())
@@ -304,7 +304,7 @@ fn run_engines(args: EnginesArgs, lang: CliLang) -> Result<()> {
                         id,
                         name,
                         tr(lang, "成功", "OK"),
-                        result.elapsed_ms
+                        result.elapsed_ms / 1000.0
                     );
                 }
                 Err(err) => {
