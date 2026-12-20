@@ -26,7 +26,6 @@ indexmap = { version = "2", features = ["serde"] }
 toml.workspace = true
 serde_json.workspace = true
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
-unicode-width = "0.2"
 dirs = "7"
 
 [target.'cfg(windows)'.dependencies]

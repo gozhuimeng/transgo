@@ -2,7 +2,7 @@
 
 > 完成时间：2026-12-20  
 > 范围：内嵌字体子集与字体包、Linux 独立发行包、Windows NSIS 安装包与便携 zip、双字体变体发布脚本、校验文件与双变体更新清单、CI/Release 工作流、中文 README/CLI/故障排查文档。  
-> 本地环境：WSL2 + Linux x86_64（glibc），Rust stable；后续已在 Windows 11 x64 与原生 Arch Linux + Hyprland（Wayland）实机验证。GitHub Actions CI 已远端运行并修复失败，最新 Run #17 Linux/Windows 两个 job 均通过；Release 工作流因尚未创建 `v0.1.0` 标签未触发。
+> 本地环境：WSL2 + Linux x86_64（glibc），Rust stable；后续已在 Windows 11 x64 与原生 Arch Linux + Hyprland（Wayland）实机验证。GitHub Actions CI 已远端运行；`v0.1.0` 已发布并生成 Release 工作流产物；`v0.1.1` 在对应分支开发并通过 CI。
 
 ---
 
@@ -88,7 +88,7 @@
 4. **GitHub Actions**
    - Run #7 起 Windows job 在 Clippy 阶段因 `MAKEINTRESOURCEW` 资源 ID 指针触发 `clippy::manual_dangling_ptr` 失败；已局部 allow 并注释（`ec34e6d`），本地补齐 Windows 目标 Clippy/测试编译检查。
    - Run #15 Linux test 因 CLI 测试复制二进制首次 `exec` 偶发失败；已为测试增加有限重试与诊断信息（`26ab2eb`）。
-   - 最新 Run #17（`d7d6222`）Linux 与 Windows 两个 job 均 `success`。后续推送需继续等待并检查 Actions 结果。
+   - Run #17（`d7d6222`）、`v0.1.0` 发布相关 Runs（CI #19、Release #1）及 `v0.1.1` 分支 CI（Run #20/#21）均成功；后续推送继续等待并检查 Actions 结果。
 
 ---
 
@@ -102,4 +102,4 @@
 6. **字体子集范围**：内嵌字体覆盖 GB2312 常用汉字、拉丁、标点、假名与界面所需字符；极少数生僻字/繁体/其他语种字符缺失，可切换自定义字体。字体文件虽为 CFF 轮廓但沿用 `.otf` 名称；已通过 egui 无窗口排版测试。后续已修复系统 TTC 字体集合的简中 face 选择（按名称表优先 SC 字面）。
 7. **应用图标**：托盘图标、窗口图标与 `transgo.ico`（16/24/32/48/64/128/256，源文件 `transgo-icon.svg`）统一；ICO 已嵌入 `transgo-gui.exe`/`transgo.exe` 资源及 NSIS 安装器/卸载器（`MUI_ICON`/`MUI_UNICON`）。Windows 11 实机已验证托盘图标与窗口图标显示（早期 `CreateIcon` 单色透明图标已改为 `LoadImageW` 资源加载）；NSIS 实机安装/卸载图标仍待 Windows 最终验收。
 8. **Linux 原生验证与剩余抽测**：已在 Arch Linux x86_64 + Hyprland（Wayland）完成基本 GUI 功能验证，并修复 Wayland 下 `ViewportInfo::inner_rect` 为空导致窗口尺寸回填/窄窗口二级设置失效的问题（回退 egui 根视口尺寸，`d7d6222`）。`transgo gui --clip`、X11、其他合成器与中文输入法兼容性仍建议继续抽测。
-9. **版本与标签**：版本保持 `0.1.0`，未创建 Git 标签、未推送远端；需用户确认后再打标签并触发 Release 工作流。
+9. **版本与标签**：`v0.1.0` 已打标签并发布；`v0.1.1` 版本号与更新日志已准备，待确认后打标签并触发 Release 工作流。

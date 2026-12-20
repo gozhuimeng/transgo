@@ -2992,7 +2992,7 @@ checksum = "35ce68ad442924d0ecb5b35745e9f6c4acff2825ebb76cfccafacef9eed5315f"
 
 [[package]]
 name = "transgo-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "clap_complete",
@@ -3006,7 +3006,7 @@ dependencies = [
 
 [[package]]
 name = "transgo-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64",
  "dirs",
@@ -3032,7 +3032,7 @@ dependencies = [
 
 [[package]]
 name = "transgo-gui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "arboard",
  "chrono",
@@ -3045,7 +3045,6 @@ dependencies = [
  "tempfile",
  "toml 0.8.23",
  "transgo-core",
- "unicode-width",
  "windows-sys 0.61.2",
 ]
 

@@ -115,6 +115,7 @@ transgo config set general.default_lang zh
 transgo config set general.default_engine openai
 transgo config set ui.theme dark
 transgo config set ui.lang en
+transgo config set ui.result_card_height 320
 transgo config set engines.openai.params.model gpt-4o-mini
 transgo config set engines.openai.params.api_key "sk-..."   # list/get 中掩码显示
 transgo config get engines.openai.params.api_key

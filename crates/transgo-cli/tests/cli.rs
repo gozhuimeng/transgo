@@ -176,7 +176,11 @@ fn version_help_and_completions() {
 
     let out = run_cli(&cfg, &["--version"], None);
     assert_ok(&out);
-    assert!(stdout(&out).contains("transgo 0.1.0"));
+    assert!(
+        stdout(&out).contains(&format!("transgo {}", env!("CARGO_PKG_VERSION"))),
+        "stdout: {}",
+        stdout(&out)
+    );
 
     let out = run_cli(&cfg, &["--help"], None);
     assert_ok(&out);
