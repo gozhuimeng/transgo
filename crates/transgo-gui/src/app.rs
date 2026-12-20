@@ -1274,11 +1274,8 @@ impl TransgoApp {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                     }
-                } else if self.window_visible {
-                    // 窗口已显示但在后台：仅置前聚焦，不重复读取剪贴板。
-                    self.show_window(ctx);
-                    self.window_focused = true;
                 } else {
+                    // 窗口隐藏或已在后台：显示/置前并读取剪贴板，非空时立即翻译。
                     self.show_window(ctx);
                     self.window_focused = true;
                     if let Some(text) = clipboard_get() {

@@ -20,6 +20,9 @@ use crate::theme::Palette;
 
 // ------------------------------------------------------------------ 基础样式
 
+/// 单引擎译文卡片的最小内容高度（不含卡片内边距），使翻译前后卡片高度基本一致。
+const RESULT_CARD_MIN_INNER_HEIGHT: f32 = 190.0;
+
 pub fn card(p: &Palette) -> Frame {
     Frame::new()
         .fill(p.card)
@@ -953,7 +956,15 @@ impl TransgoApp {
                     {
                         paste_clicked = true;
                     }
-                    if self.clip_badge {
+                });
+            });
+            if self.clip_badge {
+                let w = ui.available_width();
+                ui.allocate_ui_with_layout(
+                    egui::vec2(w, 22.0),
+                    Layout::right_to_left(Align::Center),
+                    |ui| {
+                        ui.set_width(w);
                         Frame::new()
                             .fill(p.accent_soft)
                             .corner_radius(6.0)
@@ -972,9 +983,9 @@ impl TransgoApp {
                                     );
                                 });
                             });
-                    }
-                });
-            });
+                    },
+                );
+            }
 
             let text_edit_frame = Frame::new()
                 .fill(p.card)
@@ -1148,7 +1159,7 @@ impl TransgoApp {
                     self.render_empty_state(ui, &p);
                 } else {
                     ScrollArea::vertical()
-                        .auto_shrink([false, false])
+                        .auto_shrink([false, true])
                         .max_height(360.0)
                         .show(ui, |ui| {
                             for item in &self.compare_items {
@@ -1479,7 +1490,7 @@ impl TransgoApp {
         ui.add_space(4.0);
         let scale = self.config.font_scale() as f32 / 100.0;
         ScrollArea::vertical()
-            .auto_shrink([false, false])
+            .auto_shrink([false, true])
             .max_height(320.0)
             .show(ui, |ui| {
                 ui.add(
@@ -1488,6 +1499,12 @@ impl TransgoApp {
                 );
             });
         ui.add_space(8.0);
+        // 短译文保持与翻译前空状态接近的紧凑高度，长译文在卡片内部滚动；
+        // 避免译文出现后卡片突然撑满窗口。
+        let used_h = ui.min_rect().height();
+        if used_h < RESULT_CARD_MIN_INNER_HEIGHT {
+            ui.add_space(RESULT_CARD_MIN_INNER_HEIGHT - used_h);
+        }
         ui.separator();
         ui.horizontal_wrapped(|ui| {
             let from = t

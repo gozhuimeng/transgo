@@ -21,7 +21,7 @@
 - **平台集成**：
   - Linux/Unix：`XDG_RUNTIME_DIR/transgo-gui.sock`（回退临时目录）单实例；`transgo gui --clip` 首次启动读取一次剪贴板并立即翻译，已有实例时转发文本消息；重复 `transgo gui` 聚焦已有窗口；关闭窗口即退出。
   - Windows：固定命名管道 `\\.\pipe\transgo-gui` 单实例转发；隐藏消息窗口线程 + Shell_NotifyIcon 托盘（从可执行文件嵌入的 `transgo.ico` 资源按系统小图标尺寸加载，左键单击/双击唤出，右键菜单：打开翻译窗口/翻译剪贴板/翻译并对比/历史记录/设置…/开机自启/退出）；RegisterHotKey 全局快捷键（默认为 `Ctrl+Alt+T` / `Ctrl+Alt+V`，可从设置录制更新）；HKCU Run 开机自启注册表项；关闭窗口按 `tray.close_to_tray` 隐藏到托盘，退出才结束进程；`--tray` 启动时隐藏窗口并写入/同步自启项。
-  - 唤出热键语义：窗口隐藏时显示、置前并读取剪贴板预填立即翻译；窗口可见但在后台时仅置前聚焦；窗口已在前台且 `hotkeys.toggle_close = true` 时隐藏/关闭。唤出并粘贴只预填不自动翻译。
+  - 唤出热键语义：窗口隐藏或可见但在后台时显示、置前并读取剪贴板预填立即翻译；窗口已在前台且 `hotkeys.toggle_close = true` 时隐藏/关闭。唤出并粘贴只预填不自动翻译。
 - **更新检查**：当前清单地址暂定 `https://github.com/gozhuimeng/transgo/releases/latest/download/update-manifest.json`；包类型按可执行文件路径启发式判断（Windows 位于 Program Files/Programs\transgo 视为安装版，否则便携版；Linux 为独立二进制）。下载与发布说明按钮调用系统默认浏览器打开，不静默安装。
 
 ## 2. 测试与检查
