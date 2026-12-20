@@ -86,6 +86,41 @@ pub fn danger_button(ui: &mut egui::Ui, p: &Palette, label: &str) -> egui::Respo
     )
 }
 
+/// 立即显示的自定义悬停提示，不依赖默认 tooltip 延迟；用于顶栏图标与结果卡片拖动手柄。
+fn show_hover_tooltip(ctx: &egui::Context, response: &egui::Response, text: &str) {
+    if !response.hovered() {
+        return;
+    }
+    let galley = ctx.fonts_mut(|fonts| {
+        fonts.layout_no_wrap(text.to_string(), FontId::proportional(11.5), Color32::WHITE)
+    });
+    let size = galley.size() + egui::vec2(16.0, 10.0);
+    let screen = ctx.content_rect();
+    let mut x = response.rect.center().x - size.x / 2.0;
+    let max_x = (screen.right() - size.x - 4.0).max(screen.left() + 4.0);
+    x = x.clamp(screen.left() + 4.0, max_x);
+    let mut y = response.rect.bottom() + 6.0;
+    if y + size.y > screen.bottom() - 4.0 {
+        y = response.rect.top() - size.y - 6.0;
+    }
+    egui::Area::new(response.id.with("hover_tip"))
+        .order(Order::Tooltip)
+        .fixed_pos(egui::pos2(x, y))
+        .interactable(false)
+        .show(ctx, |ui| {
+            Frame::new()
+                .fill(Color32::from_rgb(0x1b, 0x24, 0x36))
+                .corner_radius(7.0)
+                .inner_margin(Margin::symmetric(8, 5))
+                .show(ui, |ui| {
+                    ui.add(
+                        egui::Label::new(RichText::new(text).size(11.5).color(Color32::WHITE))
+                            .wrap_mode(egui::TextWrapMode::Extend),
+                    );
+                });
+        });
+}
+
 /// 仅线条图标的方形按钮（顶栏、输入框、历史工具行等）。
 pub fn icon_button(
     ui: &mut egui::Ui,
@@ -138,7 +173,8 @@ pub fn icon_button(
     if hovered {
         ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
     }
-    resp.on_hover_text(tooltip)
+    show_hover_tooltip(ui.ctx(), &resp, tooltip);
+    resp
 }
 
 /// 图标 + 文案按钮，使用线条图标并保持自定义圆角样式。
@@ -1105,8 +1141,8 @@ impl TransgoApp {
 
         ui.add_space(10.0);
         let inner_target_h = result_card_inner_target_height(self.config.result_card_height());
-        if self.compare_mode {
-            card(&p).show(ui, |ui| {
+        let card_rect = if self.compare_mode {
+            let card_resp = card(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.label(
@@ -1261,8 +1297,9 @@ impl TransgoApp {
                     }
                 }
             });
+            card_resp.response.rect
         } else {
-            card(&p).show(ui, |ui| {
+            let card_resp = card(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 let status = self.status_snapshot();
                 match status {
@@ -1357,7 +1394,9 @@ impl TransgoApp {
                     ui.add_space(inner_target_h - used_h);
                 }
             });
-        }
+            card_resp.response.rect
+        };
+        self.render_result_height_handle(ui, &p, lang, card_rect);
 
         if let Some(text) = copy_text {
             self.copy_text(&text);
@@ -1375,6 +1414,57 @@ impl TransgoApp {
         if let Some(switch) = switch_engine_to {
             self.engine_id = switch;
             self.start_translate();
+        }
+    }
+
+    fn render_result_height_handle(
+        &mut self,
+        ui: &mut egui::Ui,
+        p: &Palette,
+        lang: Lang,
+        card_rect: Rect,
+    ) {
+        let handle_center = egui::pos2(card_rect.center().x, card_rect.bottom() - 8.0);
+        let handle_rect = Rect::from_center_size(handle_center, egui::vec2(84.0, 16.0));
+        let resp = ui.interact(
+            handle_rect,
+            egui::Id::unique("transgo_result_height_handle"),
+            Sense::drag(),
+        );
+        let active = resp.hovered() || resp.dragged();
+        if active {
+            ui.ctx().set_cursor_icon(CursorIcon::ResizeVertical);
+        }
+        let color = if active { p.accent } else { p.faint };
+        for dy in [-2.6_f32, 2.6_f32] {
+            let line_rect = Rect::from_center_size(
+                egui::pos2(handle_center.x, handle_center.y + dy),
+                egui::vec2(28.0, 2.4),
+            );
+            ui.painter()
+                .rect_filled(line_rect, CornerRadius::same(2), color);
+        }
+        if resp.dragged() {
+            let delta = resp.drag_delta().y;
+            if delta.abs() > 0.0 {
+                let next = (self.config.result_card_height() as f32 + delta)
+                    .round()
+                    .clamp(
+                        transgo_core::config::RESULT_CARD_HEIGHT_MIN as f32,
+                        transgo_core::config::RESULT_CARD_HEIGHT_MAX as f32,
+                    ) as u32;
+                if next != self.config.result_card_height() {
+                    self.config.ui.result_card_height = Some(next);
+                    self.result_card_height_dirty = true;
+                }
+            }
+        }
+        if !resp.dragged() {
+            show_hover_tooltip(
+                ui.ctx(),
+                &resp,
+                tr(lang, "拖动调整译文卡片高度", "Drag to resize result card"),
+            );
         }
     }
 

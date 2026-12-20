@@ -243,6 +243,7 @@ pub struct TransgoApp {
     pub last_inner_size: Option<(f32, f32)>,
     pub applied_zoom: f64,
     pub pending_window_size_save: Option<(u32, u32, Instant)>,
+    pub result_card_height_dirty: bool,
     pub suppress_resize_until: Option<Instant>,
     pub window_visible: bool,
     pub window_focused: bool,
@@ -818,6 +819,7 @@ impl TransgoApp {
             last_inner_size: None,
             applied_zoom: zoom,
             pending_window_size_save: None,
+            result_card_height_dirty: false,
             suppress_resize_until: None,
             window_visible: initial_visible,
             window_focused: initial_visible,
@@ -1650,6 +1652,10 @@ impl eframe::App for TransgoApp {
             self.handle_platform_message(ctx, msg);
         }
         self.poll_tasks();
+        if self.result_card_height_dirty && !ctx.input(|i| i.pointer.any_down()) {
+            self.save_config();
+            self.result_card_height_dirty = false;
+        }
         if is_dark_for(ctx, self.config.theme()) != self.palette.dark {
             self.apply_visuals(ctx);
         }

@@ -52,7 +52,7 @@
 |---|---|---|---|
 | `ui.lang` | string | `"zh"` | `"zh"` / `"en"` / `"system"`（跟随系统，无法判断时用 `zh`） |
 | `ui.theme` | string | `"light"` | `"light"` / `"dark"` / `"system"` |
-| `ui.result_card_height` | integer | `240` | 译文结果卡片高度（像素，范围 200–600）；短译文保留卡片高度，长译文在卡片内部滚动 |
+| `ui.result_card_height` | integer | `240` | 译文结果卡片高度（像素，范围 200–600）；设置页滑块与主界面卡片底部拖动手柄同步修改并保存；短译文保留卡片高度，长译文在卡片内部滚动 |
 | `ui.font.source` | string | 按构建变体 | `"auto"` / `"custom"` / `"embedded"`；省略时：内嵌字体版默认 `embedded`，标准版默认 `auto`；标准版填写 `embedded` 时回退 `auto` 并给出提示 |
 | `ui.font.path` | string | 省略 | `source = "custom"` 时的字体文件路径，支持 `~` 展开；缺失或不可读时回退 `auto` 并提示；可选 `selected_font` 的展示名由文件名生成。`source` 不是 `custom` 时不写入 |
 | `ui.font.scale` | integer | `100` | 百分比，范围 80–150 |
