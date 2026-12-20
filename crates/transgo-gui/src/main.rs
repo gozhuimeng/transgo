@@ -12,7 +12,7 @@ mod ui;
 use eframe::egui;
 use transgo_core::config::Config;
 
-use app::{clipboard_get, TransgoApp};
+use app::{clipboard_get, default_launch_at_startup, TransgoApp};
 use platform::AppMessage;
 
 fn load_config_for_gui() -> (Config, Option<String>) {
@@ -50,7 +50,7 @@ fn main() -> eframe::Result {
     };
 
     let hotkeys = config.effective_hotkeys();
-    let autostart = config.launch_at_startup();
+    let autostart = config.launch_at_startup_or(default_launch_at_startup());
     let platform = match platform::start(tray_start, &hotkeys, autostart) {
         Ok(p) => p,
         Err(err) => {

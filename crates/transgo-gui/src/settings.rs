@@ -17,8 +17,9 @@ use transgo_core::types::Request;
 use transgo_core::update::{PackageType, UpdateAvailable};
 
 use crate::app::{
-    build_variant_label, default_engine_id, detect_package_type, open_url, EngineEditor, EngineRow,
-    HotkeyField, SettingsTab, TaskEvent, TransgoApp, UpdateUiState,
+    build_variant_label, default_engine_id, default_launch_at_startup, detect_package_type,
+    open_url, EngineEditor, EngineRow, HotkeyField, SettingsTab, TaskEvent, TransgoApp,
+    UpdateUiState,
 };
 use crate::i18n::{tr, Lang};
 use crate::icons::{paint_icon, Icon};
@@ -926,12 +927,14 @@ impl TransgoApp {
                     tr(lang, "开机自动启动", "Launch at startup"),
                     tr(
                         lang,
-                        "登录 Windows 后自动驻留托盘",
-                        "Start minimized to tray after signing in to Windows",
+                        "登录 Windows 后自动驻留托盘（安装版默认开启，便携版默认关闭）",
+                        "Start minimized to tray after signing in to Windows (on by default for installed builds, off for portable builds)",
                     ),
                     48.0,
                     |ui| {
-                        let mut v = self.config.launch_at_startup();
+                        let mut v = self
+                            .config
+                            .launch_at_startup_or(default_launch_at_startup());
                         if switch(ui, &p, &mut v).changed() {
                             self.config.tray.launch_at_startup = Some(v);
                             if self.save_config() {

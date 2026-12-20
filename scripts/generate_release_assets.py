@@ -177,7 +177,7 @@ def main() -> int:
 - **便携版**：解压 `*-portable.zip` 后直接运行 `transgo-gui.exe`；配置与历史记录仍保存在 `%APPDATA%\\transgo\\`，解压替换目录即可保留设置。
 - **命令行**：使用前请将安装目录（或便携版解压目录）添加到用户 `PATH` 环境变量，然后运行 `transgo "你好"`。
 - **托盘与快捷键**：关闭窗口默认最小化到托盘；`Ctrl+Alt+T` 唤出/收起，`Ctrl+Alt+V` 唤出并粘贴（可在设置中修改或清空）。托盘菜单可退出、切换开机自启。
-- **自启动**：默认开启，应用通过 `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` 下的 `transgo` 项管理；关闭开关或卸载时移除。
+- **自启动**：安装版默认开启，便携版默认关闭；开启后通过 `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` 下的 `transgo` 项管理，关闭开关或卸载时移除。
 
 ### Linux x64
 
@@ -191,7 +191,7 @@ def main() -> int:
 ### 字体变体
 
 - **标准版**：不内嵌中文字体；启动时仅尝试固定候选路径（Windows 微软雅黑/黑体/宋体，Linux Noto Sans CJK/文泉驿等），不做系统全量扫描；缺失时可在「设置 → 外观与字体」指定自备字体文件，或使用单独发布的字体包 `transgo-v{version}-font-pack-noto-sans-sc.zip`。
-- **内嵌字体版**：内嵌 Noto Sans CJK SC 精简子集（GB2312 常用汉字 + 标点/拉丁/假名等，OFL 许可），开箱即用；压缩包内附 `OFL.txt`，再分发时请保留该许可文件。
+- **内嵌字体版**：内嵌 Noto Sans CJK SC 精简子集（GB2312 常用汉字 + 标点/拉丁/假名等，OFL 许可），开箱即用；压缩包与安装目录内附 `OFL.txt`，再分发时请保留该许可文件。
 
 ## 从旧版本升级
 
@@ -229,7 +229,7 @@ def main() -> int:
 - **Portable**: extract `*-portable.zip` and run `transgo-gui.exe`. Configuration and history remain in `%APPDATA%\\transgo\\`, so extracting a new version over the folder keeps your settings.
 - **CLI**: add the install directory (or the portable extraction directory) to your user `PATH` environment variable, then run `transgo "Hello"` in a new terminal.
 - **Tray and hotkeys**: closing the window minimizes it to the tray by default. `Ctrl+Alt+T` shows/hides the window; `Ctrl+Alt+V` shows it and pastes the clipboard (both can be changed or cleared in Settings). The tray menu can quit the app and toggle launch at startup.
-- **Autostart**: enabled by default and managed through the `transgo` value under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run`; turning the setting off or uninstalling removes it.
+- **Autostart**: enabled by default for the installed build and disabled by default for the portable build; when enabled it is managed through the `transgo` value under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run`, and turning the setting off or uninstalling removes it.
 
 ### Linux x64
 
@@ -243,7 +243,7 @@ def main() -> int:
 ### Font Variants
 
 - **Standard**: no embedded Chinese font. At startup only fixed candidate paths are tried (Microsoft YaHei/SimHei/SimSun on Windows; Noto Sans CJK/WenQuanYi on Linux) with no full system font scan. If no font is found, choose a custom font file in Settings → Appearance & Fonts or use the separately published `transgo-v{version}-font-pack-noto-sans-sc.zip`.
-- **Embedded Font**: bundles a compact Noto Sans CJK SC subset (GB2312 common Hanzi plus punctuation/Latin/kana, OFL licensed) so Chinese works out of the box. The archive includes `OFL.txt`; keep that license file when redistributing.
+- **Embedded Font**: bundles a compact Noto Sans CJK SC subset (GB2312 common Hanzi plus punctuation/Latin/kana, OFL licensed) so Chinese works out of the box. The archive and install directory include `OFL.txt`; keep that license file when redistributing.
 
 ## Upgrading
 

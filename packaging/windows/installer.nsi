@@ -56,6 +56,9 @@ Section "transgo" SecMain
   File "${SOURCE_DIR}\transgo.exe"
   File "${SOURCE_DIR}\transgo-gui.exe"
   File "${SOURCE_DIR}\README.txt"
+!if "${APP_VARIANT}" == "embedded-font"
+  File "${SOURCE_DIR}\OFL.txt"
+!endif
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
   CreateDirectory "$SMPROGRAMS\transgo"
@@ -79,6 +82,9 @@ Section "Uninstall"
   Delete "$INSTDIR\transgo.exe"
   Delete "$INSTDIR\transgo-gui.exe"
   Delete "$INSTDIR\README.txt"
+!if "${APP_VARIANT}" == "embedded-font"
+  Delete "$INSTDIR\OFL.txt"
+!endif
   Delete "$INSTDIR\uninstall.exe"
   RMDir "$INSTDIR"
   Delete "$SMPROGRAMS\transgo\transgo.lnk"

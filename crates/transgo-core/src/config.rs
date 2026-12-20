@@ -345,7 +345,12 @@ impl Config {
     }
 
     pub fn launch_at_startup(&self) -> bool {
-        self.tray.launch_at_startup.unwrap_or(true)
+        self.launch_at_startup_or(true)
+    }
+
+    /// 未显式配置时使用调用方给出的默认值；GUI 据此让安装版默认开启、便携版默认关闭。
+    pub fn launch_at_startup_or(&self, default: bool) -> bool {
+        self.tray.launch_at_startup.unwrap_or(default)
     }
 
     pub fn history_settings(&self) -> HistorySettings {
@@ -810,11 +815,24 @@ mod tests {
         assert!(h.focus_existing);
         assert!(cfg.close_to_tray());
         assert!(cfg.launch_at_startup());
+        assert!(cfg.launch_at_startup_or(true));
+        assert!(!cfg.launch_at_startup_or(false));
         let hs = cfg.history_settings();
         assert_eq!(
             (hs.enabled, hs.max_entries, hs.retention_days),
             (true, 500, 90)
         );
+    }
+
+    #[test]
+    fn launch_at_startup_default_depends_on_package() {
+        let mut cfg = Config::default();
+        assert!(cfg.launch_at_startup_or(true));
+        assert!(!cfg.launch_at_startup_or(false));
+        cfg.tray.launch_at_startup = Some(true);
+        assert!(cfg.launch_at_startup_or(false));
+        cfg.tray.launch_at_startup = Some(false);
+        assert!(!cfg.launch_at_startup_or(true));
     }
 
     #[test]

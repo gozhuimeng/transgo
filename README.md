@@ -32,7 +32,7 @@
   ```
 
 - **托盘与快捷键**：关闭窗口默认最小化到托盘，托盘右键菜单可翻译剪贴板、进入对比、打开历史/设置、切换开机自启或退出。默认 `Ctrl+Alt+T` 唤出/收起，`Ctrl+Alt+V` 唤出并粘贴剪贴板（可在设置 → 快捷键中录制、取消或清空）。
-- **开机自启**：默认开启，使用 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 下的 `transgo` 项；可在设置中关闭，卸载时会移除。
+- **开机自启**：安装版默认开启，便携版默认关闭；开启时使用 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 下的 `transgo` 项，可在设置中关闭，卸载时会移除。
 
 ### Linux x64（Wayland / X11）
 

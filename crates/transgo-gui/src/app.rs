@@ -292,6 +292,12 @@ pub fn build_variant() -> BuildVariant {
     }
 }
 
+/// 安装版（位于 Program Files / Programs\transgo）默认开启开机自启；便携版默认关闭，
+/// 仅在用户显式打开开关后才写入 HKCU Run。
+pub fn default_launch_at_startup() -> bool {
+    cfg!(windows) && matches!(detect_package_type(), PackageType::Installer)
+}
+
 pub fn detect_package_type() -> PackageType {
     if cfg!(windows) {
         let exe = std::env::current_exe()
@@ -1248,7 +1254,9 @@ impl TransgoApp {
                 self.editor = None;
             }
             AppMessage::ToggleAutostart => {
-                let new_val = !self.config.launch_at_startup();
+                let new_val = !self
+                    .config
+                    .launch_at_startup_or(default_launch_at_startup());
                 self.config.tray.launch_at_startup = Some(new_val);
                 if self.save_config() {
                     if let Err(e) = self.platform.set_autostart(new_val) {
