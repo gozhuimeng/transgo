@@ -20,7 +20,7 @@
 - **字体加载**：只读取显式自定义路径（支持 `~` 展开）或固定候选路径（Windows：`%WINDIR%\Fonts` 下 `msyh.ttc`/`msyh.ttf`/`simhei.ttf`/`simsun.ttc`；Linux：Noto Sans CJK、文泉驿常见路径），不调用系统全量字体扫描。自定义路径为空/不可读、标准版配置 `embedded` 时回退自动查找并在界面提示。
 - **平台集成**：
   - Linux/Unix：`XDG_RUNTIME_DIR/transgo-gui.sock`（回退临时目录）单实例；`transgo gui --clip` 首次启动读取一次剪贴板并立即翻译，已有实例时转发文本消息；重复 `transgo gui` 聚焦已有窗口；关闭窗口即退出。
-  - Windows：固定命名管道 `\\.\pipe\transgo-gui` 单实例转发；隐藏消息窗口线程 + Shell_NotifyIcon 托盘（自绘 16×16 单色气泡线条图标，左键单击/双击唤出，右键菜单：打开翻译窗口/翻译剪贴板/翻译并对比/历史记录/设置…/开机自启/退出）；RegisterHotKey 全局快捷键（默认为 `Ctrl+Alt+T` / `Ctrl+Alt+V`，可从设置录制更新）；HKCU Run 开机自启注册表项；关闭窗口按 `tray.close_to_tray` 隐藏到托盘，退出才结束进程；`--tray` 启动时隐藏窗口并写入/同步自启项。
+  - Windows：固定命名管道 `\\.\pipe\transgo-gui` 单实例转发；隐藏消息窗口线程 + Shell_NotifyIcon 托盘（从可执行文件嵌入的 `transgo.ico` 资源按系统小图标尺寸加载，左键单击/双击唤出，右键菜单：打开翻译窗口/翻译剪贴板/翻译并对比/历史记录/设置…/开机自启/退出）；RegisterHotKey 全局快捷键（默认为 `Ctrl+Alt+T` / `Ctrl+Alt+V`，可从设置录制更新）；HKCU Run 开机自启注册表项；关闭窗口按 `tray.close_to_tray` 隐藏到托盘，退出才结束进程；`--tray` 启动时隐藏窗口并写入/同步自启项。
   - 唤出热键语义：窗口隐藏时显示、置前并读取剪贴板预填立即翻译；窗口可见但在后台时仅置前聚焦；窗口已在前台且 `hotkeys.toggle_close = true` 时隐藏/关闭。唤出并粘贴只预填不自动翻译。
 - **更新检查**：当前清单地址暂定 `https://github.com/gozhuimeng/transgo/releases/latest/download/update-manifest.json`；包类型按可执行文件路径启发式判断（Windows 位于 Program Files/Programs\transgo 视为安装版，否则便携版；Linux 为独立二进制）。下载与发布说明按钮调用系统默认浏览器打开，不静默安装。
 
@@ -38,7 +38,7 @@
 3. **主题/语言/字体实时生效范围**：主题、界面语言、字体来源与字号、缩放、窗口尺寸、置顶与引擎/历史设置在 GUI 内保存后即时生效；CLI 帮助与文案在下次执行命令时读取配置。
 4. **字体 TTC**：后续已补齐：加载器解析 TTC `name` 表并按字体族名优先选择简体中文字面（如 Noto Sans CJK SC 索引 2、Microsoft YaHei/SimSun 等），找不到明确匹配时回退 face 0；`FontData.index` 使用所选索引。当前 Linux 冒烟环境未单独验证缺字体提示路径。
 5. **核心错误文案**：后续已补齐：核心库错误保存中英双语文本并提供 `Error::localized(lang)`；CLI 与 GUI 按界面语言输出错误前缀与详情，新增英文错误测试。
-6. **Windows 托盘/任务栏图标**：托盘图标为程序运行时用 CreateIcon 绘制的 16×16 单色线条图标；后续已补齐可执行文件与 NSIS 安装器/卸载器的多尺寸品牌图标 `assets/transgo.ico`（由 `transgo-icon.svg` 生成并嵌入资源）。
+6. **Windows 托盘/任务栏图标**：托盘图标与窗口图标、可执行文件及 NSIS 安装器/卸载器统一使用嵌入的多尺寸品牌图标 `assets/transgo.ico`（由 `transgo-icon.svg` 生成并嵌入资源）；早期运行时 CreateIcon 单色图标在 Windows 11 托盘中不可见，已改为通过 `LoadImageW` 从 exe 资源加载。
 7. **更新清单**：清单地址为 GitHub Release latest/download 路径；M5 已按标准版/内嵌字体版拆分为两份清单并提供生成脚本，在线检查需在首次创建 Release 后验证；`focus_existing = false` 当前保存配置但单实例机制下仍聚焦已有窗口。
 8. **包类型判断**：安装版/便携版通过路径启发式区分，尚未接入安装器写入的显式标记；M5 打包时确认是否需要在安装后写入标记或调整判断。
 9. **Linux 剪贴板**：依赖 `arboard` 的 Wayland data-control / X11 读取；首次冒烟未触发 `--clip` 读取，需在真实 Wayland 会话继续抽测 `transgo gui --clip` 与中文输入法兼容性。

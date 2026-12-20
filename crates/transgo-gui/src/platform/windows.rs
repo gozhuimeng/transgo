@@ -39,12 +39,12 @@ use windows_sys::Win32::UI::Shell::{
     NOTIFYICONDATAW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    AppendMenuW, CreateIcon, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyIcon,
-    DestroyMenu, DestroyWindow, DispatchMessageW, GetCursorPos, GetMessageW, LoadIconW,
-    PostMessageW, PostQuitMessage, RegisterClassW, SetForegroundWindow, TrackPopupMenu,
-    TranslateMessage, HICON, IDI_APPLICATION, MF_CHECKED, MF_STRING, MSG, TPM_RETURNCMD, WM_APP,
-    WM_CLOSE, WM_COMMAND, WM_DESTROY, WM_HOTKEY, WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_RBUTTONUP,
-    WNDCLASSW,
+    AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyMenu,
+    DestroyWindow, DispatchMessageW, GetCursorPos, GetMessageW, GetSystemMetrics, LoadIconW,
+    LoadImageW, PostMessageW, PostQuitMessage, RegisterClassW, SetForegroundWindow, TrackPopupMenu,
+    TranslateMessage, HICON, IDI_APPLICATION, IMAGE_ICON, LR_DEFAULTCOLOR, MF_CHECKED, MF_STRING,
+    MSG, SM_CXSMICON, SM_CYSMICON, TPM_RETURNCMD, WM_APP, WM_CLOSE, WM_COMMAND, WM_DESTROY,
+    WM_HOTKEY, WM_LBUTTONDBLCLK, WM_LBUTTONUP, WM_RBUTTONUP, WNDCLASSW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{MF_POPUP, TPM_RIGHTBUTTON};
 
@@ -275,30 +275,15 @@ fn register_current_hotkeys(hwnd: HWND) {
     }
 }
 
-/// 生成 16x16 单色线条托盘图标（气泡轮廓），在浅色/深色任务栏上自适应反色。
+/// 从可执行文件嵌入的 `transgo.ico` 资源（资源 ID 1）加载托盘图标。
+///
+/// 系统托盘按当前 DPI 的小图标尺寸从多尺寸 ICO 中选取最匹配的一档；失败时由调用方
+/// 回退到系统默认图标。资源由 `transgo.rc` + `embed-resource` 在构建时嵌入。
 fn create_tray_icon(hinstance: windows_sys::Win32::Foundation::HINSTANCE) -> HICON {
-    let rows: [u16; 16] = [
-        0x0000, 0x0000, 0x1FF8, 0x1008, 0x1008, 0x1008, 0x1008, 0x1008, 0x1008, 0x1FF8, 0x0C00,
-        0x0800, 0x0000, 0x0000, 0x0000, 0x0000,
-    ];
-    let and_bits = [0xFFu8; 32];
-    let mut xor_bits = [0x00u8; 32];
-    for (i, row) in rows.iter().enumerate() {
-        // 1 位平面：AND 全 1 保留背景，XOR=1 在气泡线条处反色（深浅任务栏均可见）。
-        xor_bits[i * 2] = (*row >> 8) as u8;
-        xor_bits[i * 2 + 1] = *row as u8;
-    }
-    unsafe {
-        CreateIcon(
-            hinstance,
-            16,
-            16,
-            1,
-            1,
-            and_bits.as_ptr(),
-            xor_bits.as_ptr(),
-        )
-    }
+    let cx = unsafe { GetSystemMetrics(SM_CXSMICON) }.max(16);
+    let cy = unsafe { GetSystemMetrics(SM_CYSMICON) }.max(16);
+    let resource_id = 1usize as *const u16;
+    unsafe { LoadImageW(hinstance, resource_id, IMAGE_ICON, cx, cy, LR_DEFAULTCOLOR) as HICON }
 }
 
 fn build_menu(hwnd: HWND) -> windows_sys::Win32::UI::WindowsAndMessaging::HMENU {
