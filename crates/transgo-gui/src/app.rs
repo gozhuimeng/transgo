@@ -739,7 +739,7 @@ impl TransgoApp {
         let lang = Lang::from_config(&config);
         let dark = is_dark_for(&cc.egui_ctx, config.theme());
         let pal = palette(dark);
-        apply_style(&cc.egui_ctx, pal, config.font_scale());
+        apply_style(&cc.egui_ctx, pal);
         let zoom = config.effective_window().zoom;
         cc.egui_ctx.set_zoom_factor(zoom as f32);
         let (font_status, font_notice) = load_cjk_font(&cc.egui_ctx, &config);
@@ -900,7 +900,7 @@ impl TransgoApp {
     pub fn apply_visuals(&mut self, ctx: &egui::Context) {
         let dark = is_dark_for(ctx, self.config.theme());
         self.palette = palette(dark);
-        apply_style(ctx, self.palette, self.config.font_scale());
+        apply_style(ctx, self.palette);
         let zoom = self.config.effective_window().zoom;
         if (zoom - self.applied_zoom).abs() > 1e-6 {
             ctx.set_zoom_factor(zoom as f32);

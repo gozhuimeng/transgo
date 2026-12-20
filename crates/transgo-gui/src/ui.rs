@@ -248,45 +248,55 @@ pub fn select(
         )
         .width(btn_w.max(160.0))
         .show(|ui| {
-            ui.spacing_mut().item_spacing.y = 2.0;
-            for (value, label) in options {
-                let selected = value == current;
-                let (row_rect, row_resp) =
-                    ui.allocate_exact_size(egui::vec2(ui.available_width(), 29.0), Sense::click());
-                let row_hover = row_resp.hovered();
-                if selected {
-                    ui.painter()
-                        .rect_filled(row_rect, CornerRadius::same(8), p.accent_soft);
-                } else if row_hover {
-                    ui.painter()
-                        .rect_filled(row_rect, CornerRadius::same(8), p.card2);
-                }
-                if selected {
-                    let check_rect = Rect::from_center_size(
-                        egui::pos2(row_rect.left() + 14.0, row_rect.center().y),
-                        egui::vec2(13.0, 13.0),
-                    );
-                    paint_icon(ui.painter(), check_rect, Icon::Check, p.accent, 1.6);
-                }
-                let color = if selected { p.accent } else { p.text };
-                let f_id = TextStyle::Button.resolve(ui.style());
-                let g = ui.painter().layout_no_wrap(label.clone(), f_id, color);
-                ui.painter().galley(
-                    egui::pos2(
-                        row_rect.left() + 27.0,
-                        row_rect.center().y - g.size().y / 2.0,
-                    ),
-                    g,
-                    color,
-                );
-                if row_hover {
-                    ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
-                }
-                if row_resp.clicked() {
-                    chosen = Some(value.clone());
-                    Popup::close_all(ui.ctx());
-                }
-            }
+            ScrollArea::vertical()
+                .max_height(300.0)
+                .auto_shrink([false, true])
+                .show(ui, |ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    for (value, label) in options {
+                        let selected = value == current;
+                        let (row_rect, row_resp) = ui.allocate_exact_size(
+                            egui::vec2(ui.available_width(), 29.0),
+                            Sense::click(),
+                        );
+                        let row_hover = row_resp.hovered();
+                        if selected {
+                            ui.painter().rect_filled(
+                                row_rect,
+                                CornerRadius::same(8),
+                                p.accent_soft,
+                            );
+                        } else if row_hover {
+                            ui.painter()
+                                .rect_filled(row_rect, CornerRadius::same(8), p.card2);
+                        }
+                        if selected {
+                            let check_rect = Rect::from_center_size(
+                                egui::pos2(row_rect.left() + 14.0, row_rect.center().y),
+                                egui::vec2(13.0, 13.0),
+                            );
+                            paint_icon(ui.painter(), check_rect, Icon::Check, p.accent, 1.6);
+                        }
+                        let color = if selected { p.accent } else { p.text };
+                        let f_id = TextStyle::Button.resolve(ui.style());
+                        let g = ui.painter().layout_no_wrap(label.clone(), f_id, color);
+                        ui.painter().galley(
+                            egui::pos2(
+                                row_rect.left() + 27.0,
+                                row_rect.center().y - g.size().y / 2.0,
+                            ),
+                            g,
+                            color,
+                        );
+                        if row_hover {
+                            ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                        }
+                        if row_resp.clicked() {
+                            chosen = Some(value.clone());
+                            Popup::close_all(ui.ctx());
+                        }
+                    }
+                });
         });
     chosen.filter(|v| v != current)
 }
@@ -1170,8 +1180,11 @@ impl TransgoApp {
                                     ui.add_space(4.0);
                                     match &item.state {
                                         CompareState::Done(t) => {
+                                            let scale = self.config.font_scale() as f32 / 100.0;
                                             ui.label(
-                                                RichText::new(&t.text).size(14.5).color(p.text),
+                                                RichText::new(&t.text)
+                                                    .size(14.5 * scale)
+                                                    .color(p.text),
                                             );
                                         }
                                         CompareState::Loading => {
@@ -1415,11 +1428,15 @@ impl TransgoApp {
             });
         });
         ui.add_space(4.0);
+        let scale = self.config.font_scale() as f32 / 100.0;
         ScrollArea::vertical()
             .auto_shrink([false, false])
             .max_height(320.0)
             .show(ui, |ui| {
-                ui.add(egui::Label::new(RichText::new(&t.text).size(17.0).color(p.text)).wrap());
+                ui.add(
+                    egui::Label::new(RichText::new(&t.text).size(17.0 * scale).color(p.text))
+                        .wrap(),
+                );
             });
         ui.add_space(8.0);
         ui.separator();
@@ -1525,33 +1542,43 @@ impl TransgoApp {
                             });
                         });
                         ui.add_space(6.0);
+                        let row_w = ui.available_width();
+                        let search_w = (row_w - 31.0 - 8.0).max(120.0);
                         ui.horizontal(|ui| {
                             Frame::new()
                                 .fill(p.card)
                                 .stroke(Stroke::new(1.0, p.border))
                                 .corner_radius(10.0)
-                                .inner_margin(Margin::symmetric(8, 4))
+                                .inner_margin(Margin::symmetric(8, 0))
                                 .show(ui, |ui| {
-                                    ui.horizontal(|ui| {
-                                        let (r, _) = ui.allocate_exact_size(
-                                            egui::vec2(14.0, 14.0),
-                                            Sense::hover(),
-                                        );
-                                        paint_icon(ui.painter(), r, Icon::Search, p.muted, 1.5);
-                                        let resp = ui.add(
-                                            TextEdit::singleline(&mut self.history_search)
-                                                .hint_text(tr(
-                                                    lang,
-                                                    "搜索原文或译文…",
-                                                    "Search source or translation…",
-                                                ))
-                                                .desired_width(ui.available_width() - 32.0)
-                                                .frame(Frame::new().fill(p.card)),
-                                        );
-                                        if resp.changed() {
-                                            search_changed = true;
-                                        }
-                                    });
+                                    let inner_w = (search_w - 16.0).max(80.0);
+                                    ui.allocate_ui_with_layout(
+                                        egui::vec2(inner_w, 34.0),
+                                        Layout::left_to_right(Align::Center),
+                                        |ui| {
+                                            ui.set_width(inner_w);
+                                            let (r, _) = ui.allocate_exact_size(
+                                                egui::vec2(14.0, 14.0),
+                                                Sense::hover(),
+                                            );
+                                            paint_icon(ui.painter(), r, Icon::Search, p.muted, 1.5);
+                                            ui.add_space(5.0);
+                                            let resp = ui.add(
+                                                TextEdit::singleline(&mut self.history_search)
+                                                    .hint_text(tr(
+                                                        lang,
+                                                        "搜索原文或译文…",
+                                                        "Search source or translation…",
+                                                    ))
+                                                    .desired_width(ui.available_width())
+                                                    .min_size(egui::vec2(0.0, 34.0))
+                                                    .frame(Frame::new().fill(p.card)),
+                                            );
+                                            if resp.changed() {
+                                                search_changed = true;
+                                            }
+                                        },
+                                    );
                                 });
                             if icon_button(
                                 ui,

@@ -58,18 +58,33 @@ fn setting_row(
     if total_w < 360.0 {
         row_label(ui, p, label, hint_text);
         ui.add_space(2.0);
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| add_control(ui));
+        let w = ui.available_width();
+        ui.allocate_ui_with_layout(
+            egui::vec2(w, 42.0),
+            Layout::right_to_left(Align::Center),
+            |ui| {
+                ui.set_width(w);
+                add_control(ui);
+            },
+        );
     } else {
         let control_w = control_width.clamp(48.0, total_w * 0.58);
         let label_w = (total_w - control_w - 18.0).max(110.0);
         ui.horizontal_top(|ui| {
-            ui.vertical(|ui| {
+            let left = ui.vertical(|ui| {
                 ui.set_width(label_w);
                 row_label(ui, p, label, hint_text);
             });
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                add_control(ui);
-            });
+            let row_h = left.response.rect.height().max(34.0);
+            let right_w = ui.available_width();
+            ui.allocate_ui_with_layout(
+                egui::vec2(right_w, row_h),
+                Layout::right_to_left(Align::Center),
+                |ui| {
+                    ui.set_width(right_w);
+                    add_control(ui);
+                },
+            );
         });
     }
 }
@@ -1158,7 +1173,7 @@ impl TransgoApp {
         let mut edit_row: Option<EngineRow> = None;
         ui.horizontal_top(|ui| {
             let total_w = ui.available_width();
-            ui.vertical(|ui| {
+            let left = ui.vertical(|ui| {
                 ui.set_width((total_w - 122.0).max(140.0));
                 ui.label(
                     RichText::new(tr(lang, "翻译引擎", "Translation engines"))
@@ -1176,20 +1191,27 @@ impl TransgoApp {
                     ),
                 );
             });
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if icon_text_button(
-                    ui,
-                    &p,
-                    Icon::Plus,
-                    tr(lang, "添加引擎", "Add engine"),
-                    true,
-                    false,
-                )
-                .clicked()
-                {
-                    add = true;
-                }
-            });
+            let row_h = left.response.rect.height().max(34.0);
+            let right_w = ui.available_width();
+            ui.allocate_ui_with_layout(
+                egui::vec2(right_w, row_h),
+                Layout::right_to_left(Align::Center),
+                |ui| {
+                    ui.set_width(right_w);
+                    if icon_text_button(
+                        ui,
+                        &p,
+                        Icon::Plus,
+                        tr(lang, "添加引擎", "Add engine"),
+                        true,
+                        false,
+                    )
+                    .clicked()
+                    {
+                        add = true;
+                    }
+                },
+            );
         });
         ui.add_space(8.0);
         if let Some(err) = self.engine_error.clone() {
@@ -1204,7 +1226,7 @@ impl TransgoApp {
                 let total_w = ui.available_width();
                 let actions_w = if row.id == "mymemory" { 72.0 } else { 146.0 };
                 ui.horizontal_top(|ui| {
-                    ui.vertical(|ui| {
+                    let left = ui.vertical(|ui| {
                         ui.set_width((total_w - actions_w - 16.0).max(140.0));
                         ui.horizontal_wrapped(|ui| {
                             let name_color = if row.configured { p.text } else { p.muted };
@@ -1271,43 +1293,53 @@ impl TransgoApp {
                         };
                         hint(ui, &p, &meta);
                     });
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if row.id != "mymemory" {
-                            let label = if row.template_only {
-                                tr(lang, "配置", "Configure")
-                            } else {
-                                tr(lang, "编辑", "Edit")
-                            };
-                            if icon_text_button(ui, &p, Icon::Pencil, label, false, false).clicked()
-                            {
-                                edit_row = Some(row.clone());
+                    let row_h = left.response.rect.height().max(34.0);
+                    let right_w = ui.available_width();
+                    ui.allocate_ui_with_layout(
+                        egui::vec2(right_w, row_h),
+                        Layout::right_to_left(Align::Center),
+                        |ui| {
+                            ui.set_width(right_w);
+                            if row.id != "mymemory" {
+                                let label = if row.template_only {
+                                    tr(lang, "配置", "Configure")
+                                } else {
+                                    tr(lang, "编辑", "Edit")
+                                };
+                                if icon_text_button(ui, &p, Icon::Pencil, label, false, false)
+                                    .clicked()
+                                {
+                                    edit_row = Some(row.clone());
+                                }
                             }
-                        }
-                        if row.id != "mymemory" || row.configured {
-                            let testing = self.testing_engine.as_deref() == Some(row.id.as_str());
-                            let label = if testing {
-                                tr(lang, "测试中…", "Testing…")
-                            } else {
-                                tr(lang, "测试", "Test")
-                            };
-                            let resp = icon_text_button(ui, &p, Icon::Zap, label, false, testing);
-                            if resp.clicked() {
-                                if !row.configured || !row.missing.is_empty() {
-                                    let msg = if lang == Lang::Zh {
-                                        format!("{} 缺少必填参数，请先填写配置", row.name)
-                                    } else {
-                                        format!(
+                            if row.id != "mymemory" || row.configured {
+                                let testing =
+                                    self.testing_engine.as_deref() == Some(row.id.as_str());
+                                let label = if testing {
+                                    tr(lang, "测试中…", "Testing…")
+                                } else {
+                                    tr(lang, "测试", "Test")
+                                };
+                                let resp =
+                                    icon_text_button(ui, &p, Icon::Zap, label, false, testing);
+                                if resp.clicked() {
+                                    if !row.configured || !row.missing.is_empty() {
+                                        let msg = if lang == Lang::Zh {
+                                            format!("{} 缺少必填参数，请先填写配置", row.name)
+                                        } else {
+                                            format!(
                                             "{} is missing required parameters; configure it first",
                                             row.name
                                         )
-                                    };
-                                    self.toast(msg);
-                                } else if self.testing_engine.is_none() {
-                                    test_id = Some(row.id.clone());
+                                        };
+                                        self.toast(msg);
+                                    } else if self.testing_engine.is_none() {
+                                        test_id = Some(row.id.clone());
+                                    }
                                 }
                             }
-                        }
-                    });
+                        },
+                    );
                 });
                 if idx + 1 < rows.len() {
                     ui.separator();
@@ -3207,6 +3239,8 @@ mod tests {
                     |ui| {
                         ui.set_width(width);
                         let left = ui.min_rect().left();
+                        let top = ui.min_rect().top();
+                        let mut control_y = 0.0_f32;
                         setting_row(
                             ui,
                             &p,
@@ -3214,13 +3248,18 @@ mod tests {
                             "未指定时取第一个已配置的引擎；全部未配置时仍可使用 MyMemory",
                             180.0,
                             |ui| {
-                                ui.add(egui::Button::new("自动（第一个已配置）"));
+                                let resp = ui.add(egui::Button::new("自动（第一个已配置）"));
+                                control_y = resp.rect.center().y;
                             },
                         );
                         let rect = ui.min_rect();
                         assert!(
                             rect.right() - left <= width + 1.0,
                             "row overflowed: width={width}, rect={rect:?}"
+                        );
+                        assert!(
+                            control_y - top <= 60.0,
+                            "control was not vertically aligned with row: top={top}, control_y={control_y}"
                         );
                     },
                 );

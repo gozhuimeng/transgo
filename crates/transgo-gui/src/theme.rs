@@ -78,7 +78,7 @@ pub fn palette(dark: bool) -> Palette {
     }
 }
 
-pub fn apply_style(ctx: &egui::Context, p: Palette, font_scale_percent: u32) {
+pub fn apply_style(ctx: &egui::Context, p: Palette) {
     ctx.set_theme(if p.dark {
         ThemePreference::Dark
     } else {
@@ -129,30 +129,28 @@ pub fn apply_style(ctx: &egui::Context, p: Palette, font_scale_percent: u32) {
     v.widgets.open.bg_fill = p.accent_soft;
     ctx.set_visuals(v);
 
-    let s = (font_scale_percent.clamp(80, 150) as f32) / 100.0;
     ctx.all_styles_mut(|style| {
         style.spacing.item_spacing = egui::vec2(8.0, 8.0);
         style.spacing.button_padding = egui::vec2(10.0, 5.0);
         style.spacing.interact_size.y = 30.0;
         style.text_styles.insert(
             TextStyle::Heading,
-            FontId::new(20.0 * s, FontFamily::Proportional),
+            FontId::new(20.0, FontFamily::Proportional),
         );
-        style.text_styles.insert(
-            TextStyle::Body,
-            FontId::new(14.0 * s, FontFamily::Proportional),
-        );
+        style
+            .text_styles
+            .insert(TextStyle::Body, FontId::new(14.0, FontFamily::Proportional));
         style.text_styles.insert(
             TextStyle::Button,
-            FontId::new(13.2 * s, FontFamily::Proportional),
+            FontId::new(13.2, FontFamily::Proportional),
         );
         style.text_styles.insert(
             TextStyle::Small,
-            FontId::new(11.2 * s, FontFamily::Proportional),
+            FontId::new(11.2, FontFamily::Proportional),
         );
         style.text_styles.insert(
             TextStyle::Monospace,
-            FontId::new(12.2 * s, FontFamily::Monospace),
+            FontId::new(12.2, FontFamily::Monospace),
         );
     });
 }
