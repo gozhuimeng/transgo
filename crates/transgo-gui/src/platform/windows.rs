@@ -279,6 +279,7 @@ fn register_current_hotkeys(hwnd: HWND) {
 ///
 /// 系统托盘按当前 DPI 的小图标尺寸从多尺寸 ICO 中选取最匹配的一档；失败时由调用方
 /// 回退到系统默认图标。资源由 `transgo.rc` + `embed-resource` 在构建时嵌入。
+#[allow(clippy::manual_dangling_ptr)] // MAKEINTRESOURCEW 资源 ID 指针，不参与解引用
 fn create_tray_icon(hinstance: windows_sys::Win32::Foundation::HINSTANCE) -> HICON {
     let cx = unsafe { GetSystemMetrics(SM_CXSMICON) }.max(16);
     let cy = unsafe { GetSystemMetrics(SM_CYSMICON) }.max(16);
