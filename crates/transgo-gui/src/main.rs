@@ -60,11 +60,17 @@ fn main() -> eframe::Result {
 
     let win = config.effective_window();
     let initial_visible = !tray_start;
+    let window_icon = egui::IconData {
+        rgba: include_bytes!("../assets/transgo-icon-128.rgba").to_vec(),
+        width: 128,
+        height: 128,
+    };
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([win.width as f32, win.height as f32])
             .with_min_inner_size([340.0, 480.0])
             .with_title("transgo")
+            .with_icon(window_icon)
             .with_app_id("transgo")
             .with_window_level(if win.always_on_top {
                 egui::WindowLevel::AlwaysOnTop

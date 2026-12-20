@@ -335,7 +335,7 @@ pub fn check_row(
     subtitle: &str,
 ) -> bool {
     let (rect, resp) =
-        ui.allocate_exact_size(egui::vec2(ui.available_width(), 40.0), Sense::click());
+        ui.allocate_exact_size(egui::vec2(ui.available_width(), 38.0), Sense::click());
     let hovered = resp.hovered();
     if hovered {
         ui.painter()
@@ -363,20 +363,19 @@ pub fn check_row(
             1.8,
         );
     }
-    let title_pos = egui::pos2(rect.left() + 32.0, rect.center().y - 12.0);
     ui.painter().text(
-        title_pos,
-        Align2::LEFT_TOP,
+        egui::pos2(rect.left() + 32.0, rect.center().y - 6.5),
+        Align2::LEFT_CENTER,
         title,
-        FontId::proportional(13.0),
+        FontId::proportional(12.6),
         p.text,
     );
     if !subtitle.is_empty() {
         ui.painter().text(
-            egui::pos2(rect.left() + 32.0, rect.center().y + 1.0),
-            Align2::LEFT_TOP,
+            egui::pos2(rect.left() + 32.0, rect.center().y + 7.5),
+            Align2::LEFT_CENTER,
             subtitle,
-            FontId::proportional(10.5),
+            FontId::proportional(10.8),
             p.muted,
         );
     }
@@ -581,7 +580,7 @@ impl TransgoApp {
                     Icon::Compare,
                     &title,
                     tr(lang, "同时请求，按引擎展示结果", "Parallel requests, results per engine"),
-                    250.0,
+                    220.0,
                 );
                 let selected_before = self.compare_engines.clone();
                 let mut selected = self.compare_engines.clone();
@@ -591,10 +590,10 @@ impl TransgoApp {
                         Frame::new()
                             .fill(p.card)
                             .stroke(Stroke::new(1.0, p.border))
-                            .corner_radius(12.0)
-                            .inner_margin(Margin::same(8)),
+                            .corner_radius(13.0)
+                            .inner_margin(Margin::same(6)),
                     )
-                    .width(290.0)
+                    .width(270.0)
                     .show(|ui| {
                         ui.label(
                             RichText::new(tr(
@@ -602,8 +601,9 @@ impl TransgoApp {
                                 "选择参与对比的引擎",
                                 "Choose engines to compare",
                             ))
-                            .size(11.5)
-                            .color(p.muted),
+                            .size(10.5)
+                            .strong()
+                            .color(p.faint),
                         );
                         for row in &configured {
                             let checked = selected.contains(&row.id);
@@ -663,17 +663,17 @@ impl TransgoApp {
                         String::new(),
                     ),
                 };
-                let resp = picker_button(ui, &p, Icon::Globe, &name, &sub, 250.0);
+                let resp = picker_button(ui, &p, Icon::Globe, &name, &sub, 220.0);
                 Popup::from_toggle_button_response(&resp)
                     .close_behavior(PopupCloseBehavior::CloseOnClickOutside)
                     .frame(
                         Frame::new()
                             .fill(p.card)
                             .stroke(Stroke::new(1.0, p.border))
-                            .corner_radius(12.0)
-                            .inner_margin(Margin::same(8)),
+                            .corner_radius(13.0)
+                            .inner_margin(Margin::same(6)),
                     )
-                    .width(290.0)
+                    .width(270.0)
                     .show(|ui| {
                         ui.label(
                             RichText::new(tr(lang, "选择翻译引擎", "Choose engine"))
@@ -683,7 +683,7 @@ impl TransgoApp {
                         for row in &configured {
                             let selected = row.id == self.engine_id;
                             let (rect, resp) = ui.allocate_exact_size(
-                                egui::vec2(ui.available_width(), 42.0),
+                                egui::vec2(ui.available_width(), 38.0),
                                 Sense::click(),
                             );
                             if selected {
@@ -700,10 +700,10 @@ impl TransgoApp {
                                 );
                             }
                             ui.painter().text(
-                                egui::pos2(rect.left() + 12.0, rect.center().y - 11.0),
-                                Align2::LEFT_TOP,
+                                egui::pos2(rect.left() + 10.0, rect.center().y - 6.5),
+                                Align2::LEFT_CENTER,
                                 &row.name,
-                                FontId::proportional(13.0),
+                                FontId::proportional(12.6),
                                 if selected { p.accent } else { p.text },
                             );
                             let sub = if row.id == "mymemory" {
@@ -712,10 +712,10 @@ impl TransgoApp {
                                 &row.summary
                             };
                             ui.painter().text(
-                                egui::pos2(rect.left() + 12.0, rect.center().y + 2.0),
-                                Align2::LEFT_TOP,
+                                egui::pos2(rect.left() + 10.0, rect.center().y + 7.5),
+                                Align2::LEFT_CENTER,
                                 sub,
-                                FontId::proportional(10.5),
+                                FontId::proportional(10.8),
                                 p.muted,
                             );
                             if selected {
@@ -740,19 +740,31 @@ impl TransgoApp {
                             }
                         }
                         ui.separator();
-                        let link_text = format!(
-                            "{} {}",
-                            tr(lang, "管理引擎…", "Manage engines…"),
-                            ""
+                        let (link_rect, link_resp) = ui.allocate_exact_size(
+                            egui::vec2(ui.available_width(), 30.0),
+                            Sense::click(),
                         );
-                        if ui
-                            .add(
-                                egui::Button::new(RichText::new(link_text.trim()).color(p.accent))
-                                    .fill(Color32::TRANSPARENT)
-                                    .stroke(Stroke::NONE),
-                            )
-                            .clicked()
-                        {
+                        if link_resp.hovered() {
+                            ui.painter().rect_filled(
+                                link_rect,
+                                CornerRadius::same(8),
+                                p.accent_soft,
+                            );
+                            ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
+                        }
+                        let plus_rect = Rect::from_center_size(
+                            egui::pos2(link_rect.left() + 16.0, link_rect.center().y),
+                            egui::vec2(13.0, 13.0),
+                        );
+                        paint_icon(ui.painter(), plus_rect, Icon::Plus, p.accent, 1.5);
+                        ui.painter().text(
+                            egui::pos2(link_rect.left() + 27.0, link_rect.center().y),
+                            Align2::LEFT_CENTER,
+                            tr(lang, "管理引擎…", "Manage engines…"),
+                            FontId::proportional(12.2),
+                            p.accent,
+                        );
+                        if link_resp.clicked() {
                             manage_engines = true;
                             Popup::close_all(ui.ctx());
                         }
@@ -1325,11 +1337,18 @@ impl TransgoApp {
     fn render_empty_state(&mut self, ui: &mut egui::Ui, p: &Palette) {
         let lang = self.lang;
         ui.vertical_centered(|ui| {
-            ui.add_space(30.128);
-            let (r, _) = ui.allocate_exact_size(egui::vec2(46.0, 46.0), Sense::hover());
-            ui.painter().circle_filled(r.center(), 23.0, p.accent_soft);
-            paint_icon(ui.painter(), r.shrink(12.0), Icon::Translate, p.accent, 1.6);
-            ui.add_space(8.0);
+            ui.add_space(30.0);
+            let (r, _) = ui.allocate_exact_size(egui::vec2(54.0, 54.0), Sense::hover());
+            ui.painter()
+                .rect_filled(r, CornerRadius::same(17), p.accent_soft);
+            paint_icon(
+                ui.painter(),
+                Rect::from_center_size(r.center(), egui::vec2(25.0, 25.0)),
+                Icon::Translate,
+                p.accent,
+                1.6,
+            );
+            ui.add_space(6.0);
             ui.label(
                 RichText::new(tr(lang, "译文会显示在这里", "Translation appears here"))
                     .strong()
@@ -1341,35 +1360,11 @@ impl TransgoApp {
                     "输入或粘贴文本，按 Enter 开始翻译",
                     "Enter or paste text, then press Enter to translate",
                 ))
-                .color(p.muted)
-                .small(),
+                .size(12.0)
+                .color(p.muted),
             );
-            ui.add_space(10.0);
-            ui.horizontal_wrapped(|ui| {
-                let kbd = |ui: &mut egui::Ui, text: &str| {
-                    Frame::new()
-                        .fill(p.card2)
-                        .stroke(Stroke::new(1.0, p.border))
-                        .corner_radius(5.0)
-                        .inner_margin(Margin::symmetric(5, 1))
-                        .show(ui, |ui| {
-                            ui.label(RichText::new(text).size(10.0).color(p.text2).monospace());
-                        });
-                };
-                let sep = |ui: &mut egui::Ui, text: &str| {
-                    ui.label(RichText::new(text).size(10.2).color(p.muted));
-                };
-                kbd(ui, "Enter");
-                sep(ui, tr(lang, "翻译", "translate"));
-                ui.add_space(4.0);
-                kbd(ui, "Shift");
-                sep(ui, "+");
-                kbd(ui, "Enter");
-                sep(ui, tr(lang, "换行", "newline"));
-                ui.add_space(4.0);
-                kbd(ui, "Esc");
-                sep(ui, tr(lang, "关闭", "close"));
-            });
+            ui.add_space(12.0);
+            paint_key_hints(ui, p, lang);
             ui.add_space(30.0);
         });
     }
@@ -1785,6 +1780,96 @@ impl TransgoApp {
 }
 
 /// 工具栏的引擎 / 对比选择按钮：两行文字 + 细线图标 + 下拉箭头。
+fn paint_key_hints(ui: &mut egui::Ui, p: &Palette, lang: Lang) {
+    let kbd_font = FontId::proportional(10.5);
+    let label_font = FontId::proportional(10.8);
+    let items: [(&str, &str); 3] = [
+        ("Enter", tr(lang, "翻译", "translate")),
+        ("Shift+Enter", tr(lang, "换行", "newline")),
+        ("Esc", tr(lang, "关闭", "close")),
+    ];
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 20.0), Sense::hover());
+    let galley_w = |text: &str, font: FontId| -> f32 {
+        ui.painter()
+            .layout_no_wrap(text.to_string(), font, p.text2)
+            .size()
+            .x
+    };
+    let mut widths: Vec<f32> = Vec::new();
+    for (key, label) in items {
+        let w = if key == "Shift+Enter" {
+            let shift_w = 5.0 + galley_w("Shift", kbd_font.clone()) + 10.0;
+            let plus_w = galley_w("+", label_font.clone());
+            let enter_w = 5.0 + galley_w("Enter", kbd_font.clone()) + 10.0;
+            shift_w + 4.0 + plus_w + 4.0 + enter_w + 4.0 + galley_w(label, label_font.clone())
+        } else {
+            5.0 + galley_w(key, kbd_font.clone()) + 10.0 + 4.0 + galley_w(label, label_font.clone())
+        };
+        widths.push(w);
+    }
+    let gap = 13.0;
+    let total = widths.iter().sum::<f32>() + gap * (items.len() as f32 - 1.0);
+    let mut x = rect.left() + ((rect.width() - total).max(0.0) / 2.0);
+    let y = rect.center().y;
+    let paint_kbd = |ui: &egui::Ui, x: &mut f32, text: &str| {
+        let w = 5.0 + galley_w(text, kbd_font.clone()) + 10.0;
+        let r = egui::Rect::from_min_size(egui::pos2(*x, y - 10.0), egui::vec2(w, 20.0));
+        ui.painter().rect_filled(r, CornerRadius::same(5), p.card2);
+        ui.painter().rect_stroke(
+            r,
+            CornerRadius::same(5),
+            Stroke::new(1.0, p.border),
+            StrokeKind::Inside,
+        );
+        ui.painter().text(
+            r.center(),
+            Align2::CENTER_CENTER,
+            text,
+            kbd_font.clone(),
+            p.text2,
+        );
+        *x += w;
+    };
+    for (idx, (key, label)) in items.iter().enumerate() {
+        if idx > 0 {
+            x += gap;
+        }
+        if *key == "Shift+Enter" {
+            paint_kbd(ui, &mut x, "Shift");
+            x += 4.0;
+            ui.painter().text(
+                egui::pos2(x, y),
+                Align2::LEFT_CENTER,
+                "+",
+                label_font.clone(),
+                p.faint,
+            );
+            x += galley_w("+", label_font.clone()) + 4.0;
+            paint_kbd(ui, &mut x, "Enter");
+            x += 4.0;
+            ui.painter().text(
+                egui::pos2(x, y),
+                Align2::LEFT_CENTER,
+                *label,
+                label_font.clone(),
+                p.faint,
+            );
+            x += galley_w(label, label_font.clone());
+        } else {
+            paint_kbd(ui, &mut x, key);
+            x += 4.0;
+            ui.painter().text(
+                egui::pos2(x, y),
+                Align2::LEFT_CENTER,
+                *label,
+                label_font.clone(),
+                p.faint,
+            );
+            x += galley_w(label, label_font.clone());
+        }
+    }
+}
+
 fn picker_button(
     ui: &mut egui::Ui,
     p: &Palette,
@@ -1793,49 +1878,67 @@ fn picker_button(
     subtitle: &str,
     min_width: f32,
 ) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(
-        egui::vec2(min_width.max(ui.available_width() * 0.6), 44.0),
-        Sense::click(),
-    );
+    let title_galley =
+        ui.painter()
+            .layout_no_wrap(title.to_string(), FontId::proportional(12.8), p.text);
+    let sub_galley = if subtitle.is_empty() {
+        None
+    } else {
+        Some(
+            ui.painter()
+                .layout_no_wrap(subtitle.to_string(), FontId::proportional(10.5), p.muted),
+        )
+    };
+    let text_w = title_galley
+        .size()
+        .x
+        .max(sub_galley.as_ref().map(|g| g.size().x).unwrap_or(0.0));
+    let width = min_width.max(text_w + 70.0).min(320.0);
+    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, 38.0), Sense::click());
     let open = Popup::is_id_open(ui.ctx(), Popup::default_response_id(&resp));
     let hovered = resp.hovered() || open;
     ui.painter().rect_filled(
         rect,
-        CornerRadius::same(12),
+        CornerRadius::same(11),
         if hovered { p.card } else { p.card2 },
     );
     ui.painter().rect_stroke(
         rect,
-        CornerRadius::same(12),
+        CornerRadius::same(11),
         Stroke::new(1.0, if open { p.accent } else { p.border }),
         StrokeKind::Inside,
     );
-    let icon_rect = Rect::from_center_size(
-        egui::pos2(rect.left() + 21.0, rect.center().y),
-        egui::vec2(17.0, 17.0),
+    let glyph_rect = Rect::from_min_size(
+        egui::pos2(rect.left() + 8.0, rect.center().y - 12.0),
+        egui::vec2(24.0, 24.0),
     );
-    paint_icon(ui.painter(), icon_rect, icon, p.accent, 1.55);
-    ui.painter().text(
-        egui::pos2(rect.left() + 38.0, rect.center().y - 15.0),
-        Align2::LEFT_TOP,
-        title,
-        FontId::proportional(13.2),
-        p.text,
-    );
-    if !subtitle.is_empty() {
-        ui.painter().text(
-            egui::pos2(rect.left() + 38.0, rect.center().y + 2.0),
-            Align2::LEFT_TOP,
-            subtitle,
-            FontId::proportional(10.3),
+    ui.painter()
+        .rect_filled(glyph_rect, CornerRadius::same(7), p.accent_soft);
+    paint_icon(ui.painter(), glyph_rect.shrink(4.5), icon, p.accent, 1.55);
+    let text_x = rect.left() + 40.0;
+    if let Some(sub) = sub_galley {
+        ui.painter().galley(
+            egui::pos2(text_x, rect.center().y - 6.8 - title_galley.size().y / 2.0),
+            title_galley,
+            p.text,
+        );
+        ui.painter().galley(
+            egui::pos2(text_x, rect.center().y + 8.0 - sub.size().y / 2.0),
+            sub,
             p.muted,
+        );
+    } else {
+        ui.painter().galley(
+            egui::pos2(text_x, rect.center().y - title_galley.size().y / 2.0),
+            title_galley,
+            p.text,
         );
     }
     let chev = Rect::from_center_size(
-        egui::pos2(rect.right() - 16.0, rect.center().y),
+        egui::pos2(rect.right() - 15.522, rect.center().y),
         egui::vec2(13.0, 13.0),
     );
-    paint_icon(ui.painter(), chev, Icon::ChevronDown, p.muted, 1.5);
+    paint_icon(ui.painter(), chev, Icon::ChevronDown, p.faint, 1.5);
     if hovered {
         ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
     }

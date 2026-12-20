@@ -21,4 +21,5 @@ pyftsubset /usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc \
 
 - `transgo-icon.svg`：应用图标矢量源文件（蓝色渐变圆角方块 + 白色对话气泡与双向箭头 V 形，不使用旧版「译」字或字母头像）。
 - `transgo.ico`：由 `transgo-icon.svg` 生成的 Windows 多尺寸图标（16/24/32/48/64/128/256，PNG 压缩条目），通过 `build.rs`（`embed-resource`）嵌入 `transgo-gui.exe` 与 `transgo.exe`，并作为 NSIS 安装器/卸载器图标 `MUI_ICON`/`MUI_UNICON`。
+- `transgo-icon-128.rgba`：128×128 RGBA 像素数据，供 `main.rs` 在创建窗口时通过 `ViewportBuilder::with_icon` 设置运行时窗口图标，避免 Windows 标题栏/任务栏使用 eframe 默认图标。
 - 生成方式：对 SVG 用 `rsvg-convert` 渲染各目标尺寸 PNG，再用 Pillow `Image.save(..., format="ICO", sizes=[...])` 合并为 `transgo.ico`。托盘图标仍由 Windows 平台模块在运行时用 `CreateIcon` 绘制 16×16 单色线条图标，按深浅任务栏反色。

@@ -46,6 +46,34 @@ fn row_label(ui: &mut egui::Ui, p: &Palette, label: &str, hint_text: &str) {
     });
 }
 
+fn setting_row(
+    ui: &mut egui::Ui,
+    p: &Palette,
+    label: &str,
+    hint_text: &str,
+    control_width: f32,
+    add_control: impl FnOnce(&mut egui::Ui),
+) {
+    let total_w = ui.available_width();
+    if total_w < 360.0 {
+        row_label(ui, p, label, hint_text);
+        ui.add_space(2.0);
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| add_control(ui));
+    } else {
+        let control_w = control_width.clamp(48.0, total_w * 0.58);
+        let label_w = (total_w - control_w - 18.0).max(110.0);
+        ui.horizontal_top(|ui| {
+            ui.vertical(|ui| {
+                ui.set_width(label_w);
+                row_label(ui, p, label, hint_text);
+            });
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                add_control(ui);
+            });
+        });
+    }
+}
+
 fn badge(ui: &mut egui::Ui, p: &Palette, text: &str, fg: Color32, bg: Color32) {
     let _ = p;
     Frame::new()
@@ -468,56 +496,78 @@ impl TransgoApp {
                         .auto_shrink([false, false])
                         .show(ui, |ui| self.render_settings_content(ui));
                 } else {
+                    let total_w = ui.available_width();
+                    let avail_h = ui.available_height();
+                    let nav_w = 140.0;
                     ui.horizontal_top(|ui| {
-                        ui.vertical(|ui| {
-                            ui.set_width(140.0);
-                            ui.spacing_mut().item_spacing.y = 4.0;
-                            for tab in SettingsTab::ALL {
-                                let active = self.settings_tab == tab && self.editor.is_none();
-                                let (rect, resp) =
-                                    ui.allocate_exact_size(egui::vec2(138.0, 34.0), Sense::click());
-                                if active {
-                                    ui.painter().rect_filled(
-                                        rect,
-                                        CornerRadius::same(8),
-                                        p.accent_soft,
+                        ui.allocate_ui_with_layout(
+                            egui::vec2(nav_w, avail_h),
+                            Layout::top_down(Align::Min),
+                            |ui| {
+                                ui.set_width(nav_w);
+                                ui.spacing_mut().item_spacing.y = 4.0;
+                                for tab in SettingsTab::ALL {
+                                    let active = self.settings_tab == tab && self.editor.is_none();
+                                    let (rect, resp) = ui.allocate_exact_size(
+                                        egui::vec2(138.0, 34.0),
+                                        Sense::click(),
                                     );
-                                } else if resp.hovered() {
-                                    ui.painter()
-                                        .rect_filled(rect, CornerRadius::same(8), p.card2);
-                                }
-                                let ir = egui::Rect::from_center_size(
-                                    egui::pos2(rect.left() + 20.0, rect.center().y),
-                                    egui::vec2(15.0, 15.0),
-                                );
-                                let color = if active { p.accent } else { p.muted };
-                                paint_icon(ui.painter(), ir, tab_icon(tab), color, 1.5);
-                                ui.painter().text(
-                                    egui::pos2(rect.left() + 35.0, rect.center().y),
-                                    Align2::LEFT_CENTER,
-                                    tab.title(lang),
-                                    FontId::proportional(12.5),
-                                    if active { p.accent } else { p.text2 },
-                                );
-                                if resp.hovered() {
-                                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                                }
-                                if resp.clicked() {
-                                    self.settings_tab = tab;
-                                    self.editor = None;
-                                    if tab == SettingsTab::History {
-                                        self.refresh_history();
+                                    if active {
+                                        ui.painter().rect_filled(
+                                            rect,
+                                            CornerRadius::same(8),
+                                            p.accent_soft,
+                                        );
+                                    } else if resp.hovered() {
+                                        ui.painter().rect_filled(
+                                            rect,
+                                            CornerRadius::same(8),
+                                            p.card2,
+                                        );
+                                    }
+                                    let ir = egui::Rect::from_center_size(
+                                        egui::pos2(rect.left() + 20.0, rect.center().y),
+                                        egui::vec2(15.0, 15.0),
+                                    );
+                                    let color = if active { p.accent } else { p.muted };
+                                    paint_icon(ui.painter(), ir, tab_icon(tab), color, 1.5);
+                                    ui.painter().text(
+                                        egui::pos2(rect.left() + 35.0, rect.center().y),
+                                        Align2::LEFT_CENTER,
+                                        tab.title(lang),
+                                        FontId::proportional(12.5),
+                                        if active { p.accent } else { p.text2 },
+                                    );
+                                    if resp.hovered() {
+                                        ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+                                    }
+                                    if resp.clicked() {
+                                        self.settings_tab = tab;
+                                        self.editor = None;
+                                        if tab == SettingsTab::History {
+                                            self.refresh_history();
+                                        }
                                     }
                                 }
-                            }
-                        });
+                            },
+                        );
+                        ui.add_space(2.0);
                         ui.separator();
-                        ScrollArea::vertical()
-                            .auto_shrink([false, false])
-                            .show(ui, |ui| {
-                                ui.set_width((ui.available_width() - 10.0).max(260.0));
-                                self.render_settings_content(ui);
-                            });
+                        ui.add_space(6.0);
+                        let content_w = (total_w - nav_w - 18.0).max(200.0);
+                        ui.allocate_ui_with_layout(
+                            egui::vec2(content_w, avail_h),
+                            Layout::top_down(Align::Min),
+                            |ui| {
+                                ui.set_width(content_w);
+                                ScrollArea::vertical()
+                                    .auto_shrink([false, false])
+                                    .show(ui, |ui| {
+                                        ui.set_width((content_w - 4.0).max(180.0));
+                                        self.render_settings_content(ui);
+                                    });
+                            },
+                        );
                     });
                 }
             });
@@ -551,18 +601,17 @@ impl TransgoApp {
         let mut default_engine_changed = false;
 
         settings_card(ui, &p, tr(lang, "翻译偏好", "Translation"), |ui| {
-            ui.horizontal(|ui| {
-                row_label(
-                    ui,
-                    &p,
-                    tr(lang, "默认引擎", "Default engine"),
-                    tr(
-                        lang,
-                        "未指定时取第一个已配置的引擎；全部未配置时仍可使用 MyMemory",
-                        "First configured engine when unset; MyMemory remains available when none are configured",
-                    ),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            setting_row(
+                ui,
+                &p,
+                tr(lang, "默认引擎", "Default engine"),
+                tr(
+                    lang,
+                    "未指定时取第一个已配置的引擎；全部未配置时仍可使用 MyMemory",
+                    "First configured engine when unset; MyMemory remains available when none are configured",
+                ),
+                180.0,
+                |ui| {
                     let mut opts = vec![(
                         String::new(),
                         tr(lang, "自动（第一个已配置）", "Auto (first configured)").to_string(),
@@ -575,7 +624,7 @@ impl TransgoApp {
                         &p,
                         "set_default_engine",
                         self.config.default_engine().unwrap_or(""),
-                        190.0,
+                        160.0,
                         &opts,
                     ) {
                         self.config.general.default_engine =
@@ -584,21 +633,20 @@ impl TransgoApp {
                         refresh_engines = true;
                         default_engine_changed = true;
                     }
-                });
-            });
+                },
+            );
             ui.separator();
-            ui.horizontal(|ui| {
-                row_label(
-                    ui,
-                    &p,
-                    tr(lang, "默认目标语言", "Default target language"),
-                    tr(
-                        lang,
-                        "自动 = 中英互译；第三方语言翻向下方指定语言",
-                        "auto = ZH ↔ EN; other languages translate into the language below",
-                    ),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            setting_row(
+                ui,
+                &p,
+                tr(lang, "默认目标语言", "Default target language"),
+                tr(
+                    lang,
+                    "自动 = 中英互译；第三方语言翻向下方指定语言",
+                    "auto = ZH ↔ EN; other languages translate into the language below",
+                ),
+                174.0,
+                |ui| {
                     let mut opts = vec![(
                         "auto".to_string(),
                         tr(lang, "自动（中英互译）", "Auto (ZH ↔ EN)").to_string(),
@@ -615,27 +663,26 @@ impl TransgoApp {
                         &p,
                         "set_target_lang",
                         self.config.target_lang().as_str(),
-                        175.0,
+                        160.0,
                         &opts,
                     ) {
                         self.config.general.target_lang = Some(v);
                         save = true;
                     }
-                });
-            });
+                },
+            );
             ui.separator();
-            ui.horizontal(|ui| {
-                row_label(
-                    ui,
-                    &p,
-                    tr(lang, "第三方语言译向", "Third-language target"),
-                    tr(
-                        lang,
-                        "日、韩、俄、阿等非拉丁语种的目标语言",
-                        "Target language for ja/ko/ru/ar and other non-Latin languages",
-                    ),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            setting_row(
+                ui,
+                &p,
+                tr(lang, "第三方语言译向", "Third-language target"),
+                tr(
+                    lang,
+                    "日、韩、俄、阿等非拉丁语种的目标语言",
+                    "Target language for ja/ko/ru/ar and other non-Latin languages",
+                ),
+                120.0,
+                |ui| {
                     let cur = self.config.default_lang();
                     let opts = vec![
                         ("en".to_string(), tr(lang, "英语", "English").to_string()),
@@ -644,28 +691,27 @@ impl TransgoApp {
                             tr(lang, "简体中文", "Simplified Chinese").to_string(),
                         ),
                     ];
-                    if let Some(v) = select(ui, &p, "set_default_lang", &cur, 130.0, &opts) {
+                    if let Some(v) = select(ui, &p, "set_default_lang", &cur, 110.0, &opts) {
                         self.config.general.default_lang = Some(v);
                         save = true;
                     }
-                });
-            });
+                },
+            );
         });
         ui.add_space(8.0);
 
         settings_card(ui, &p, tr(lang, "界面", "Interface"), |ui| {
-            ui.horizontal(|ui| {
-                row_label(
-                    ui,
-                    &p,
-                    tr(lang, "界面语言", "UI language"),
-                    tr(
-                        lang,
-                        "CLI 帮助、报错与 GUI 文案同步切换",
-                        "CLI help, errors and GUI text follow",
-                    ),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            setting_row(
+                ui,
+                &p,
+                tr(lang, "界面语言", "UI language"),
+                tr(
+                    lang,
+                    "CLI 帮助、报错与 GUI 文案同步切换",
+                    "CLI help, errors and GUI text follow",
+                ),
+                132.0,
+                |ui| {
                     let cur = self
                         .config
                         .ui
@@ -680,25 +726,24 @@ impl TransgoApp {
                         ("zh".to_string(), "简体中文".to_string()),
                         ("en".to_string(), "English".to_string()),
                     ];
-                    if let Some(v) = select(ui, &p, "set_ui_lang", &cur, 140.0, &opts) {
+                    if let Some(v) = select(ui, &p, "set_ui_lang", &cur, 120.0, &opts) {
                         self.config.ui.lang = Some(v);
                         save = true;
                     }
-                });
-            });
+                },
+            );
             ui.separator();
-            ui.horizontal(|ui| {
-                row_label(
-                    ui,
-                    &p,
-                    tr(lang, "主题", "Theme"),
-                    tr(
-                        lang,
-                        "浅色 / 深色 / 跟随系统",
-                        "Light / Dark / Follow system",
-                    ),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            setting_row(
+                ui,
+                &p,
+                tr(lang, "主题", "Theme"),
+                tr(
+                    lang,
+                    "浅色 / 深色 / 跟随系统",
+                    "Light / Dark / Follow system",
+                ),
+                120.0,
+                |ui| {
                     let cur = self.config.theme().to_string();
                     let opts = vec![
                         (
@@ -708,12 +753,12 @@ impl TransgoApp {
                         ("light".to_string(), tr(lang, "浅色", "Light").to_string()),
                         ("dark".to_string(), tr(lang, "深色", "Dark").to_string()),
                     ];
-                    if let Some(v) = select(ui, &p, "set_theme", &cur, 130.0, &opts) {
+                    if let Some(v) = select(ui, &p, "set_theme", &cur, 110.0, &opts) {
                         self.config.ui.theme = Some(v);
                         save = true;
                     }
-                });
-            });
+                },
+            );
         });
         ui.add_space(8.0);
 
@@ -721,19 +766,23 @@ impl TransgoApp {
             let win = self.config.effective_window();
             let mut width = win.width;
             let mut height = win.height;
-            ui.horizontal(|ui| {
-                row_label(
-                    ui,
-                    &p,
-                    tr(lang, "默认窗口大小", "Default window size"),
-                    tr(
-                        lang,
-                        "宽度 340–900，高度 480–1000（像素）；修改后实时预览，窗口较窄时设置导航自动变为二级菜单",
-                        "Width 340–900, height 480–1000 px; previews live, narrow windows use a two-level settings menu",
-                    ),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            setting_row(
+                ui,
+                &p,
+                tr(lang, "默认窗口大小", "Default window size"),
+                tr(
+                    lang,
+                    "宽度 340–900，高度 480–1000（像素）；修改后实时预览，窗口较窄时设置导航自动变为二级菜单",
+                    "Width 340–900, height 480–1000 px; previews live, narrow windows use a two-level settings menu",
+                ),
+                170.0,
+                |ui| {
                     let mut changed = false;
+                    ui.label(
+                        RichText::new("px")
+                            .size(11.0)
+                            .color(p.muted),
+                    );
                     changed |= ui
                         .add(egui::DragValue::new(&mut height).range(480..=1000).speed(4))
                         .changed();
@@ -747,21 +796,20 @@ impl TransgoApp {
                         self.apply_window_size(&ctx, width, height);
                         save = true;
                     }
-                });
-            });
+                },
+            );
             ui.separator();
-            ui.horizontal(|ui| {
-                row_label(
-                    ui,
-                    &p,
-                    tr(lang, "窗口缩放比例", "Window zoom"),
-                    tr(
-                        lang,
-                        "整体缩放界面元素，适合高分屏或外接显示器",
-                        "Scale all UI elements for HiDPI or external monitors",
-                    ),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            setting_row(
+                ui,
+                &p,
+                tr(lang, "窗口缩放比例", "Window zoom"),
+                tr(
+                    lang,
+                    "整体缩放界面元素，适合高分屏或外接显示器",
+                    "Scale all UI elements for HiDPI or external monitors",
+                ),
+                96.0,
+                |ui| {
                     let cur = format!("{}", self.config.effective_window().zoom);
                     let opts = vec![
                         ("0.9".to_string(), "90%".to_string()),
@@ -770,34 +818,33 @@ impl TransgoApp {
                         ("1.25".to_string(), "125%".to_string()),
                         ("1.5".to_string(), "150%".to_string()),
                     ];
-                    if let Some(v) = select(ui, &p, "set_zoom", &cur, 100.0, &opts) {
+                    if let Some(v) = select(ui, &p, "set_zoom", &cur, 88.0, &opts) {
                         if let Ok(z) = v.parse::<f64>() {
                             self.config.window.zoom = Some(z);
                             save = true;
                         }
                     }
-                });
-            });
+                },
+            );
             ui.separator();
-            ui.horizontal(|ui| {
-                row_label(
-                    ui,
-                    &p,
-                    tr(lang, "记住上次调整的大小", "Remember last window size"),
-                    tr(
-                        lang,
-                        "关闭时保存当前尺寸，下次启动恢复",
-                        "Save the current size on exit and restore it next launch",
-                    ),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            setting_row(
+                ui,
+                &p,
+                tr(lang, "记住上次调整的大小", "Remember last window size"),
+                tr(
+                    lang,
+                    "关闭时保存当前尺寸，下次启动恢复",
+                    "Save the current size on exit and restore it next launch",
+                ),
+                48.0,
+                |ui| {
                     let mut v = win.remember_size;
                     if switch(ui, &p, &mut v).changed() {
                         self.config.window.remember_size = Some(v);
                         save = true;
                     }
-                });
-            });
+                },
+            );
         });
         ui.add_space(8.0);
 
@@ -811,60 +858,57 @@ impl TransgoApp {
             tr(lang, "窗口与启动", "Window & startup").to_string()
         };
         settings_card(ui, &p, &tray_title, |ui| {
-            ui.horizontal(|ui| {
-                row_label(
-                    ui,
-                    &p,
-                    tr(lang, "窗口置顶", "Always on top"),
-                    tr(
-                        lang,
-                        "唤出翻译窗口时始终显示在其他窗口之上",
-                        "Keep the translation window above other windows",
-                    ),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            setting_row(
+                ui,
+                &p,
+                tr(lang, "窗口置顶", "Always on top"),
+                tr(
+                    lang,
+                    "唤出翻译窗口时始终显示在其他窗口之上",
+                    "Keep the translation window above other windows",
+                ),
+                48.0,
+                |ui| {
                     let mut v = self.config.effective_window().always_on_top;
                     if switch(ui, &p, &mut v).changed() {
                         self.config.window.always_on_top = Some(v);
                         self.apply_always_on_top(&ctx, v);
                         save = true;
                     }
-                });
-            });
+                },
+            );
             if cfg!(windows) {
                 ui.separator();
-                ui.horizontal(|ui| {
-                    row_label(
-                        ui,
-                        &p,
-                        tr(lang, "关闭窗口时最小化到托盘", "Minimize to tray on close"),
-                        tr(
-                            lang,
-                            "保持全局快捷键与托盘常驻可用",
-                            "Keep global hotkeys and tray resident available",
-                        ),
-                    );
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                setting_row(
+                    ui,
+                    &p,
+                    tr(lang, "关闭窗口时最小化到托盘", "Minimize to tray on close"),
+                    tr(
+                        lang,
+                        "保持全局快捷键与托盘常驻可用",
+                        "Keep global hotkeys and tray resident available",
+                    ),
+                    48.0,
+                    |ui| {
                         let mut v = self.config.close_to_tray();
                         if switch(ui, &p, &mut v).changed() {
                             self.config.tray.close_to_tray = Some(v);
                             save = true;
                         }
-                    });
-                });
+                    },
+                );
                 ui.separator();
-                ui.horizontal(|ui| {
-                    row_label(
-                        ui,
-                        &p,
-                        tr(lang, "开机自动启动", "Launch at startup"),
-                        tr(
-                            lang,
-                            "登录 Windows 后自动驻留托盘",
-                            "Start minimized to tray after signing in to Windows",
-                        ),
-                    );
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                setting_row(
+                    ui,
+                    &p,
+                    tr(lang, "开机自动启动", "Launch at startup"),
+                    tr(
+                        lang,
+                        "登录 Windows 后自动驻留托盘",
+                        "Start minimized to tray after signing in to Windows",
+                    ),
+                    48.0,
+                    |ui| {
                         let mut v = self.config.launch_at_startup();
                         if switch(ui, &p, &mut v).changed() {
                             self.config.tray.launch_at_startup = Some(v);
@@ -874,8 +918,8 @@ impl TransgoApp {
                                 }
                             }
                         }
-                    });
-                });
+                    },
+                );
             }
             ui.separator();
             let mut note = String::from(tr(
@@ -940,93 +984,87 @@ impl TransgoApp {
                 ),
             ];
             for (field, label, desc, value) in rows {
-                ui.horizontal(|ui| {
-                    row_label(ui, &p, label, desc);
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if cfg!(windows) {
-                            let recording = self.recording_hotkey == Some(field);
-                            let resp = hotkey_recorder(ui, &p, lang, value.as_deref(), recording);
-                            if resp.clicked() {
-                                self.recording_hotkey = if recording { None } else { Some(field) };
-                            }
-                        } else {
-                            ui.label(
-                                RichText::new(tr(lang, "仅 Windows 版", "Windows only"))
-                                    .size(11.0)
-                                    .color(p.muted),
-                            );
+                setting_row(ui, &p, label, desc, 188.0, |ui| {
+                    if cfg!(windows) {
+                        let recording = self.recording_hotkey == Some(field);
+                        let resp = hotkey_recorder(ui, &p, lang, value.as_deref(), recording);
+                        if resp.clicked() {
+                            self.recording_hotkey = if recording { None } else { Some(field) };
                         }
-                    });
+                    } else {
+                        ui.label(
+                            RichText::new(tr(lang, "仅 Windows 版", "Windows only"))
+                                .size(11.0)
+                                .color(p.muted),
+                        );
+                    }
                 });
                 ui.separator();
             }
             if cfg!(windows) {
-                ui.horizontal(|ui| {
-                    row_label(
-                        ui,
-                        &p,
-                        tr(lang, "启用全局快捷键", "Enable global hotkeys"),
-                        tr(
-                            lang,
-                            "关闭后仍可从托盘菜单打开窗口",
-                            "When off, the tray menu still opens the window",
-                        ),
-                    );
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                setting_row(
+                    ui,
+                    &p,
+                    tr(lang, "启用全局快捷键", "Enable global hotkeys"),
+                    tr(
+                        lang,
+                        "关闭后仍可从托盘菜单打开窗口",
+                        "When off, the tray menu still opens the window",
+                    ),
+                    48.0,
+                    |ui| {
                         let mut v = hk.enabled;
                         if switch(ui, &p, &mut v).changed() {
                             self.config.hotkeys.enabled = Some(v);
                             save = true;
                             update_hotkeys = true;
                         }
-                    });
-                });
+                    },
+                );
                 ui.separator();
-                ui.horizontal(|ui| {
-                    row_label(
-                        ui,
-                        &p,
-                        tr(
-                            lang,
-                            "再次按下快捷键关闭窗口",
-                            "Press hotkey again to close",
-                        ),
-                        tr(
-                            lang,
-                            "窗口已打开并处于前台时，按同一组合键将其关闭",
-                            "Hides/closes the window when it is open and in the foreground",
-                        ),
-                    );
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                setting_row(
+                    ui,
+                    &p,
+                    tr(
+                        lang,
+                        "再次按下快捷键关闭窗口",
+                        "Press hotkey again to close",
+                    ),
+                    tr(
+                        lang,
+                        "窗口已打开并处于前台时，按同一组合键将其关闭",
+                        "Hides/closes the window when it is open and in the foreground",
+                    ),
+                    48.0,
+                    |ui| {
                         let mut v = hk.toggle_close;
                         if switch(ui, &p, &mut v).changed() {
                             self.config.hotkeys.toggle_close = Some(v);
                             save = true;
                             update_hotkeys = true;
                         }
-                    });
-                });
+                    },
+                );
                 ui.separator();
-                ui.horizontal(|ui| {
-                    row_label(
-                        ui,
-                        &p,
-                        tr(lang, "重复唤出时聚焦已有窗口", "Focus existing window"),
-                        tr(
-                            lang,
-                            "窗口在后台时按快捷键将其置前，不重复创建进程",
-                            "Brings the background window to front without starting a second process",
-                        ),
-                    );
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                setting_row(
+                    ui,
+                    &p,
+                    tr(lang, "重复唤出时聚焦已有窗口", "Focus existing window"),
+                    tr(
+                        lang,
+                        "窗口在后台时按快捷键将其置前，不重复创建进程",
+                        "Brings the background window to front without starting a second process",
+                    ),
+                    48.0,
+                    |ui| {
                         let mut v = hk.focus_existing;
                         if switch(ui, &p, &mut v).changed() {
                             self.config.hotkeys.focus_existing = Some(v);
                             save = true;
                             update_hotkeys = true;
                         }
-                    });
-                });
+                    },
+                );
                 ui.separator();
                 hint(
                     ui,
@@ -1118,8 +1156,10 @@ impl TransgoApp {
         let mut add = false;
         let mut test_id: Option<String> = None;
         let mut edit_row: Option<EngineRow> = None;
-        ui.horizontal(|ui| {
+        ui.horizontal_top(|ui| {
+            let total_w = ui.available_width();
             ui.vertical(|ui| {
+                ui.set_width((total_w - 122.0).max(140.0));
                 ui.label(
                     RichText::new(tr(lang, "翻译引擎", "Translation engines"))
                         .size(15.0)
@@ -1161,8 +1201,11 @@ impl TransgoApp {
         card(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
             for (idx, row) in rows.iter().enumerate() {
-                ui.horizontal(|ui| {
+                let total_w = ui.available_width();
+                let actions_w = if row.id == "mymemory" { 72.0 } else { 146.0 };
+                ui.horizontal_top(|ui| {
                     ui.vertical(|ui| {
+                        ui.set_width((total_w - actions_w - 16.0).max(140.0));
                         ui.horizontal_wrapped(|ui| {
                             let name_color = if row.configured { p.text } else { p.muted };
                             ui.label(RichText::new(&row.name).strong().color(name_color));
@@ -1309,8 +1352,8 @@ impl TransgoApp {
         let mut path_dirty = false;
 
         settings_card(ui, &p, tr(lang, "主题", "Theme"), |ui| {
-            ui.horizontal(|ui| {
-                ui.spacing_mut().item_spacing.x = 10.0;
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing = egui::vec2(10.0, 10.0);
                 for (value, label) in [
                     ("light", tr(lang, "浅色", "Light")),
                     ("dark", tr(lang, "深色", "Dark")),
@@ -1617,38 +1660,36 @@ impl TransgoApp {
         let total = self.history_total;
 
         settings_card(ui, &p, tr(lang, "历史记录", "History"), |ui| {
-            ui.horizontal(|ui| {
-                row_label(
-                    ui,
-                    &p,
-                    tr(lang, "启用历史记录", "Enable history"),
-                    tr(
-                        lang,
-                        "翻译原文与译文保存在本地 SQLite 数据库",
-                        "Source text and translations are stored in a local SQLite database",
-                    ),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            setting_row(
+                ui,
+                &p,
+                tr(lang, "启用历史记录", "Enable history"),
+                tr(
+                    lang,
+                    "翻译原文与译文保存在本地 SQLite 数据库",
+                    "Source text and translations are stored in a local SQLite database",
+                ),
+                48.0,
+                |ui| {
                     let mut v = hs.enabled;
                     if switch(ui, &p, &mut v).changed() {
                         self.config.history.enabled = Some(v);
                         changed = true;
                     }
-                });
-            });
+                },
+            );
             ui.separator();
-            ui.horizontal(|ui| {
-                row_label(
-                    ui,
-                    &p,
-                    tr(lang, "最多保留", "Max entries"),
-                    tr(
-                        lang,
-                        "超出后自动删除最旧的记录",
-                        "Oldest entries are removed beyond this limit",
-                    ),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            setting_row(
+                ui,
+                &p,
+                tr(lang, "最多保留", "Max entries"),
+                tr(
+                    lang,
+                    "超出后自动删除最旧的记录",
+                    "Oldest entries are removed beyond this limit",
+                ),
+                120.0,
+                |ui| {
                     let mut v = hs.max_entries;
                     if ui
                         .add(egui::DragValue::new(&mut v).range(10..=100_000).speed(10))
@@ -1662,21 +1703,20 @@ impl TransgoApp {
                             .size(11.5)
                             .color(p.muted),
                     );
-                });
-            });
+                },
+            );
             ui.separator();
-            ui.horizontal(|ui| {
-                row_label(
-                    ui,
-                    &p,
-                    tr(lang, "自动清理", "Auto cleanup"),
-                    tr(
-                        lang,
-                        "超过指定天数的记录自动清理",
-                        "Entries older than this many days are removed automatically",
-                    ),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            setting_row(
+                ui,
+                &p,
+                tr(lang, "自动清理", "Auto cleanup"),
+                tr(
+                    lang,
+                    "超过指定天数的记录自动清理",
+                    "Entries older than this many days are removed automatically",
+                ),
+                120.0,
+                |ui| {
                     let mut v = hs.retention_days;
                     if ui
                         .add(egui::DragValue::new(&mut v).range(1..=3650).speed(1))
@@ -1690,22 +1730,25 @@ impl TransgoApp {
                             .size(11.5)
                             .color(p.muted),
                     );
-                });
-            });
+                },
+            );
             ui.separator();
-            ui.horizontal(|ui| {
-                let summary = if lang == Lang::Zh {
+            setting_row(
+                ui,
+                &p,
+                tr(lang, "清空历史记录", "Clear history"),
+                &if lang == Lang::Zh {
                     format!("当前 {total} 条记录 · 占用约 {size_label}")
                 } else {
                     format!("{total} entries · about {size_label}")
-                };
-                row_label(ui, &p, tr(lang, "清空历史记录", "Clear history"), &summary);
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                },
+                84.0,
+                |ui| {
                     if danger_button(ui, &p, tr(lang, "清空", "Clear")).clicked() {
                         clear = true;
                     }
-                });
-            });
+                },
+            );
         });
         ui.add_space(8.0);
         callout(
@@ -2579,19 +2622,22 @@ impl TransgoApp {
                         ed.editing_id.is_none(),
                         TextEdit::singleline(&mut ed.engine_id)
                             .hint_text("openai / deepl")
-                            .desired_width(150.0),
+                            .desired_width(170.0),
                     );
                     let _ = resp;
                 }
+            });
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(tr(lang, "显示名称（可选）", "Display name (optional)"))
-                        .color(p.muted),
+                        .color(p.text2),
                 );
                 if let Some(ed) = self.editor.as_mut() {
                     let resp = ui.add(
                         TextEdit::singleline(&mut ed.engine_name)
                             .hint_text(tr(lang, "例如：DeepL", "e.g. DeepL"))
-                            .desired_width(160.0),
+                            .desired_width(190.0),
                     );
                     let _ = resp;
                 }
@@ -2803,111 +2849,108 @@ impl TransgoApp {
                                 _ => true,
                             })
                             .unwrap_or(false);
-                    ui.horizontal(|ui| {
-                        row_label(
-                            ui,
-                            &p,
-                            &format!("{label}{}", if spec.required { " *" } else { "" }),
-                            name,
-                        );
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            let mut visibility_toggle: Option<String> = None;
-                            let mut select_change: Option<(String, String)> = None;
-                            {
-                                let Some(ed) = self.editor.as_mut() else {
-                                    return;
-                                };
-                                match spec.kind {
-                                    ParamKind::Select => {
-                                        let current =
-                                            ed.param_values.get(name).cloned().unwrap_or_default();
-                                        let opts: Vec<(String, String)> = spec
-                                            .options
-                                            .iter()
-                                            .map(|o| (o.clone(), o.clone()))
-                                            .collect();
-                                        if let Some(v) = select(
+                    let label_text = format!("{label}{}", if spec.required { " *" } else { "" });
+                    let control_width = match spec.kind {
+                        ParamKind::Select => 168.0,
+                        ParamKind::Bool => 48.0,
+                        _ => 205.0,
+                    };
+                    setting_row(ui, &p, &label_text, name, control_width, |ui| {
+                        let mut visibility_toggle: Option<String> = None;
+                        let mut select_change: Option<(String, String)> = None;
+                        {
+                            let Some(ed) = self.editor.as_mut() else {
+                                return;
+                            };
+                            match spec.kind {
+                                ParamKind::Select => {
+                                    let current =
+                                        ed.param_values.get(name).cloned().unwrap_or_default();
+                                    let opts: Vec<(String, String)> = spec
+                                        .options
+                                        .iter()
+                                        .map(|o| (o.clone(), o.clone()))
+                                        .collect();
+                                    if let Some(v) = select(
+                                        ui,
+                                        &p,
+                                        &format!("editor_param_{name}"),
+                                        &current,
+                                        160.0,
+                                        &opts,
+                                    ) {
+                                        select_change = Some((name.clone(), v));
+                                    }
+                                }
+                                ParamKind::Bool => {
+                                    let mut value = ed
+                                        .param_values
+                                        .get(name)
+                                        .map(|s| s == "true")
+                                        .unwrap_or(false);
+                                    if switch(ui, &p, &mut value).changed() {
+                                        ed.param_values.insert(
+                                            name.clone(),
+                                            if value { "true".into() } else { "false".into() },
+                                        );
+                                    }
+                                }
+                                _ => {
+                                    let hidden = is_secret && !ed.secret_visible.contains(name);
+                                    let existing_hint = is_secret
+                                        && !hidden
+                                        && ed.existing_values.contains_key(name);
+                                    let _ = existing_hint;
+                                    let hint_string = if is_secret {
+                                        tr(lang, "粘贴 API Key", "Paste API key").to_string()
+                                    } else {
+                                        spec.placeholder.clone().unwrap_or_default()
+                                    };
+                                    let current = ed.param_values.entry(name.clone()).or_default();
+                                    let mut edit = TextEdit::singleline(current);
+                                    if hidden {
+                                        edit = edit.password(true);
+                                    }
+                                    let resp =
+                                        ui.add(edit.hint_text(hint_string).desired_width(170.0));
+                                    let _ = resp;
+                                    if is_secret {
+                                        let tip = if hidden {
+                                            tr(lang, "显示", "Show")
+                                        } else {
+                                            tr(lang, "隐藏", "Hide")
+                                        };
+                                        if icon_button(
                                             ui,
                                             &p,
-                                            &format!("editor_param_{name}"),
-                                            &current,
-                                            160.0,
-                                            &opts,
-                                        ) {
-                                            select_change = Some((name.clone(), v));
-                                        }
-                                    }
-                                    ParamKind::Bool => {
-                                        let mut value = ed
-                                            .param_values
-                                            .get(name)
-                                            .map(|s| s == "true")
-                                            .unwrap_or(false);
-                                        if switch(ui, &p, &mut value).changed() {
-                                            ed.param_values.insert(
-                                                name.clone(),
-                                                if value { "true".into() } else { "false".into() },
-                                            );
-                                        }
-                                    }
-                                    _ => {
-                                        let hidden = is_secret && !ed.secret_visible.contains(name);
-                                        let existing_hint = is_secret
-                                            && !hidden
-                                            && ed.existing_values.contains_key(name);
-                                        let _ = existing_hint;
-                                        let hint_string = if is_secret {
-                                            tr(lang, "粘贴 API Key", "Paste API key").to_string()
-                                        } else {
-                                            spec.placeholder.clone().unwrap_or_default()
-                                        };
-                                        let current =
-                                            ed.param_values.entry(name.clone()).or_default();
-                                        let mut edit = TextEdit::singleline(current);
-                                        if hidden {
-                                            edit = edit.password(true);
-                                        }
-                                        let resp = ui
-                                            .add(edit.hint_text(hint_string).desired_width(170.0));
-                                        let _ = resp;
-                                        if is_secret {
-                                            let tip = if hidden {
-                                                tr(lang, "显示", "Show")
-                                            } else {
-                                                tr(lang, "隐藏", "Hide")
-                                            };
-                                            if icon_button(
-                                                ui,
-                                                &p,
-                                                if hidden { Icon::Eye } else { Icon::EyeOff },
-                                                tip,
-                                                false,
-                                                true,
-                                                true,
-                                            )
-                                            .clicked()
-                                            {
-                                                visibility_toggle = Some(name.clone());
-                                            }
+                                            if hidden { Icon::Eye } else { Icon::EyeOff },
+                                            tip,
+                                            false,
+                                            true,
+                                            true,
+                                        )
+                                        .clicked()
+                                        {
+                                            visibility_toggle = Some(name.clone());
                                         }
                                     }
                                 }
                             }
-                            if let Some((name, v)) = select_change {
-                                if let Some(ed) = self.editor.as_mut() {
-                                    ed.param_values.insert(name, v);
+                        }
+                        if let Some((name, v)) = select_change {
+                            if let Some(ed) = self.editor.as_mut() {
+                                ed.param_values.insert(name, v);
+                            }
+                        }
+                        if let Some(name) = visibility_toggle {
+                            if let Some(ed) = self.editor.as_mut() {
+                                if ed.secret_visible.contains(&name) {
+                                    ed.secret_visible.remove(&name);
+                                } else {
+                                    ed.secret_visible.insert(name);
                                 }
                             }
-                            if let Some(name) = visibility_toggle {
-                                if let Some(ed) = self.editor.as_mut() {
-                                    if ed.secret_visible.contains(&name) {
-                                        ed.secret_visible.remove(&name);
-                                    } else {
-                                        ed.secret_visible.insert(name);
-                                    }
-                                }
-                            }
-                        });
+                        }
                     });
                     if is_secret {
                         let saved_hint = if existing_secret {
@@ -3150,6 +3193,40 @@ mod tests {
                 .unwrap_or_else(|e| panic!("builtin {id} failed: {e}"));
             assert_eq!(tpl.id(), id);
         }
+    }
+
+    #[test]
+    fn setting_row_does_not_overflow_available_width() {
+        let ctx = egui::Context::default();
+        let p = crate::theme::palette(false);
+        let mut output = ctx.run_ui(Default::default(), |ui| {
+            for width in [420.0_f32, 340.0_f32] {
+                ui.allocate_ui_with_layout(
+                    egui::vec2(width, 120.0),
+                    Layout::top_down(Align::Min),
+                    |ui| {
+                        ui.set_width(width);
+                        let left = ui.min_rect().left();
+                        setting_row(
+                            ui,
+                            &p,
+                            "默认引擎",
+                            "未指定时取第一个已配置的引擎；全部未配置时仍可使用 MyMemory",
+                            180.0,
+                            |ui| {
+                                ui.add(egui::Button::new("自动（第一个已配置）"));
+                            },
+                        );
+                        let rect = ui.min_rect();
+                        assert!(
+                            rect.right() - left <= width + 1.0,
+                            "row overflowed: width={width}, rect={rect:?}"
+                        );
+                    },
+                );
+            }
+        });
+        output.textures_delta.clear();
     }
 
     #[test]
