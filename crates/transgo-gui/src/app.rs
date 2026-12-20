@@ -1559,12 +1559,26 @@ fn egui_hotkey_combo(modifiers: &egui::Modifiers, key: egui::Key) -> Option<Stri
     Some(parts.join("+"))
 }
 
+/// 读取当前窗口逻辑尺寸。
+///
+/// Wayland 不提供全局窗口位置，`winit::Window::inner_position()` 会返回错误，导致 eframe 的
+/// `ViewportInfo::inner_rect` 为 `None`；此时回退到 egui 根视口矩形（由窗口 inner_size 计算），
+/// 使 Wayland 下的窗口尺寸跟踪、窄窗口布局和手动缩放回填也能正常工作。
+fn effective_window_size(
+    inner_rect: Option<egui::Rect>,
+    fallback_rect: egui::Rect,
+) -> Option<(f32, f32)> {
+    let rect = inner_rect.unwrap_or(fallback_rect);
+    (rect.width() > 0.0 && rect.height() > 0.0).then_some((rect.width(), rect.height()))
+}
+
 impl eframe::App for TransgoApp {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         let viewport = ctx.input(|i| i.viewport().clone());
+        let fallback_rect = ctx.viewport_rect();
+        let window_size = effective_window_size(viewport.inner_rect, fallback_rect);
         let mut resized_to: Option<(f32, f32)> = None;
-        if let Some(rect) = viewport.inner_rect {
-            let current = (rect.width(), rect.height());
+        if let Some(current) = window_size {
             if let Some((prev_w, prev_h)) = self.last_inner_size {
                 let changed = (current.0 - prev_w).abs() > 0.5 || (current.1 - prev_h).abs() > 0.5;
                 if changed && self.size_clamped && self.window_visible {
@@ -1578,7 +1592,7 @@ impl eframe::App for TransgoApp {
                 }
             }
             self.last_inner_size = Some(current);
-            let narrow = rect.width() < 480.0;
+            let narrow = current.0 < 480.0;
             if narrow != self.narrow {
                 self.narrow = narrow;
                 if !narrow {
@@ -1590,10 +1604,10 @@ impl eframe::App for TransgoApp {
                 if let Some(monitor) = viewport.monitor_size {
                     let max_w = (monitor.x - 24.0).max(340.0);
                     let max_h = (monitor.y - 80.0).max(480.0);
-                    if rect.width() > max_w || rect.height() > max_h {
+                    if current.0 > max_w || current.1 > max_h {
                         ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(
-                            rect.width().min(max_w),
-                            rect.height().min(max_h),
+                            current.0.min(max_w),
+                            current.1.min(max_h),
                         )));
                     }
                 }
@@ -1684,6 +1698,19 @@ impl eframe::App for TransgoApp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn window_size_falls_back_to_viewport_rect_when_inner_rect_missing() {
+        let fallback = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(640.0, 720.0));
+        assert_eq!(effective_window_size(None, fallback), Some((640.0, 720.0)));
+        let inner = egui::Rect::from_min_size(egui::pos2(80.0, 60.0), egui::vec2(520.0, 700.0));
+        assert_eq!(
+            effective_window_size(Some(inner), fallback),
+            Some((520.0, 700.0))
+        );
+        let zero = egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(0.0, 0.0));
+        assert_eq!(effective_window_size(None, zero), None);
+    }
 
     #[test]
     fn default_engine_rows_include_available_mymemory() {
