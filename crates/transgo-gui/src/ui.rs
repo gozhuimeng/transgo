@@ -535,6 +535,10 @@ pub fn small_ghost(ui: &mut egui::Ui, p: &Palette, label: &str) -> egui::Respons
 
 impl TransgoApp {
     pub fn render(&mut self, ui: &mut egui::Ui) {
+        // 打开设置或历史浮层时不再保留待执行的原文聚焦，避免返回主视图后意外抢焦点。
+        if self.settings_open || self.history_open {
+            self.pending_source_focus = false;
+        }
         egui::CentralPanel::default()
             .frame(
                 Frame::new()
@@ -1006,7 +1010,7 @@ impl TransgoApp {
             let text_edit_frame = Frame::new()
                 .fill(p.card)
                 .inner_margin(Margin::symmetric(0, 4));
-            ui.add(
+            let source_response = ui.add(
                 TextEdit::multiline(&mut self.source_text)
                     .id(source_id)
                     .hint_text(tr(
@@ -1018,6 +1022,7 @@ impl TransgoApp {
                     .desired_width(f32::INFINITY)
                     .frame(text_edit_frame),
             );
+            request_pending_source_focus(&source_response, &mut self.pending_source_focus);
             if source_focused && enter_pressed {
                 if self.source_text.ends_with('\n') {
                     self.source_text.pop();
@@ -2130,6 +2135,44 @@ fn first_line(text: &str, max_chars: usize) -> String {
     out
 }
 
+/// 将挂起的“聚焦原文输入框”请求应用到当前帧的输入框控件。
+fn request_pending_source_focus(response: &egui::Response, pending: &mut bool) {
+    if *pending {
+        response.request_focus();
+        *pending = false;
+    }
+}
+
 // 保留类型引用，避免公共模块调整时的编译告警
 #[allow(dead_code)]
 fn _types(_: &Config, _: &CompareItem) {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pending_source_focus_focuses_text_edit_once() {
+        let ctx = egui::Context::default();
+        let source_id = egui::Id::unique("transgo_test_source_input");
+        let mut text = String::new();
+        let mut pending = true;
+        let mut output = ctx.run_ui(Default::default(), |ui| {
+            let response = ui.add(TextEdit::multiline(&mut text).id(source_id));
+            request_pending_source_focus(&response, &mut pending);
+        });
+        output.textures_delta.clear();
+        assert!(!pending);
+        assert!(ctx.memory(|m| m.has_focus(source_id)));
+
+        // 后续帧不应重复抢占焦点（例如用户已切换到其他控件后）。
+        let mut output = ctx.run_ui(Default::default(), |ui| {
+            let other = ui.allocate_response(egui::vec2(10.0, 10.0), Sense::click());
+            other.request_focus();
+            let response = ui.add(TextEdit::multiline(&mut text).id(source_id));
+            request_pending_source_focus(&response, &mut pending);
+        });
+        output.textures_delta.clear();
+        assert!(!ctx.memory(|m| m.has_focus(source_id)));
+    }
+}

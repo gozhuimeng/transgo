@@ -244,6 +244,7 @@ pub struct TransgoApp {
     pub applied_zoom: f64,
     pub pending_window_size_save: Option<(u32, u32, Instant)>,
     pub result_card_height_dirty: bool,
+    pub pending_source_focus: bool,
     pub suppress_resize_until: Option<Instant>,
     pub window_visible: bool,
     pub window_focused: bool,
@@ -820,6 +821,7 @@ impl TransgoApp {
             applied_zoom: zoom,
             pending_window_size_save: None,
             result_card_height_dirty: false,
+            pending_source_focus: false,
             suppress_resize_until: None,
             window_visible: initial_visible,
             window_focused: initial_visible,
@@ -1207,27 +1209,34 @@ impl TransgoApp {
         self.window_focused = false;
     }
 
+    /// 唤出窗口时回到主视图，并在下一次渲染后聚焦原文输入框。
+    fn prepare_source_focus(&mut self) {
+        self.settings_open = false;
+        self.history_open = false;
+        self.editor = None;
+        self.pending_source_focus = true;
+    }
+
     pub fn handle_platform_message(&mut self, ctx: &egui::Context, msg: AppMessage) {
         match msg {
             AppMessage::Show => {
                 self.show_window(ctx);
                 self.window_focused = true;
+                self.prepare_source_focus();
             }
             AppMessage::Translate(text) => {
                 self.show_window(ctx);
+                self.prepare_source_focus();
                 self.source_text = text;
                 self.compare_mode = false;
-                self.settings_open = false;
-                self.history_open = false;
                 self.start_translate();
             }
             AppMessage::TranslateClipboard { compare } => {
                 self.show_window(ctx);
+                self.prepare_source_focus();
                 if let Some(text) = clipboard_get() {
                     self.source_text = text;
                     self.compare_mode = compare;
-                    self.settings_open = false;
-                    self.history_open = false;
                     if compare {
                         self.start_compare();
                     } else {
@@ -1271,16 +1280,17 @@ impl TransgoApp {
                         } else {
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
+                    } else {
+                        self.prepare_source_focus();
                     }
                 } else {
                     // 窗口隐藏或已在后台：显示/置前并读取剪贴板，非空时立即翻译。
                     self.show_window(ctx);
                     self.window_focused = true;
+                    self.prepare_source_focus();
                     if let Some(text) = clipboard_get() {
                         self.source_text = text;
                         self.compare_mode = false;
-                        self.settings_open = false;
-                        self.history_open = false;
                         self.start_translate();
                     }
                 }
@@ -1288,11 +1298,10 @@ impl TransgoApp {
             AppMessage::HotkeyPaste => {
                 self.show_window(ctx);
                 self.window_focused = true;
+                self.prepare_source_focus();
                 if let Some(text) = clipboard_get() {
                     self.source_text = text;
                     self.compare_mode = false;
-                    self.settings_open = false;
-                    self.history_open = false;
                     self.start_translate();
                     self.toast(tr(
                         self.lang,

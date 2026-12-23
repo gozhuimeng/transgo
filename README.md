@@ -156,6 +156,7 @@ python3 scripts/generate_release_assets.py --dist-dir dist/release --version 0.1
 ## 文档
 
 - [更新日志](CHANGELOG.md)
+- [后续需求与待办](docs/backlog.md)
 - [总规格与验收标准](docs/spec.md)
 - [界面与交互规格](docs/ui.md)
 - [配置文件与数据结构](docs/configuration.md)
