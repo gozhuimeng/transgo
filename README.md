@@ -2,7 +2,7 @@
 
 轻量、启动快的跨平台翻译工具。**GUI 优先，同时保留管道友好的 CLI**；Windows 上支持托盘常驻、全局快捷键与开机自启，Linux 上兼容 Wayland 与 X11 并按需启动。配置、API Key 与历史记录只保存在本机，不上传、不云同步、不做遥测。
 
-- 当前版本：`0.1.1`
+- 当前版本：`0.1.2`
 - 支持平台：Windows 10/11 x64、Linux x64（Wayland / X11）
 - 技术栈：Rust Cargo workspace（`transgo-core`、`transgo-cli`、`transgo-gui`），GUI 使用原生 `eframe`/`egui` + Glow；不引入 Tauri、WebKit、GTK 等系统 WebView/GUI 依赖
 
@@ -16,7 +16,7 @@
 - **设置**：通用、快捷键、引擎、外观与字体、历史记录、关于（含手动检查更新）；宽窗口侧边导航，`<480px` 自动切换为二级菜单。
 - **外观**：浅色 / 深色 / 跟随系统主题；自定义圆角控件与线条图标；窗口尺寸（340–900 × 480–1000）、缩放比例（90%–150%）、记住大小与窗口置顶；译文卡片高度 200–600 px 可调（默认 240 px）；字体大小 80%–150%（仅缩放译文正文、对比译文正文与示例预览）。
 - **Provider**：内置 `openai`（OpenAI 兼容）、`baidu`（百度翻译·通用）、`baidu-llm`（百度翻译·大模型）、`mymemory`；其他平台可在 GUI 中通过声明式 TOML 模板新增或覆盖，内置与自定义模板共用同一执行器，不执行脚本/插件。
-- **平台行为**：Windows 托盘常驻、关闭到托盘、全局快捷键录制、开机自启、单实例；Linux 单实例聚焦、`transgo gui --clip` 桌面绑定入口。
+- **平台行为**：Windows 托盘常驻、关闭到托盘、全局快捷键录制、开机自启、单实例；Linux 单实例聚焦、`transgo gui --clip` 桌面绑定入口；通过快捷键或单实例唤出窗口时自动聚焦原文输入框，无需再次点击即可输入。
 
 ## 下载与安装
 
@@ -24,8 +24,8 @@
 
 ### Windows 10/11 x64
 
-- **安装版**：运行 `transgo-v0.1.1-windows-x64-*-setup.exe`，按用户安装到 `%LOCALAPPDATA%\Programs\transgo`（无需管理员权限），自动创建开始菜单快捷方式与卸载项；安装完成页可直接启动。安装向导支持简体中文 / English 语言选择，默认跟随系统语言。再次运行新版安装包会在原安装目录覆盖更新并保留配置与历史；更新前请先从托盘退出 transgo。
-- **便携版**：解压 `transgo-v0.1.1-windows-x64-*-portable.zip` 后直接运行 `transgo-gui.exe`。配置与历史记录仍保存在 `%APPDATA%\transgo\`，升级时退出旧版本后解压替换目录即可保留。
+- **安装版**：运行 `transgo-v0.1.2-windows-x64-*-setup.exe`，按用户安装到 `%LOCALAPPDATA%\Programs\transgo`（无需管理员权限），自动创建开始菜单快捷方式与卸载项；安装完成页可直接启动。安装向导支持简体中文 / English 语言选择，默认跟随系统语言。再次运行新版安装包会在原安装目录覆盖更新并保留配置与历史；更新前请先从托盘退出 transgo。
+- **便携版**：解压 `transgo-v0.1.2-windows-x64-*-portable.zip` 后直接运行 `transgo-gui.exe`。配置与历史记录仍保存在 `%APPDATA%\transgo\`，升级时退出旧版本后解压替换目录即可保留。
 - **命令行与 PATH**：直接双击 `transgo.exe` 不便于输入参数。使用命令行前，请将安装目录（默认 `%LOCALAPPDATA%\Programs\transgo`）或便携版解压目录添加到 Windows 的 `PATH` 环境变量（设置 → 系统 → 关于 → 高级系统设置 → 环境变量 → 用户变量 `Path` → 编辑 → 新建），然后在新终端中运行：
 
   ```powershell
@@ -33,21 +33,21 @@
   transgo --help
   ```
 
-- **托盘与快捷键**：关闭窗口默认最小化到托盘，托盘右键菜单可翻译剪贴板、进入对比、打开历史/设置、切换开机自启或退出。默认 `Ctrl+Alt+T` 唤出/收起并翻译剪贴板，`Ctrl+Alt+V` 唤出、粘贴并翻译剪贴板（可在设置 → 快捷键中录制、取消或清空）。
+- **托盘与快捷键**：关闭窗口默认最小化到托盘，托盘右键菜单可翻译剪贴板、进入对比、打开历史/设置、切换开机自启或退出。默认 `Ctrl+Alt+T` 唤出/收起并翻译剪贴板，`Ctrl+Alt+V` 唤出、粘贴并翻译剪贴板（唤出后自动聚焦原文输入框，可在设置 → 快捷键中录制、取消或清空）。
 - **开机自启**：安装版默认开启，便携版默认关闭；开启时使用 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 下的 `transgo` 项，可在设置中关闭，卸载时会移除。
 
 ### Linux x64（Wayland / X11）
 
-发布包为 `transgo-v0.1.1-linux-x64-<variant>.tar.gz`，内含 `transgo`（CLI）与 `transgo-gui`（GUI）两个独立可执行文件，不依赖 GTK/WebKit 等系统 GUI 框架。解压后确保二者在同一目录并加入 `PATH`：
+发布包为 `transgo-v0.1.2-linux-x64-<variant>.tar.gz`，内含 `transgo`（CLI）与 `transgo-gui`（GUI）两个独立可执行文件，不依赖 GTK/WebKit 等系统 GUI 框架。解压后确保二者在同一目录并加入 `PATH`：
 
 ```bash
-tar -xzf transgo-v0.1.1-linux-x64-standard.tar.gz -C ~/Applications/transgo
+tar -xzf transgo-v0.1.2-linux-x64-standard.tar.gz -C ~/Applications/transgo
 # 将 ~/Applications/transgo 加入 PATH，或直接使用 ./transgo
 transgo gui
 transgo gui --clip
 ```
 
-Linux 版按需启动、无常驻托盘、不监听全局按键；重复执行 `transgo gui` / `transgo gui --clip` 会把消息交给已有窗口并聚焦，不创建第二个窗口。推荐在桌面环境中绑定快捷键：
+Linux 版按需启动、无常驻托盘、不监听全局按键；重复执行 `transgo gui` / `transgo gui --clip` 会把消息交给已有窗口并聚焦，不创建第二个窗口，首次启动或重复唤出后均自动聚焦原文输入框。推荐在桌面环境中绑定快捷键：
 
 Hyprland 示例（`~/.config/hypr/hyprland.conf`）：
 
@@ -146,7 +146,7 @@ scripts/package-linux.sh
 # Windows 发布包（需在 Windows 上安装 NSIS；PowerShell）
 pwsh -File scripts/package-windows.ps1
 # 生成校验文件、双变体更新清单、字体包与中英双语 Release Notes
-python3 scripts/generate_release_assets.py --dist-dir dist/release --version 0.1.1
+python3 scripts/generate_release_assets.py --dist-dir dist/release --version 0.1.2
 ```
 
 - CI（`.github/workflows/ci.yml`）：Linux 与 Windows 上跑格式化检查、clippy、workspace 测试与内嵌字体特性检查。

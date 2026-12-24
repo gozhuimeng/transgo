@@ -2,7 +2,7 @@
 """生成 transgo 发布辅助文件：字体包、逐文件校验、SHA256SUMS、双变体更新清单与中英双语 Release Notes（中文在前，后附英文译文）。
 
 用法：
-  python3 scripts/generate_release_assets.py --dist-dir dist/release --version 0.1.1 [--allow-missing]
+  python3 scripts/generate_release_assets.py --dist-dir dist/release --version 0.1.2 [--allow-missing]
 """
 
 from __future__ import annotations

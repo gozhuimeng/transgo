@@ -2,7 +2,13 @@ name: CI
 
 on:
   push:
-    branches: [main, "v0.1.*"]
+    branches:
+      - main
+      - "feat/**"
+      - "fix/**"
+      - "docs/**"
+      - "chore/**"
+      - "refactor/**"
   pull_request:
 
 permissions:

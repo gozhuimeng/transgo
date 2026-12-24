@@ -54,7 +54,7 @@
    - 发现 Wayland 不提供窗口全局坐标，导致 eframe `ViewportInfo::inner_rect` 为 `None`，窗口尺寸跟踪与窄窗口判断均未执行：界面表现为手动拖动后“默认窗口大小”不回填、窗口缩到最小仍不切换二级设置且内容横向截断/重叠。
    - 修复：`effective_window_size` 在 `inner_rect` 缺失时回退到 egui 根视口尺寸（由窗口 `inner_size` 计算），同时恢复窗口尺寸回填、`<480px` 窄窗口判断与退出尺寸保存；新增单元测试覆盖回退逻辑。
    - 修复后用户在 Arch Linux + Hyprland 复测基本通过；内嵌字体版与标准版打包产物均重新生成。
-3. **Actions 与测试**：CI 在远端触发后发现 Windows 目标 Clippy 对 `MAKEINTRESOURCEW` 指针字面量报 `manual_dangling_ptr`（已局部 allow 并注释）以及 CLI 测试偶发复制二进制首次 spawn 失败（已增加有限重试）；后续 CI 与 `v0.1.0` Release 工作流均通过，`v0.1.1` 分支 CI 通过。
+3. **Actions 与测试**：CI 在远端触发后发现 Windows 目标 Clippy 对 `MAKEINTRESOURCEW` 指针字面量报 `manual_dangling_ptr`（已局部 allow 并注释）以及 CLI 测试偶发复制二进制首次 spawn 失败（已增加有限重试）；后续 CI 与 `v0.1.0`、`v0.1.1` Release 工作流均通过，`v0.1.2` 功能分支 CI 通过后发布。
 
 ---
 
