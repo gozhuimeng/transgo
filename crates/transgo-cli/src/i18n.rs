@@ -233,7 +233,6 @@ pub fn config_template(lang: CliLang) -> &'static str {
 
 const CONFIG_TEMPLATE_ZH: &str = r#"# transgo 配置文件（所有表与键均为可选；未填写项使用默认值）
 # 删除或注释某项即恢复默认值；API Key 保存在本机配置文件中，请勿分享该文件。
-# 完整字段说明见仓库 docs/configuration.md。
 
 # [general]
 # default_engine = ""        # 默认引擎实例 id；省略时按 [engines] 顺序取第一个已配置，否则 MyMemory
@@ -282,7 +281,7 @@ const CONFIG_TEMPLATE_ZH: &str = r#"# transgo 配置文件（所有表与键均�
 # base_url = "https://api.openai.com/v1"
 # model = "gpt-4o-mini"
 
-# 自定义/覆盖 Provider 模板示例（详见 docs/provider-templates.md）：
+# 自定义/覆盖 Provider 模板示例：
 # [templates.deepl]
 # schema = 1
 # id = "deepl"
@@ -301,7 +300,6 @@ const CONFIG_TEMPLATE_ZH: &str = r#"# transgo 配置文件（所有表与键均�
 
 const CONFIG_TEMPLATE_EN: &str = r#"# transgo configuration file (all tables/keys are optional; omitted keys use defaults)
 # Remove or comment out an entry to restore its default. API keys are stored locally; do not share this file.
-# Full field reference: docs/configuration.md (Chinese).
 
 # [general]
 # default_engine = ""        # Default engine instance id; omitted: first configured engine in [engines], else MyMemory
@@ -350,7 +348,7 @@ const CONFIG_TEMPLATE_EN: &str = r#"# transgo configuration file (all tables/key
 # base_url = "https://api.openai.com/v1"
 # model = "gpt-4o-mini"
 
-# Custom / override provider template example (see docs/provider-templates.md):
+# Custom / override provider template example:
 # [templates.deepl]
 # schema = 1
 # id = "deepl"

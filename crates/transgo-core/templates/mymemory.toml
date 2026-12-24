@@ -2,7 +2,7 @@ schema = 1
 id = "mymemory"
 name = "MyMemory"
 signup = "https://mymemory.translated.net/doc/usagelimits.php"
-quota = "5 千字符/天（留邮箱 5 万）"
+quota = "5 千字符/天"
 supports_instruction = false
 
 [language_map]

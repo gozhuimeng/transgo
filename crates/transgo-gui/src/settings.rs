@@ -2012,8 +2012,8 @@ impl TransgoApp {
             Icon::Info,
             tr(
                 lang,
-                "发布物：Windows 安装包、Windows 便携版、Linux 独立二进制（均含标准版与内嵌字体版）；Linux 同时支持 Wayland（桌面绑定命令）与 X11（可选原生全局快捷键）。",
-                "Release artifacts: Windows installer, Windows portable zip and Linux standalone binary (standard and embedded-font variants); Linux supports Wayland desktop bindings and X11.",
+                "发布物：Windows 安装包、Windows 便携版、Linux 独立二进制（均含标准版与内嵌字体版）；Linux 同时支持 Wayland 与 X11（通过桌面快捷键绑定命令触发）。",
+                "Release artifacts: Windows installer, Windows portable zip and Linux standalone binary (standard and embedded-font variants); Linux supports Wayland and X11 via desktop shortcut bindings.",
             ),
         );
         ui.add_space(8.0);
