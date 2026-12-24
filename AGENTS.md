@@ -47,5 +47,6 @@
 
 - 当前仓库远端：`git@github.com:gozhuimeng/transgo.git`
 - 原项目归档仓库（archived）：<https://github.com/gozhuimeng/trans-go-archive>
+- 开发分支以功能或问题命名（如 `feat/xxx`、`fix/xxx`），不要使用版本号作为分支名。
 - 本地历史可自由操作：允许本地 commit、amend、rebase、reset 等，本地提交可被覆盖。
 - **未经用户明确确认，禁止任何推送或远端变更操作**：不得执行 `git push`（含强制推送）、上传标签、创建/删除远端分支或发起 PR。
