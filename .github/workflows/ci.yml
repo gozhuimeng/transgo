@@ -9,6 +9,7 @@ on:
       - "docs/**"
       - "chore/**"
       - "refactor/**"
+      - "test/**"
   pull_request:
 
 permissions:
