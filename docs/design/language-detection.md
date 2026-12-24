@@ -1,4 +1,4 @@
-# 自动语言判定规格（草案 v0.1）
+# 自动语言判定规格
 
 > 关联文档：[总规格](spec.md) · [配置](configuration.md) · [Provider 模板](provider-templates.md)
 
@@ -111,7 +111,7 @@ else:
 | `请看 https://example.com/a/b/c 这个链接` | 6（剔除 URL 后：请看/这个链接） | 0 | 0 | CHINESE | `en` |
 | ``运行 `cargo build --release` 后看结果`` | 6（剔除行内代码后：运行/后看结果） | 0 | 0 | CHINESE | `en` |
 
-- 以上向量应作为 `transgo-core` 单元测试的最低覆盖集，并补充：
+- `transgo-core` 单元测试覆盖上述向量，并包含以下场景：
   - Markdown 围栏代码块（``` 与 ~~~、多行、未闭合）
   - 多 URL/邮箱、含路径与查询串
   - 中文夹杂英文长标识符、英文夹杂中文引号短语
@@ -130,13 +130,13 @@ else:
   - 引擎未返回时：CHINESE 回填 `zh`，LATIN 回填 `en`（近似展示，仅作展示用途，不发送给引擎）；THIRD 留空/null。
 - Provider 模板中的 `from`/`to` 变量见 [provider-templates.md](provider-templates.md)：`to` 为中性目标代码，`target_code` 经模板 `[language_map]` 映射为提供方代码。
 
-### 6.1 实现状态（M2）
+### 6.1 实现说明
 
-- 已实现于 `transgo-core::detect`：`detect()`（返回类别与三项分数）、`auto_target()`、`preprocess()`、`fallback_source_code()`。
+- 实现位于 `transgo-core::detect`：`detect()`（返回类别与三项分数）、`auto_target()`、`preprocess()`、`fallback_source_code()`。
 - 预处理顺序：围栏代码块 → 行内代码 → URL → 邮箱 → 计分；脚本分类基于 `unicode-script` 的 `Script` 属性。
 - 假名/谚文及泰文、老挝文、高棉文、缅甸文、藏文按字符 +1；组合变音符号（`Script::Inherited`）跳过且不打断当前单词。
 - 已覆盖本文全部示例向量与 CRLF/未闭合围栏/多反引号行内代码/URL 边界/邮箱校验等单元测试。
-- 当前实现细节：URL 段落按上述中文标点截断；邮箱按 ASCII 规则识别。规范若调整需同步更新实现与测试。
+- URL 段落按上述中文标点截断；邮箱按 ASCII 规则识别。规范若调整需同步更新实现与测试。
 
 ---
 

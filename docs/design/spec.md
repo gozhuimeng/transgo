@@ -1,6 +1,6 @@
-# transgo 重构规格说明（草案 v0.1）
+# transgo 重构规格说明
 
-> 状态：草案，待评审。本文是重构后的总规格；界面交互以已确认的 HTML 原型 `prototype/ui-prototype.html` 为视觉基线（原型顶部的演示工具栏、原型预览开关不属于成品）。  
+> 状态：已实现（v0.1.x）。本文记录当前产品规格与已确认行为；界面交互以已确认的 HTML 原型 `prototype/ui-prototype.html` 为视觉基线（原型顶部的演示工具栏、原型预览开关不属于成品）。  
 > 旧版 transgo 归档项目仅作为资料参考，不再维护。
 >
 > 配套文档：
@@ -9,7 +9,7 @@
 > - [自动语言判定算法](language-detection.md)
 > - [声明式 Provider 模板规范](provider-templates.md)
 >
-> 文档语言：本项目文档首版仅中文；界面与 CLI 文案仍保持中英双语。
+> 文档语言：项目文档为中文；界面与 CLI 文案保持中英双语。
 
 ---
 
@@ -50,7 +50,7 @@
 | Linux 独立发行包 | tar.gz，内含 `transgo`（CLI）与 `transgo-gui`（GUI）两个独立可执行文件；不依赖 GTK/WebKit 等系统 GUI 框架；链接方式确定为 **glibc 动态**（仅依赖 `libc`/`libm`/`libgcc_s`），不额外发布 musl 静态包 |
 
 - 命名约定：`transgo-v<版本>-windows-x64-<standard|embedded-font>-<setup.exe|portable.zip>`、`transgo-v<版本>-linux-x64-<standard|embedded-font>.tar.gz`；可选字体包为 `transgo-v<版本>-font-pack-noto-sans-sc.zip`（内含 Noto Sans SC 子集与 `OFL.txt`）。
-- 每个发布物均生成同名 `.sha256` 文件与汇总 `SHA256SUMS.txt`；发布流程同时生成中文 `RELEASE_NOTES.md`。
+- 每个发布物均生成同名 `.sha256` 文件与汇总 `SHA256SUMS.txt`；发布流程同时生成中英双语 `RELEASE_NOTES.md`（中文在前、英文在后）。
 
 ### 2.3 构建变体（字体）
 
@@ -69,7 +69,7 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 | 全局快捷键 | 应用内原生注册；默认 `Ctrl+Alt+T`（唤出并翻译剪贴板），可选 `Ctrl+Alt+V`（唤出、粘贴并翻译剪贴板） | 不监听全局按键；由 Hyprland 等桌面绑定命令（如 `transgo gui --clip`） |
 | 托盘 | 常驻托盘，右键菜单，关闭窗口可最小化到托盘 | 无托盘 |
 | 开机自启 | 支持（设置开关 / 安装器配置；安装版默认开启，便携版默认关闭） | 不做 |
-| 单实例 | 已运行则把消息转给已有窗口并聚焦 | 同左（Linux 使用本地 socket / 抽象套接字） |
+| 单实例 | 已运行则把消息转给已有窗口并聚焦 | 同左（Linux 使用本地 Unix socket） |
 | 窗口置顶 | 可配置开关 | 可配置开关（由窗口管理器支持情况决定） |
 
 ---
@@ -79,14 +79,14 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 - **CLI**：本地启动开销 < **100ms**（不含网络请求；即 `--version`/`help`/`config`/`engines` 等本地命令端到端 < 100ms，翻译命令在发请求前的本地准备 < 100ms）。
 - **GUI**：冷启动从进程启动到窗口首帧可交互（窗口可见、输入框可聚焦）< **1s**。
 - **Windows 托盘常驻时**：按全局快捷键唤出窗口应即时显示（目标 < 150ms）。
-- 旧版 Linux 冷启动需 3–7s 的问题必须解决，具体原因在 M1 实测定位。
+- Linux 与 Windows 均须满足首帧交互 < 1s，避免启动路径上的全量字体扫描与阻塞式初始化。
 
 约束（实现与验收检查项）：
 
 1. 启动路径禁止扫描全部系统字体（不得全量 `load_system_fonts`）或预解析所有字体；只读取明确指定的单个字体文件或固定候选路径。
 2. CLI 快路径不初始化 GUI 框架、不必要的异步运行时线程或网络栈；GUI 与 CLI 的依赖与启动路径需要解耦。
 3. GUI 首帧不等待非必要资源（如系统字体枚举、历史记录全表加载、更新检查）。
-4. 冷启动基准在 M1 确定参考环境并固化测量方法，后续作为回归项。
+4. 冷启动基准固定参考环境与测量方法，作为性能回归项。
 
 ---
 
@@ -148,7 +148,7 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 - Unix 下恢复 `SIGPIPE` 默认行为；Windows 控制台确保 UTF-8 输出正常。
 - 文本参数含空格可不加引号（多个位置参数按空格拼回）；以 `-` 开头的文本放到 `--` 之后；不传文本或传 `-` 时从 stdin 读取。
 - `--to auto` 为默认目标策略，自动档规则见 [language-detection.md](language-detection.md)；`-f/--from`、`-t/--to` 手动覆盖优先。
-- Windows 文档必须说明：使用命令行前需将安装目录添加到 `PATH` 环境变量（安装器是否自动写入 PATH 仍待确认；文档说明必须保留）。
+- Windows 文档必须说明：使用命令行前需将安装目录添加到 `PATH` 环境变量；安装器不自动写入 PATH，由文档引导用户手动添加。
 - 无文本参数且在交互式终端（stdin is TTY）时直接报用法错误（退出码 2），不等待输入；通过管道/重定向传入空内容同样退出码 2。
 - 多位置参数以单个空格连接；`--json` 字段已定稿：`text`（字符串）、`alternatives`（字符串数组）、`engine`（实例 id）、`from`（字符串或 null）、`to`（字符串）、`elapsed_ms`（数字，保留两位小数）。
 
@@ -184,7 +184,7 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 
 ### 6.3 `transgo gui --clip`（Linux / Wayland 集成入口）
 
-- 未运行：启动 GUI，读取一次剪贴板并预填，立即发起翻译，并自动聚焦原文输入框。
+- 未运行：启动 GUI，读取一次剪贴板；非空时预填并立即翻译，为空时打开空白窗口；均自动聚焦原文输入框。
 - 已运行：单实例机制把「显示窗口」或「翻译文本」消息发给已有窗口；重复唤起只聚焦已有窗口并自动聚焦原文输入框，若当前处于设置/历史界面则回到主视图，不创建第二个窗口。
 - Hyprland 等桌面绑定示例写入文档；X11 下同样通过桌面快捷键调用命令。
 
@@ -212,7 +212,7 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 | Windows 安装版 | 提示下载安装包并运行覆盖安装，保留配置；按钮「下载安装包」 |
 | Linux 独立二进制 | 提示下载新的独立可执行文件并替换；按钮「下载新版本」 |
 
-- 下载动作：打开下载地址（默认浏览器/系统下载）或直接保存；**不静默安装**。
+- 下载动作：打开下载地址（默认浏览器/系统下载）；**不静默安装**。
 - 不提供静默自动更新/重启。
 
 ### 7.3 更新清单格式与托管
@@ -241,7 +241,7 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 
 - 版本比较使用语义化版本；清单拉取超时或格式错误按「检查失败」展示。
 - 两个清单格式相同，分别指向对应变体的 Windows 安装包/便携 zip 与 Linux 发行包（内嵌字体版文件名中的变体段为 `embedded-font`，清单文件为 `update-manifest-embedded-font.json`）。字体包作为独立可选资产发布，不写入更新清单。
-- 发布流程通过 `scripts/generate_release_assets.py` 在推送 `v*` 标签时生成清单、逐文件 `.sha256`、`SHA256SUMS.txt` 与中文 `RELEASE_NOTES.md`。
+- 发布流程通过 `scripts/generate_release_assets.py` 在推送 `v*` 标签时生成清单、逐文件 `.sha256`、`SHA256SUMS.txt` 与中英双语 `RELEASE_NOTES.md`。
 
 ---
 
@@ -257,53 +257,29 @@ Windows 与 Linux 各发布两个构建变体，外加可选字体包：
 
 ---
 
-## 9. 验收标准（首版）
+## 9. 验收标准
 
 ### 9.1 性能与启动
 
-- [ ] CLI 本地命令准备耗时 < 100ms（不含网络），翻译命令启动到发请求前 < 100ms。
-- [ ] GUI Windows / Linux（Wayland 与 X11 各测）冷启动到首帧可交互 < 1s。
-- [ ] 启动路径不扫描全量系统字体；标准版未配置/找不到字体时有明确提示且不阻塞窗口启动。
-- [ ] Linux 无后台常驻进程即可完成 `transgo gui --clip` 流程；重复唤起只聚焦已有窗口。
+- CLI 本地命令准备耗时 < 100ms（不含网络），翻译命令启动到发请求前 < 100ms。
+- GUI Windows / Linux（Wayland 与 X11 各测）冷启动到首帧可交互 < 1s。
+- 启动路径不扫描全量系统字体；标准版未配置/找不到字体时有明确提示且不阻塞窗口启动。
+- Linux 无后台常驻进程即可完成 `transgo gui --clip` 流程；重复唤起只聚焦已有窗口。
 
 ### 9.2 功能
 
-- [ ] 自动档三分支与混合文本计分按 [language-detection.md](language-detection.md) 全部通过单元测试（含平局归中文、URL/邮箱/代码块忽略、日韩俄、纯符号兜底）。
-- [ ] OpenAI 兼容、百度通用、百度大模型、MyMemory 均能通过模板执行器完成翻译（有 Key 的三个用真实 Key 验证，MyMemory 免 Key 验证）。
-- [ ] 用户可通过 GUI 自定义 TOML 模板新增 Provider（至少验证一个使用 md5 签名和一个使用 Bearer header 的示例）、测试连接、保存并用于翻译。
-- [ ] 配置只写入已配置引擎与用户设置项；清除后对应键/表消失；Unix 权限 600；`TRANSGO_CONFIG` 生效。
-- [ ] 历史记录默认开启，保存、搜索、回填、清空、条数/天数清理正常。
-- [ ] Windows 托盘常驻、关闭到托盘、开机自启、全局快捷键录制/取消/清空、再次按下关闭前台窗口、可选唤出并粘贴全部符合 [ui.md](ui.md)。
-- [ ] 窄窗口（<480px）设置二级菜单、自定义下拉框、主题切换、窗口尺寸与缩放、字体路径折叠与「设置路径/收起路径」提示均符合 [ui.md](ui.md)。
-- [ ] 更新检查按安装版/便携版/Linux 二进制返回对应下载反馈，含加载/最新/失败状态；无原型预览开关。
-- [ ] 中英文界面与 CLI 文案完整；Windows 文档包含 PATH 环境变量说明。
+- 自动档三分支与混合文本计分按 [language-detection.md](language-detection.md) 全部通过单元测试（含平局归中文、URL/邮箱/代码块忽略、日韩俄、纯符号兜底）。
+- OpenAI 兼容、百度通用、百度大模型、MyMemory 均能通过模板执行器完成翻译（有 Key 的三个用真实 Key 验证，MyMemory 免 Key 验证）。
+- 用户可通过 GUI 自定义 TOML 模板新增 Provider（至少验证一个使用 md5 签名和一个使用 Bearer header 的示例）、测试连接、保存并用于翻译。
+- 配置只写入已配置引擎与用户设置项；清除后对应键/表消失；Unix 权限 600；`TRANSGO_CONFIG` 生效。
+- 历史记录默认开启，保存、搜索、回填、清空、条数/天数清理正常；对比模式结果不写入历史。
+- Windows 托盘常驻、关闭到托盘、开机自启、全局快捷键录制/取消/清空、再次按下关闭前台窗口、可选唤出并粘贴全部符合 [ui.md](ui.md)。
+- 窄窗口（<480px）设置二级菜单、自定义下拉框、主题切换、窗口尺寸与缩放、字体路径折叠与「设置路径/收起路径」提示均符合 [ui.md](ui.md)。
+- 更新检查按安装版/便携版/Linux 二进制返回对应下载反馈，含加载/最新/失败状态；无原型预览开关。
+- 中英文界面与 CLI 文案完整；Windows 文档包含 PATH 环境变量说明。
 
 ### 9.3 发布
 
-- [ ] Windows 安装包、Windows 便携 zip、Linux 独立发行包均产出两个字体变体与校验文件。
-- [ ] CI 在 Linux 与 Windows 跑通测试与 clippy/fmt；发布流程生成更新清单与中英双语 Release Notes。
+- Windows 安装包、Windows 便携 zip、Linux 独立发行包均产出两个字体变体与校验文件。
+- CI 在 Linux 与 Windows 跑通测试与 clippy/fmt；发布流程生成更新清单与中英双语 Release Notes。
 
----
-
-## 10. 待 M1 验证与后续确认项
-
-1. GUI 技术选型：优先 egui/eframe（Glow 渲染）并实测三端启动速度与输入法兼容性；若不达标再对比 iced 等方案，结论回写本规格。当前已在 WSLg 的 X11/Wayland 通道实测通过（egui/eframe 0.38.1 + Glow，结果见 `docs/validation-m1.md`）；后续已在 Windows 11 与原生 Arch Linux（Hyprland / Wayland）完成功能实机测试，冷启动性能基准仍建议在目标机复核。
-2. Linux 独立发行包链接方式已确定为 glibc 动态（依赖 `libc`/`libm`/`libgcc_s`）；原生 Arch Linux + Hyprland（Wayland）已完成基本功能验证，X11、其他合成器、Wayland 剪贴板与中文输入法兼容性仍需更多桌面环境实测（参见 `docs/validation-m4.md`、`docs/validation-m5.md`）。
-3. Windows 安装器已确定为 NSIS（按用户安装到 `%LOCALAPPDATA%\Programs\transgo`）；PATH 不自动写入，由 README/安装目录说明引导用户手动添加。Windows 便携版/CLI 与托盘、热键、图标等交互已实机验证；安装器已本地编译并完成覆盖更新逻辑整理，最终安装/覆盖更新/卸载流程建议在发布前再实机确认。
-4. 更新清单与下载页托管地址已确定为 GitHub Releases（latest/download 与 releases/tag），按标准版/内嵌字体版拆分为两份清单；脚本随发布流程生成。正式对外发布前仍可调整仓库/发布策略。
-5. 托盘图标、窗口图标与可执行文件（`transgo-gui.exe`/`transgo.exe`）、NSIS 安装器/卸载器统一使用嵌入的多尺寸品牌图标 `transgo.ico`（蓝底白色对话气泡与双向箭头，不使用旧版「译」字 Logo）。内嵌字体子集与可选字体包（Noto Sans SC，OFL 1.1）已生成并随发布物附许可文本。
-6. 内置模板真实接口验收：`baidu` 通用（Windows GUI/CLI 与 WSL CLI）与 OpenAI 兼容模板（对接本地 LLM 网关，Windows/WSL CLI）已实际验证通过；`baidu-llm` 大模型的真实接口与 `reference`/salt 行为仍待提供额度后验证，百度大模型是否增加 Bearer API Key 模式待确认；OpenAI 兼容本地免 Key 服务是否需要支持待确认。
-7. CLI 是否把翻译结果写入历史记录尚未接入（当前 CLI 不写历史，历史库由 core 提供供 GUI/后续接入）；是否仅在 GUI 记录或 CLI 也记录待确认。
-8. 核心库错误已实现中英文双语文本并提供按界面语言输出的本地化接口；CLI/GUI 帮助、文案与核心错误详情均随 `ui.lang` 切换。
-9. Windows 原生 CLI 已完成基础实机验证（版本/帮助/配置/补全/退出码/stdin/JSON/`engines --test`，以及 MyMemory、百度通用与本地 OpenAI 兼容 LLM 的真实调用）；`baidu-llm` 与更多终端组合仍待补测。
-
----
-
-## 11. 里程碑（摘要）
-
-- **M0 规格定稿**：本组文档评审通过，锁定交互与数据格式。
-- **M1 技术验证 + 脚手架**：初始化仓库/workspace，验证 GUI/CLI 冷启动、托盘/快捷键/单实例、字体方案、Linux 链接方式。
-- **M2 核心库**：配置、语言判定、Provider 模板执行器与内置模板、翻译调度、SQLite 历史、更新检查。
-- **M3 CLI**：命令与输出契约、补全、性能达标。
-- **M4 GUI**：按原型实现全部页面与交互、Windows 托盘/快捷键、Linux 单例。
-- **M5 打包与发布**：安装包/便携版/独立二进制、双字体变体、CI、测试与中文文档。

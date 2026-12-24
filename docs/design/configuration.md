@@ -1,4 +1,4 @@
-# 配置与本地数据规格（草案 v0.1）
+# 配置与本地数据规格
 
 > 关联文档：[总规格](spec.md) · [界面](ui.md) · [Provider 模板](provider-templates.md) · [语言判定](language-detection.md)
 
@@ -54,7 +54,7 @@
 | `ui.theme` | string | `"light"` | `"light"` / `"dark"` / `"system"` |
 | `ui.result_card_height` | integer | `240` | 译文结果卡片高度（像素，范围 200–600）；设置页滑块与主界面卡片底部拖动手柄同步修改并保存；短译文保留卡片高度，长译文在卡片内部滚动 |
 | `ui.font.source` | string | 按构建变体 | `"auto"` / `"custom"` / `"embedded"`；省略时：内嵌字体版默认 `embedded`，标准版默认 `auto`；标准版填写 `embedded` 时回退 `auto` 并给出提示 |
-| `ui.font.path` | string | 省略 | `source = "custom"` 时的字体文件路径，支持 `~` 展开；缺失或不可读时回退 `auto` 并提示；可选 `selected_font` 的展示名由文件名生成。`source` 不是 `custom` 时不写入 |
+| `ui.font.path` | string | 省略 | `source = "custom"` 时的字体文件路径，支持 `~` 展开；缺失或不可读时回退 `auto` 并提示；字体展示名由文件名生成。`source` 不是 `custom` 时不写入 |
 | `ui.font.scale` | integer | `100` | 百分比，范围 80–150 |
 
 说明：不扫描全量系统字体。`auto` 仅在固定候选路径中查找常用中文字体；`custom` 只读取 `path` 指向的单文件；`embedded` 使用构建时内嵌的精简字体子集。若选中 `.ttc` 字体集合，加载器会读取字体名称表优先选择简体中文字面（如 Noto Sans CJK SC、Microsoft YaHei、SimSun 等），无明确匹配时回退到第 0 个 face。
@@ -168,7 +168,7 @@
 - `config set <KEY> <VALUE>`：
   - 顶层/分组配置按目标字段类型解析（bool/number/string/enum）并在保存前整体校验；非法值报错退出码 2 且不落盘。
   - 支持设置 `engines.<id>.template`、`engines.<id>.name`、`engines.<id>.params.<param>`；设置参数时按该引擎模板 `[params]` 声明的类型/可选项校验，必填项缺失不阻止写入（引擎仍视为未配置）。
-  - `templates.<id>` 复合 TOML 结构不支持通过 `config set` 写入，请使用 `config edit` 或 GUI 设置页；`config get templates.<id>....` 可读取，`config unset templates.<id>` 可删除。
+  - `templates.<id>` 复合 TOML 结构不支持通过 `config set` 写入，请使用 `config edit` 或 GUI 设置页；`config get templates.<id>.<key>` 可读取，`config unset templates.<id>` 可删除。
   - 设置 `general.default_engine` 或 `engines.<id>.name` / `ui.font.path` 为空字符串表示清除该项。
 - `config unset <KEY>`：删除键/条并重新校验；快捷键场景删除后表达「回到默认」，需要停用请执行 `config set hotkeys.summon ""`。
   - `unset engines.<id>` 或 `unset engines.<id>.template` 删除整个引擎实例；`unset engines.<id>.params` 清除该实例全部参数；`unset engines.<id>.params.<param>` 删除单个参数。
@@ -274,7 +274,7 @@ api_key = "your-key:fx"
 ## 7. 历史记录数据库
 
 - 位置见 §2；独立于 `TRANSGO_CONFIG`。
-- 引擎：SQLite；首次写入时建库建表；启动时若数据库损坏，重命名备份（如 `history.db.bad`）并创建新库，同时在日志提示，不阻断翻译。
+- 引擎：SQLite；首次写入时建库建表；首次打开数据库时若发现损坏，重命名为 `history.db.bad` 并创建新库，不阻断翻译。
 
 ```sql
 CREATE TABLE IF NOT EXISTS history (
@@ -291,22 +291,22 @@ CREATE TABLE IF NOT EXISTS history (
 CREATE INDEX IF NOT EXISTS idx_history_created_at ON history(created_at DESC);
 ```
 
-- 写入：翻译成功且 `history.enabled = true` 时写入一条；对比模式下各成功引擎结果如何入库在实现阶段确定（默认只记录最近一次单引擎译文，或按引擎各记一条，需在 M4 前回写本节）。
+- 写入：单引擎翻译成功且 `history.enabled = true` 时写入一条；对比模式当前不写入历史记录。
 - 查询：历史列表按 `created_at DESC`；搜索对 `source_text` 与 `translated_text` 做大小写不敏感子串匹配。
 - 清理：
-  - 每次写入后与启动时执行：删除超出 `retention_days` 的记录；若总数超过 `max_entries`，保留最新 `max_entries` 条。
-  - 清空：`DELETE FROM history`（可随后 VACUUM 或保留，实现阶段定）。
-- 关闭历史记录：不再读取/写入新记录？规格为：不再写入新记录，已有记录仍可在历史抽屉与设置中查看、搜索与清空；UI 给出说明。
+  - 每次写入后与首次打开数据库时执行：删除超出 `retention_days` 的记录；若总数超过 `max_entries`，保留最新 `max_entries` 条。
+  - 清空：`DELETE FROM history`（不执行 VACUUM）。
+- 关闭历史记录：不再写入新记录，已有记录仍可在历史抽屉与设置中查看、搜索与清空；UI 给出说明。
 - 隐私：数据库仅存本地，不上传、不同步；备份/迁移不在首版范围。
 
 ---
 
-## 8. 验收检查（配置部分）
+## 8. 验收要点（配置部分）
 
-- [ ] 未配置任何引擎时 `config.toml` 不存在或为空/仅用户改过的项；不会出现空 Key 占位。
-- [ ] GUI 保存 OpenAI 兼容引擎时只写 `template` 与显式填写的 params；清空引擎后表被删除。
-- [ ] 清除快捷键后文件写 `""` 且重载后不再注册；修改回默认可省略键。
-- [ ] `TRANSGO_CONFIG` 生效；Windows/Linux 默认路径均定位正确。
-- [ ] Unix 配置文件权限 600；`config get/list` 对 secret 掩码显示。
-- [ ] 无效 TOML/类型错误给出路径与行列；不覆盖损坏文件。
-- [ ] 历史数据库保留策略、搜索、清空、关闭写入行为符合 §7。
+- 未配置任何引擎时 `config.toml` 不存在或为空/仅用户改过的项；不会出现空 Key 占位。
+- GUI 保存 OpenAI 兼容引擎时只写 `template` 与显式填写的 params；清空引擎后表被删除。
+- 清除快捷键后文件写 `""` 且重载后不再注册；修改回默认可省略键。
+- `TRANSGO_CONFIG` 生效；Windows/Linux 默认路径均定位正确。
+- Unix 配置文件权限 600；`config get/list` 对 secret 掩码显示。
+- 无效 TOML/类型错误给出路径与行列；不覆盖损坏文件。
+- 历史数据库保留策略、搜索、清空、关闭写入行为符合 §7。

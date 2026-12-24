@@ -1,7 +1,7 @@
 # 命令行（`transgo`）使用说明
 
 > 适用于 `transgo` 0.1.x。CLI 与 GUI 共用 `transgo-core`，不初始化 GUI 框架；本地命令启动开销远低于 100ms。  
-> 关联文档：[总规格](spec.md) · [配置](configuration.md) · [语言判定](language-detection.md) · [Provider 模板](provider-templates.md) · [故障排查](troubleshooting.md)
+> 关联文档：[总规格](../design/spec.md) · [配置](../design/configuration.md) · [语言判定](../design/language-detection.md) · [Provider 模板](../design/provider-templates.md) · [故障排查](troubleshooting.md)
 
 ---
 
@@ -54,7 +54,7 @@ transgo -e openai -i "使用更口语化的表达" "Good morning"
 - 其他非拉丁语种（日、韩、俄、阿等）→ `general.default_lang`（默认 `en`，可设为 `zh`）；
 - 混合文本按加权计分决定主要分支；URL、邮箱、行内/围栏代码块等会被忽略后再判定。
 
-完整规则与示例向量见 [language-detection.md](language-detection.md)。手动指定 `-f` / `-t` 时以手动值为准；只有引擎声明 `allowed_languages` 时才做白名单限制。
+完整规则与示例向量见 [language-detection.md](../design/language-detection.md)。手动指定 `-f` / `-t` 时以手动值为准；只有引擎声明 `allowed_languages` 时才做白名单限制。
 
 ### 引擎选择优先级
 
@@ -133,10 +133,10 @@ transgo config set hotkeys.summon ""   # 清空并停用主快捷键
 
 ## 6. 图形界面入口：`transgo gui [--clip]`
 
-- `transgo gui`：启动 GUI；若已有实例在运行，只把「显示窗口」消息交给已有实例并聚焦，不创建第二个窗口。
-- `transgo gui --clip`：读取一次剪贴板并预填、立即翻译：
-  - 未运行 GUI：启动后读取剪贴板并立即翻译；
-  - 已有实例：把剪贴板文本消息转发给已有窗口并立即翻译；重复调用只聚焦/复用已有窗口。
+- `transgo gui`：启动 GUI；若已有实例在运行，只把「显示窗口」消息交给已有实例，聚焦已有窗口并自动聚焦原文输入框（若处于设置/历史界面则回到主视图），不创建第二个窗口。
+- `transgo gui --clip`：读取一次剪贴板，非空时预填并立即翻译；剪贴板为空时打开空白窗口：
+  - 未运行 GUI：启动后读取剪贴板并立即翻译，完成后自动聚焦原文输入框；
+  - 已有实例：把剪贴板文本消息转发给已有窗口并立即翻译，完成后自动聚焦原文输入框；重复调用只聚焦/复用已有窗口。
 - `transgo` 在自身可执行文件同目录查找 `transgo-gui`（Windows 为 `transgo-gui.exe`）；缺失时报错并返回退出码 `2`。
 - Linux 不监听全局按键；请在桌面环境中绑定命令（Hyprland、X11 桌面快捷键设置），详见 README 与 [故障排查](troubleshooting.md)。
 

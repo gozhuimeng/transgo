@@ -67,13 +67,13 @@ X11 桌面（GNOME/KDE/XFCE 等）在系统设置 → 键盘快捷键中绑定�
 | `baidu-llm` | 百度翻译 · 大模型 | 支持翻译指令；实名后一次性 100 万字符测试额度 |
 | `mymemory` | MyMemory | 免注册即可使用，5 千字符/天；翻译质量一般（无需配置，始终可用） |
 
-在「设置 → 引擎」中填写参数、测试连接并保存；未填写的引擎不会写入 `config.toml`。自定义平台通过 TOML 模板声明请求方法、URL、headers/query/json/form/raw、鉴权与响应取值路径，支持 `{{text}}` / `{{from}}` / `{{to}}` / `{{instruction}}` 变量以及 `md5()`、`sha256()`、`hmac()`、`base64()`、`urlencode()`、`timestamp()` 等内置函数。完整格式见 [docs/provider-templates.md](docs/provider-templates.md)。
+在「设置 → 引擎」中填写参数、测试连接并保存；未填写的引擎不会写入 `config.toml`。自定义平台通过 TOML 模板声明请求方法、URL、headers/query/json/form/raw、鉴权与响应取值路径，支持 `{{text}}` / `{{from}}` / `{{to}}` / `{{instruction}}` 变量以及 `md5()`、`sha256()`、`hmac()`、`base64()`、`urlencode()`、`timestamp()` 等内置函数。完整模板格式见 [声明式 Provider 模板规范](docs/design/provider-templates.md)。
 
 ## 字体变体
 
 - **标准版**：不内嵌中文字体。启动时只按固定候选路径读取单个中文字体（Windows：微软雅黑/黑体/宋体；Linux：Noto Sans CJK / 文泉驿等常见路径），**不扫描全量系统字体**。找不到或自定义路径无效时回退自动查找并在设置页提示；可选择自备字体文件或发布页单独下载的字体包（Noto Sans SC 子集）。
 - **内嵌字体版**：内嵌 Noto Sans CJK SC 精简子集（ASCII/标点、GB2312 常用汉字、假名及界面所需字符，约 3.6MB，OFL 开源许可），开箱即用、启动最快；仍可切换到自定义字体或自动查找。
-- 「设置 → 外观与字体」中的自定义字体路径默认收起，带有「设置路径 ⌄ / 收起路径 ⌃」显式标识；字体大小滑杆仅缩放译文正文与示例预览。
+- 「设置 → 外观与字体」中的自定义字体路径默认收起，带有「设置路径 ⌄ / 收起路径 ⌃」显式标识；字体大小滑杆仅缩放译文正文、对比译文正文与示例预览。
 
 ## 配置与数据位置
 
@@ -86,7 +86,7 @@ X11 桌面（GNOME/KDE/XFCE 等）在系统设置 → 键盘快捷键中绑定�
 - 配置使用单文件稀疏 TOML：只保存用户实际设置过的项；API Key 保存在 `[engines.<id>.params]` 的 `secret` 字段，Unix 下配置文件权限自动收紧为 `600`、目录 `700`。
 - 环境变量 `TRANSGO_CONFIG` 可指定完整配置文件路径（不影响历史数据库位置）。
 - 界面文案不展示已保存的 Key；日志与错误输出不会包含 API Key。请勿分享或提交 `config.toml` 与 `history.db`。
-- 完整配置项见 [docs/configuration.md](docs/configuration.md)。
+- 完整配置项见 [配置与本地数据规格](docs/design/configuration.md)；也可运行 `transgo config init` 生成带注释的配置模板。
 
 ## 命令行
 
@@ -118,7 +118,7 @@ transgo config get engines.openai.params.api_key
 transgo completions bash > ~/.local/share/bash-completion/completions/transgo
 ```
 
-退出码：`0` 成功；`1` 网络/IO 错误；`2` 配置或用法错误；`3` 远端接口报错或语向不支持。完整命令、选项与配置示例见 [docs/cli.md](docs/cli.md)。
+退出码：`0` 成功；`1` 网络/IO 错误；`2` 配置或用法错误；`3` 远端接口报错或语向不支持。完整命令、选项与配置示例见 [命令行使用说明](docs/guides/cli.md)；也可使用 `transgo --help` 或各子命令 `--help`。
 
 ## 从源码构建
 
@@ -156,15 +156,14 @@ python3 scripts/generate_release_assets.py --dist-dir dist/release --version 0.1
 ## 文档
 
 - [更新日志](CHANGELOG.md)
-- [后续需求与待办](docs/backlog.md)
-- [总规格与验收标准](docs/spec.md)
-- [界面与交互规格](docs/ui.md)
-- [配置文件与数据结构](docs/configuration.md)
-- [声明式 Provider 模板规范](docs/provider-templates.md)
-- [自动语言判定算法](docs/language-detection.md)
-- [命令行详细说明](docs/cli.md)
-- [常见问题与故障排查](docs/troubleshooting.md)
-- 开发验证记录：[M1 技术验证](docs/validation-m1.md) · [M2 核心库](docs/validation-m2.md) · [M3 CLI](docs/validation-m3.md) · [M4 GUI](docs/validation-m4.md) · [M5 打包与发布](docs/validation-m5.md)
+- [文档索引](docs/README.md)
+- [总规格与验收标准](docs/design/spec.md)
+- [界面与交互规格](docs/design/ui.md)
+- [配置与本地数据规格](docs/design/configuration.md)
+- [声明式 Provider 模板规范](docs/design/provider-templates.md)
+- [自动语言判定算法](docs/design/language-detection.md)
+- [命令行使用说明](docs/guides/cli.md)
+- [常见问题与故障排查](docs/guides/troubleshooting.md)
 
 ## 隐私与安全
 

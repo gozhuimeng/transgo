@@ -1,6 +1,6 @@
 # 常见问题与故障排查
 
-> 关联文档：[README](../README.md) · [CLI 说明](cli.md) · [配置](configuration.md) · [界面规格](ui.md) · [更新检查与发布](spec.md#7-更新检查规格)
+> 关联文档：[README](../../README.md) · [CLI 说明](cli.md) · [配置](../design/configuration.md) · [界面规格](../design/ui.md) · [更新检查与发布](../design/spec.md#7-更新检查规格)
 
 ---
 
@@ -49,7 +49,7 @@
 
 ### Linux：没有托盘图标？后台有守护进程？
 
-这是预期行为：Linux 版按需启动、无常驻托盘、不监听全局按键；关闭窗口即退出。重复唤起只会聚焦已有窗口。
+这是预期行为：Linux 版按需启动、无常驻托盘、不监听全局按键；关闭窗口即退出。重复唤起会聚焦已有窗口并自动聚焦原文输入框。
 
 ---
 
@@ -104,13 +104,13 @@
 
 ### 按快捷键后没有读取剪贴板或自动翻译
 
-- 唤出快捷键（默认 `Ctrl+Alt+T`）：窗口隐藏或已在后台时都会显示、置前并读取剪贴板，非空时立即开始翻译；窗口已在前台且开启“再次按下快捷键关闭窗口”时会隐藏到托盘。
-- 可选“唤出并粘贴并翻译”（默认 `Ctrl+Alt+V`）：把剪贴板内容填入输入框后立即开始翻译。
-- 若剪贴板为空，唤出窗口只显示原有内容，不会清空输入或发起翻译。
+- 唤出快捷键（默认 `Ctrl+Alt+T`）：窗口隐藏或已在后台时都会显示、置前并读取剪贴板，非空时立即开始翻译；唤出后会自动聚焦原文输入框，可直接继续输入或编辑，无需再次点击。窗口已在前台且开启“再次按下快捷键关闭窗口”时会隐藏到托盘；未启用该选项时再次按下会聚焦原文输入框。
+- 可选“唤出并粘贴并翻译”（默认 `Ctrl+Alt+V`）：把剪贴板内容填入输入框后立即开始翻译，同时自动聚焦原文输入框。
+- 若剪贴板为空，唤出窗口只显示原有内容，不会清空输入或发起翻译，但仍会自动聚焦原文输入框。
 
 ### 单实例与重复启动
 
-重复双击或运行 `transgo-gui` / `transgo gui --clip` 会把消息通过本地 IPC（Linux Unix socket / Windows 命名管道）交给已有实例并聚焦，不会启动第二个窗口。若异常残留导致无法转发，结束残留进程后重启即可。
+重复双击或运行 `transgo-gui` / `transgo gui --clip` 会把消息通过本地 IPC（Linux Unix socket / Windows 命名管道）交给已有实例并聚焦，同时自动聚焦原文输入框，不会启动第二个窗口。若异常残留导致无法转发，结束残留进程后重启即可。
 
 ---
 
@@ -130,11 +130,11 @@
 
 ### MyMemory 提示额度或质量
 
-MyMemory 免注册即可使用（5 千字符/天；填写邮箱可提升到 5 万），翻译质量一般，适合作为未配置其他引擎时的临时可用方案；不要将其用于高准确度或大批量场景。
+MyMemory 免注册即可使用（当前模板未提供邮箱参数，默认 5 千字符/天），翻译质量一般，适合作为未配置其他引擎时的临时可用方案；不要将其用于高准确度或大批量场景。
 
 ### 自定义模板保存/测试报错
 
-请先修复 TOML 语法与必填字段；常见错误包括：`schema` 必须为 1、`id` 需匹配 `[a-z0-9][a-z0-9_-]*`、`request.method` 仅支持 GET/POST/PUT/PATCH/DELETE、`json`/`form`/`raw` 只能出现一个、表达式引用了未声明变量或函数等。模板只能访问 HTTP(S)，不能读取本地文件或执行任意代码。格式细节与示例见 [provider-templates.md](provider-templates.md)。
+请先修复 TOML 语法与必填字段；常见错误包括：`schema` 必须为 1、`id` 需匹配 `[a-z0-9][a-z0-9_-]*`、`request.method` 仅支持 GET/POST/PUT/PATCH/DELETE、`json`/`form`/`raw` 只能出现一个、表达式引用了未声明变量或函数等。模板只能访问 HTTP(S)，不能读取本地文件或执行任意代码。格式细节与示例见 [provider-templates.md](../design/provider-templates.md)。
 
 ### 内置模板参数与真实服务差异
 
@@ -155,7 +155,7 @@ MyMemory 免注册即可使用（5 千字符/天；填写邮箱可提升到 5 �
 
 ### 历史记录在哪里？如何清空？
 
-GUI 历史记录保存在用户数据目录的 `history.db`（Windows `%APPDATA%\transgo\history.db`，Linux `${XDG_DATA_HOME:-~/.local/share}/transgo/history.db`）。在历史抽屉右上角或“设置 → 历史记录”中可一键清空；可关闭“启用历史记录”停止写入，或设置最多保留条数与自动清理天数。CLI `translate` 目前不写入历史。
+GUI 历史记录保存在用户数据目录的 `history.db`（Windows `%APPDATA%\transgo\history.db`，Linux `${XDG_DATA_HOME:-~/.local/share}/transgo/history.db`）。在历史抽屉右上角或“设置 → 历史记录”中可一键清空；可关闭“启用历史记录”停止写入，或设置最多保留条数与自动清理天数。CLI `translate` 与对比模式的结果不写入历史。
 
 ### 检查更新失败
 
@@ -181,8 +181,9 @@ GUI 历史记录保存在用户数据目录的 `history.db`（Windows `%APPDATA%
 
 ### 已知功能边界
 
-- CLI 不写入历史记录；`config set` 不支持复杂 `[templates.<id>]` 表（请用 `config edit`/GUI）。
-- 百度通用与 OpenAI 兼容模板已完成真实接口验证；`baidu-llm` 大模型真实接口、部分 Linux 桌面（X11、不同合成器、Wayland 剪贴板/输入法）与 Windows 安装包最终安装/卸载流程仍建议继续抽测。
+- CLI `translate` 不写入历史记录；对比模式的结果也不写入历史记录。
+- `config set` 不支持复杂 `[templates.<id>]` 表（请用 `config edit` 或 GUI 设置页）。
+- 百度大模型内置模板当前仅支持 APP ID + 密钥（MD5 签名）模式，未内置 Bearer API Key 模式；需要时可通过自定义模板覆盖。
 
 ---
 
