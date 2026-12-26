@@ -1,5 +1,5 @@
 # transgo Windows x64 发布打包：构建两个字体变体，产出便携 zip 与 NSIS 安装包。
-# 用法：pwsh -File scripts/package-windows.ps1 [-Version 0.1.2] [-OutDir dist\release] [-NsisPath C:\...\makensis.exe]
+# 用法：pwsh -File scripts/package-windows.ps1 [-Version 0.1.3] [-OutDir dist\release] [-NsisPath C:\...\makensis.exe]
 param(
     [string]$Version = "",
     [string]$OutDir = "",
