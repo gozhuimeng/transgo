@@ -1998,11 +1998,11 @@ function hotkeyHtml() {
     <div class="setting-group">
       <h3>全局快捷键 <span class="platform-tag">Windows</span></h3>
       <div class="setting-row">
-        <div><div class="s-label">唤出翻译窗口</div><div class="s-hint">在其他应用中按下，窗口置前并读取剪贴板；窗口已在前台时再次按下则关闭窗口</div></div>
+        <div><div class="s-label">唤出翻译窗口</div><div class="s-hint">在其他应用中按下，窗口置前并聚焦原文输入框；窗口已在前台时再次按下则关闭窗口</div></div>
         <button class="hotkey-recorder ${state.recordingHotkey && state.recordingHotkeyField === 'summon' ? 'recording' : ''} ${state.hotkey ? '' : 'unset'}" data-action="hotkey-recorder" data-field="summon">${hotkeyRecorderContent('summon')}</button>
       </div>
       <div class="setting-row">
-        <div><div class="s-label">唤出并粘贴（可选）</div><div class="s-hint">打开窗口并把剪贴板内容粘贴到输入框；不设置则不启用</div></div>
+        <div><div class="s-label">唤出并粘贴（可选）</div><div class="s-hint">打开窗口，读取剪贴板；非空时填入输入框并立即翻译；不设置则不启用</div></div>
         <div class="hotkey-controls">
           <button class="hotkey-recorder ${state.recordingHotkey && state.recordingHotkeyField === 'paste' ? 'recording' : ''} ${state.hotkeyPaste ? '' : 'unset'}" data-action="hotkey-recorder" data-field="paste">${hotkeyRecorderContent('paste')}</button>
         </div>

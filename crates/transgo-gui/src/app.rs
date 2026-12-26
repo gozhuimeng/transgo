@@ -1284,15 +1284,10 @@ impl TransgoApp {
                         self.prepare_source_focus();
                     }
                 } else {
-                    // 窗口隐藏或已在后台：显示/置前并读取剪贴板，非空时立即翻译。
+                    // 窗口隐藏或已在后台：仅显示/置前并聚焦原文输入框，不读取剪贴板。
                     self.show_window(ctx);
                     self.window_focused = true;
                     self.prepare_source_focus();
-                    if let Some(text) = clipboard_get() {
-                        self.source_text = text;
-                        self.compare_mode = false;
-                        self.start_translate();
-                    }
                 }
             }
             AppMessage::HotkeyPaste => {

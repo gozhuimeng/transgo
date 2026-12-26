@@ -13,12 +13,12 @@ transgo — 轻量、快速的跨平台翻译工具（Linux x64）
 
 桌面快捷键（Wayland / X11）
   Linux 版本不监听全局按键，也不会常驻后台。请由桌面环境绑定命令：
-    - 翻译剪贴板：transgo gui --clip（需在 PATH 中能找到同目录的 transgo-gui）
     - 打开窗口：  transgo gui
+    - 粘贴并翻译剪贴板：transgo gui --clip（需在 PATH 中能找到同目录的 transgo-gui）
 
   Hyprland 示例（~/.config/hypr/hyprland.conf）：
-    bind = SUPER, T, exec, transgo gui --clip
-    bind = SUPER, V, exec, transgo gui
+    bind = SUPER, T, exec, transgo gui
+    bind = SUPER, V, exec, transgo gui --clip
   X11 桌面（GNOME/KDE/XFCE 等）在系统设置 → 键盘快捷键中绑定相同命令。
   单实例：重复执行会把消息交给已有窗口并聚焦，不会创建第二个窗口。
 

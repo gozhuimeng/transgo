@@ -259,8 +259,8 @@ const CONFIG_TEMPLATE_ZH: &str = r#"# transgo 配置文件（所有表与键均�
 
 # [hotkeys]                  # 仅 Windows 使用
 # enabled = true             # 启用全局快捷键
-# summon = "Ctrl+Alt+T"      # 唤出翻译窗口；空字符串 "" 表示清空并停用
-# paste = "Ctrl+Alt+V"       # 唤出并粘贴（可选）；空字符串 "" 表示未设置
+# summon = "Ctrl+Alt+T"      # 唤出/收起翻译窗口（不读取剪贴板）；空字符串 "" 表示清空并停用
+# paste = "Ctrl+Alt+V"       # 唤出并粘贴翻译剪贴板（可选）；空字符串 "" 表示未设置
 # toggle_close = true        # 窗口在前台时再次按下快捷键关闭窗口
 # focus_existing = true      # 重复唤出时聚焦已有窗口
 
@@ -326,8 +326,8 @@ const CONFIG_TEMPLATE_EN: &str = r#"# transgo configuration file (all tables/key
 
 # [hotkeys]                  # Windows only
 # enabled = true             # Enable global hotkeys
-# summon = "Ctrl+Alt+T"      # Summon translation window; "" clears and disables
-# paste = "Ctrl+Alt+V"       # Optional summon-and-paste hotkey; "" means unset
+# summon = "Ctrl+Alt+T"      # Summon/hide translation window (does not read clipboard); "" clears and disables
+# paste = "Ctrl+Alt+V"       # Optional summon, paste clipboard and translate; "" means unset
 # toggle_close = true        # Press hotkey again to close when window is foreground
 # focus_existing = true      # Focus existing window instead of creating another
 

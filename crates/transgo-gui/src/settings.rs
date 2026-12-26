@@ -1027,8 +1027,8 @@ impl TransgoApp {
                     tr(lang, "唤出翻译窗口", "Summon translation window"),
                     tr(
                         lang,
-                        "在其他应用中按下，窗口置前并读取剪贴板；窗口已在前台时再次按下则关闭窗口",
-                        "Shows/focuses the window and reads the clipboard; pressing again while foreground closes it",
+                        "在其他应用中按下，窗口置前并聚焦原文输入框；窗口已在前台时再次按下则关闭窗口",
+                        "Shows/focuses the window and focuses the input box; pressing again while foreground closes it",
                     ),
                     hk.summon.clone(),
                 ),
@@ -1160,8 +1160,8 @@ impl TransgoApp {
                 Icon::Info,
                 tr(
                     lang,
-                    "Linux / Wayland 说明：请在 Hyprland 等桌面环境中绑定命令 transgo gui --clip（例如 bind = SUPER, T, exec, transgo gui --clip 或 bind = SUPER, V, exec, transgo gui）。X11 下同样通过桌面快捷键调用相同命令。",
-                    "Linux / Wayland: bind a desktop shortcut to `transgo gui --clip` (e.g. `bind = SUPER, T, exec, transgo gui --clip` or `bind = SUPER, V, exec, transgo gui`). On X11, bind the same command in your desktop shortcuts.",
+                    "Linux / Wayland 说明：请在 Hyprland 等桌面环境中绑定命令 transgo gui（唤出窗口）或 transgo gui --clip（读取剪贴板并翻译），例如 bind = SUPER, T, exec, transgo gui 或 bind = SUPER, V, exec, transgo gui --clip。X11 下同样通过桌面快捷键调用相同命令。",
+                    "Linux / Wayland: bind desktop shortcuts to `transgo gui` (summon the window) or `transgo gui --clip` (read the clipboard and translate), e.g. `bind = SUPER, T, exec, transgo gui` or `bind = SUPER, V, exec, transgo gui --clip`. On X11, bind the same commands in your desktop shortcuts.",
                 ),
             );
             ui.add_space(8.0);

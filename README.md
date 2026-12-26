@@ -33,7 +33,7 @@
   transgo --help
   ```
 
-- **托盘与快捷键**：关闭窗口默认最小化到托盘，托盘右键菜单可翻译剪贴板、进入对比、打开历史/设置、切换开机自启或退出。默认 `Ctrl+Alt+T` 唤出/收起并翻译剪贴板，`Ctrl+Alt+V` 唤出、粘贴并翻译剪贴板（唤出后自动聚焦原文输入框，可在设置 → 快捷键中录制、取消或清空）。
+- **托盘与快捷键**：关闭窗口默认最小化到托盘，托盘右键菜单可翻译剪贴板、进入对比、打开历史/设置、切换开机自启或退出。默认 `Ctrl+Alt+T` 唤出/收起窗口，`Ctrl+Alt+V` 唤出、粘贴并翻译剪贴板（唤出后自动聚焦原文输入框，可在设置 → 快捷键中录制、取消或清空）。
 - **开机自启**：安装版默认开启，便携版默认关闭；开启时使用 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 下的 `transgo` 项，可在设置中关闭，卸载时会移除。
 
 ### Linux x64（Wayland / X11）
@@ -52,8 +52,8 @@ Linux 版按需启动、无常驻托盘、不监听全局按键；重复执行 `
 Hyprland 示例（`~/.config/hypr/hyprland.conf`）：
 
 ```ini
-bind = SUPER, T, exec, transgo gui --clip
-bind = SUPER, V, exec, transgo gui
+bind = SUPER, T, exec, transgo gui
+bind = SUPER, V, exec, transgo gui --clip
 ```
 
 X11 桌面（GNOME/KDE/XFCE 等）在系统设置 → 键盘快捷键中绑定相同命令即可。
@@ -168,7 +168,7 @@ python3 scripts/generate_release_assets.py --dist-dir dist/release --version 0.1
 ## 隐私与安全
 
 - 不做账号系统、云同步、遥测；除用户手动触发的更新检查外，不发起后台网络请求。
-- 剪贴板仅在用户显式触发 `--clip`、按下唤出快捷键、按下唤出并粘贴快捷键或点击粘贴按钮时读取，不做持续监听或划词翻译。
+- 剪贴板仅在用户显式触发 `--clip`、按下唤出并粘贴快捷键、点击粘贴按钮或使用托盘菜单的翻译剪贴板时读取，不做持续监听或划词翻译。
 - 只调用提供商官方接口或用户以声明式模板定义并主动配置的 HTTP 接口，不内置网页版逆向反代。
 - 不做自动更新或静默安装；应用内手动检查更新只打开浏览器下载链接。
 

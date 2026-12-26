@@ -176,15 +176,15 @@ def main() -> int:
 - **安装版**：运行 `transgo-v{version}-windows-x64-*-setup.exe`，按用户安装到 `%LOCALAPPDATA%\\Programs\\transgo`（无需管理员权限），自动创建开始菜单快捷方式与卸载项，并可在安装完成页启动。安装向导支持简体中文 / English：默认跟随系统语言，并在开始时显示语言选择。
 - **便携版**：解压 `*-portable.zip` 后直接运行 `transgo-gui.exe`；配置与历史记录仍保存在 `%APPDATA%\\transgo\\`，解压替换目录即可保留设置。
 - **命令行**：使用前请将安装目录（或便携版解压目录）添加到用户 `PATH` 环境变量，然后运行 `transgo "你好"`。
-- **托盘与快捷键**：关闭窗口默认最小化到托盘；`Ctrl+Alt+T` 唤出/收起并翻译剪贴板，`Ctrl+Alt+V` 唤出、粘贴并翻译剪贴板（可在设置中修改或清空）。托盘菜单可退出、切换开机自启。
+- **托盘与快捷键**：关闭窗口默认最小化到托盘；`Ctrl+Alt+T` 唤出/收起窗口，`Ctrl+Alt+V` 唤出、粘贴并翻译剪贴板（可在设置中修改或清空）。托盘菜单可退出、切换开机自启。
 - **自启动**：安装版默认开启，便携版默认关闭；开启后通过 `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run` 下的 `transgo` 项管理，关闭开关或卸载时移除。
 
 ### Linux x64
 
 - 解压对应 `tar.gz`，确保 `transgo` 与 `transgo-gui` 位于同一目录并加入 `PATH`（或直接使用 `./transgo`）。
 - 按需启动、无常驻托盘、不监听全局按键。桌面快捷键示例（Hyprland）：
-  - `bind = SUPER, T, exec, transgo gui --clip`
-  - `bind = SUPER, V, exec, transgo gui`
+  - `bind = SUPER, T, exec, transgo gui`（唤出窗口）
+  - `bind = SUPER, V, exec, transgo gui --clip`（读取剪贴板并翻译）
   - X11 桌面在系统设置 → 键盘快捷键中绑定相同命令。
 - 配置位于 `${{XDG_CONFIG_HOME:-~/.config}}/transgo/config.toml`（支持 `TRANSGO_CONFIG` 覆盖路径），历史位于 `${{XDG_DATA_HOME:-~/.local/share}}/transgo/history.db`。
 
@@ -228,15 +228,15 @@ def main() -> int:
 - **Installer**: run `transgo-v{version}-windows-x64-*-setup.exe`. It installs per user into `%LOCALAPPDATA%\\Programs\\transgo` (no administrator rights required), creates Start Menu shortcuts and an uninstall entry, and offers to launch transgo on the finish page. The installer wizard supports Simplified Chinese / English: it follows the system language by default and shows a language chooser at startup.
 - **Portable**: extract `*-portable.zip` and run `transgo-gui.exe`. Configuration and history remain in `%APPDATA%\\transgo\\`, so extracting a new version over the folder keeps your settings.
 - **CLI**: add the install directory (or the portable extraction directory) to your user `PATH` environment variable, then run `transgo "Hello"` in a new terminal.
-- **Tray and hotkeys**: closing the window minimizes it to the tray by default. `Ctrl+Alt+T` shows/hides the window and translates the clipboard; `Ctrl+Alt+V` shows it, pastes the clipboard and translates it (both can be changed or cleared in Settings). The tray menu can quit the app and toggle launch at startup.
+- **Tray and hotkeys**: closing the window minimizes it to the tray by default. `Ctrl+Alt+T` shows/hides the window; `Ctrl+Alt+V` shows it, pastes the clipboard and translates it (both can be changed or cleared in Settings). The tray menu can quit the app and toggle launch at startup.
 - **Autostart**: enabled by default for the installed build and disabled by default for the portable build; when enabled it is managed through the `transgo` value under `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run`, and turning the setting off or uninstalling removes it.
 
 ### Linux x64
 
 - Extract the matching `tar.gz` and keep `transgo` and `transgo-gui` in the same directory on your `PATH` (or run `./transgo` directly).
 - Linux builds start on demand, have no resident tray and do not listen for global keys. Example desktop bindings (Hyprland):
-  - `bind = SUPER, T, exec, transgo gui --clip`
-  - `bind = SUPER, V, exec, transgo gui`
+  - `bind = SUPER, T, exec, transgo gui` (summon the window)
+  - `bind = SUPER, V, exec, transgo gui --clip` (read the clipboard and translate)
   - On X11 desktops, bind the same commands in your desktop keyboard settings.
 - Configuration lives at `${{XDG_CONFIG_HOME:-~/.config}}/transgo/config.toml` (`TRANSGO_CONFIG` can override the path); history lives at `${{XDG_DATA_HOME:-~/.local/share}}/transgo/history.db`.
 
